@@ -9,11 +9,14 @@ use mote_machine::instruction as code;
 use mote_machine::program::{self, Program};
 use mote_translator::translate;
 use std::collections::BTreeMap;
+use std::path::Path;
 
 const BYTECODE: &str = include_str!("../../../doc/bytecode.md");
+const FIRMWARE: &str = include_str!("../../../doc/firmware.md");
 const LANGUAGE: &str = include_str!("../../../doc/language.md");
 /// All pages, with their places in the repository.
-const PAGES: &[(&str, &str)] = &[("doc/bytecode.md", BYTECODE), ("doc/language.md", LANGUAGE)];
+const PAGES: &[(&str, &str)] =
+    &[("doc/bytecode.md", BYTECODE), ("doc/firmware.md", FIRMWARE), ("doc/language.md", LANGUAGE)];
 const INSTRUCTIONS: &str = include_str!("../../machine/src/instruction.rs");
 const WORDS: &str = include_str!("../../translator/src/words.rs");
 const PLANT: &str = include_str!("../../../examples/plant.bas");
@@ -196,6 +199,32 @@ fn the_language_page_has_all_device_functions() {
         if !description.name.starts_with("print") {
             assert!(LANGUAGE.contains(&format!("\n| `{}", description.name)), "{}", description.name);
         }
+    }
+}
+
+/// Every module of the firmware has its row on the firmware page, and can be chosen by that name.
+#[test]
+fn the_firmware_page_has_all_modules() {
+    let port = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ports/ch32");
+    let mut files = Vec::new();
+    // A firmware without any module has no such folder, and that is fine, as long as the page agrees.
+    for entry in std::fs::read_dir(port.join("src/modules")).into_iter().flatten() {
+        let path = entry.unwrap().path();
+        files.push(path.file_stem().unwrap().to_string_lossy().into_owned());
+    }
+    files.sort();
+    let mut on_page = Vec::new();
+    for row in rows(FIRMWARE) {
+        // The third column of this table is a number of bytes.
+        if row.len() == 4 && row[2].parse::<u32>().is_ok() {
+            on_page.push(row[0]);
+        }
+    }
+    on_page.sort();
+    assert_eq!(on_page, files);
+    let settings = std::fs::read_to_string(port.join("Cargo.toml")).unwrap();
+    for module in on_page {
+        assert!(settings.contains(&format!("\n{module} = [")), "{module} is no feature");
     }
 }
 

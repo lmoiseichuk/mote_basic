@@ -1,0 +1,15 @@
+[build]
+target = "riscv32e-unknown-none-elf"
+
+[unstable]
+build-std = ["core"]
+
+[target.riscv32e-unknown-none-elf]
+# c: instructions of two bytes, which make everything about a third smaller.
+# zmmul: multiplying in hardware. The CH32V002 has it. A CH32V003 does not, and would stop there.
+# relax: the linker replaces long jumps by short ones where they reach.
+rustflags = [
+    "-C", "target-feature=+c,+zmmul,+relax",
+    "-C", "link-arg=-Tlink.x",
+    "-C", "link-arg=-Tfirmware.x",
+]

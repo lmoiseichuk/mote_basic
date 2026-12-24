@@ -1,0 +1,5 @@
+# The smallest chips have the instruction set RV32E, and Rust does not deliver a ready `core` library for it.
+# So it is built from source together with the firmware, and only the nightly compiler can do that.
+[toolchain]
+channel = "nightly-2026-10-05"
+components = ["rust-src"]

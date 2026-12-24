@@ -1,0 +1,75 @@
+# The firmware
+
+The native part of a sensor: a core that runs the BASIC program, and modules for what the hardware can do.
+So far there is one for the CH32V002, in [`ports/ch32`](../ports/ch32).
+
+## The core
+
+The core finds the BASIC program in the flash, checks it and runs it. It is a complete firmware without any
+module: every program runs on it, also one that needs an ADC, a radio and a display. All of these then give
+the program's own answers, as [a program always runs](../README.md#a-program-always-runs).
+
+A module is anything that answers device functions, such as `adc.read`. The core knows none of them by name.
+It asks one module after the other, and the first that knows the function gives the answer. If none does, the
+program gets its stub.
+
+So a module can be added, replaced or left out, and neither the core nor any program has to change.
+
+## The modules
+
+| feature | in BASIC | bytes | what it does on a CH32V002 |
+|---|---|---|---|
+
+The core has 2,666 bytes, and the bytes in the table are what each module adds to it.
+[`sizes.sh`](../ports/ch32/sizes.sh) measures them.
+
+## Building and writing it
+
+The modules are chosen when the firmware is built. [wlink](https://github.com/ch32-rs/wlink) writes it with a
+WCH-LinkE probe:
+
+```
+cd ports/ch32
+cargo build --release --features time,print_serial,adc
+wlink --chip CH32V00X flash target/riscv32e-unknown-none-elf/release/mote_ch32
+```
+
+`--profile fast --features fast,...` builds an interpreter with about 1.5 times the speed.
+
+The BASIC program is written separately, behind the firmware, and can be changed without it:
+
+```
+mote translate plant.bas plant.mote
+wlink --chip CH32V00X flash --address 0x08002000 plant.mote
+```
+
+If `wlink` waits for ever, open the probe's serial port with a terminal program, leave it open and try
+again. Some versions of the probe's own firmware stop until somebody reads there.
+
+The first 8 KB of the flash belong to the firmware and the other 8 KB to the program. In the RAM there is room for
+704 numbers of the program. If a firmware takes too much of either, the build fails.
+
+## A new module
+
+1. **A file in `ports/ch32/src/modules`** with a type that is a `Device`: it answers its own functions and
+   gives `None` to all others.
+2. **Its name** in `modules.rs` and under `[features]` in `Cargo.toml`.
+3. **Three places in [`board.rs`](../ports/ch32/src/board.rs):** the module in the board, its start, and its
+   turn.
+
+Another form of a module that exists needs only the first two. `print` on a display would be a file
+`print_oled.rs` with an `Output`, and `board.rs` stays as it is.
+
+If the function itself is new, it also needs its numbers, in
+[`function.rs`](../crates/machine/src/function.rs), and a row in the tables of
+[the bytecode](bytecode.md#the-device-functions) and [the language](language.md#the-hardware). `cargo test`
+finds it if one is missing. **The numbers stay for ever** once a sensor is out.
+
+What a module has to keep to:
+
+- **It takes no current at rest.** What it switches on, it switches off again before it answers.
+- **It never waits without an end.** `clock::wait_for` gives up after 10 milliseconds.
+- **It gives `None` for what is not there,** such as a channel that the chip does not have. The program then
+  gets its stub.
+
+Whatever does not touch the hardware belongs into `crates/modules`, where `cargo test` checks it on the PC.
