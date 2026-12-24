@@ -11,6 +11,9 @@
 
 mod board;
 mod clock;
+// Only for a processor without the instruction, which `m` stands for.
+#[cfg(not(target_feature = "m"))]
+mod division;
 mod modules;
 mod pins;
 mod program;

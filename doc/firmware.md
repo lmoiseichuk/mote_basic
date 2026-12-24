@@ -20,7 +20,7 @@ So a module can be added, replaced or left out, and neither the core nor any pro
 | feature | in BASIC | bytes | what it does on a CH32V002 |
 |---|---|---|---|
 
-The core has 2,666 bytes, and the bytes in the table are what each module adds to it.
+The core has 2,520 bytes, and the bytes in the table are what each module adds to it.
 [`sizes.sh`](../ports/ch32/sizes.sh) measures them.
 
 ## Building and writing it
