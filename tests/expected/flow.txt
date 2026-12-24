@@ -23,6 +23,7 @@ k 0
 false
 inner else
 onetwo
+more colonsthan statements
  1  2  0 
  1  2  6  7 
  1  2  3 x

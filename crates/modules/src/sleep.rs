@@ -61,6 +61,13 @@ mod tests {
         (periods, left)
     }
 
+    /// The numbers from the manual, for the dividers that are used.
+    #[test]
+    fn the_dividers_of_the_chip() {
+        let ticks: Vec<u32> = (SMALLEST..=LARGEST).map(ticks).collect();
+        assert_eq!(ticks, [128, 256, 512, 1024, 2048, 4096, 10_240, 61_440]);
+    }
+
     #[test]
     fn an_hour() {
         let (periods, left) = periods(3600 * 128_000);

@@ -1,45 +1,63 @@
-88 bytes of flash, 52 bytes of memory
-     20  0a 49 00         read the data from 73 on
-     23  01               next data value
-     24  c2               store variable 2
-     25  91               number 1
-     26  c0               store variable 0
-     27  82               load variable 2
-     28  c1               store variable 1
-     29  80               load variable 0
-     30  81               load variable 1
-     31  2b               <=
-     32  da               if false, jump to 43
+110 bytes of flash, 72 bytes of memory
+     24  0a 5f 00         read the data from 95 on
+     27  01               next data value
+     28  c4               store variable 3
+     29  91               number 1
+     30  c0               store variable 0
+     31  84               load variable 3
+     32  c1               store variable 1
      33  80               load variable 0
-     34  08 0d 00         call 50
+     34  81               load variable 1
+     35  2b               <=
+     36  da               if false, jump to 47
      37  80               load variable 0
-     38  e1               store element of array 0
-     39  0b 00 01 0a      next variable 0 up to variable 1, back to 33
-     43  0a 50 00         read the data from 80 on
-     46  08 0a 00         call 59
-     49  00               end
+     38  08 1f 00         call 72
+     41  80               load variable 0
+     42  e3               store element of array 1
+     43  0b 00 01 0a      next variable 0 up to variable 1, back to 37
+     47  90               number 0
+     48  e0               load element of array 0
+     49  91               number 1
+     50  23               +
+     51  92               number 2
+     52  e1               store element of array 0
+     53  92               number 2
+     54  e0               load element of array 0
+     55  c2               store variable 2
+     56  82               load variable 2
+     57  92               number 2
+     58  25               *
+     59  c5               store variable 4
+     60  85               load variable 4
+     61  82               load variable 2
+     62  24               -
+     63  f0               print number
+     64  f1               print line
+     65  0a 66 00         read the data from 102 on
+     68  08 0a 00         call 81
+     71  00               end
 
-procedure at 50
-     50  81 01 02         arguments: 1, own variables: 1, cells for calculations: 2, gives a value
-     53  83               load own 0
-     54  92               number 2
-     55  25               *
-     56  c7               store own 1
-     57  87               load own 1
-     58  1a               leave with the value
+procedure at 72
+     72  81 01 02         arguments: 1, own variables: 1, cells for calculations: 2, gives a value
+     75  83               load own 0
+     76  92               number 2
+     77  25               *
+     78  c7               store own 1
+     79  87               load own 1
+     80  1a               leave with the value
 
-procedure at 59
-     59  00 00 01         arguments: 0, own variables: 0, cells for calculations: 1
-     62  b4 6c 69 73 74   text "list"
-     67  f0               print text
-     68  91               number 1
-     69  e0               load element of array 0
-     70  f1               print number
-     71  f2               print line
-     72  09               leave
+procedure at 81
+     81  00 00 01         arguments: 0, own variables: 0, cells for calculations: 1
+     84  b4 6c 69 73 74   text "list"
+     89  f2               print text
+     90  91               number 1
+     91  e2               load element of array 1
+     92  f0               print number
+     93  f1               print line
+     94  09               leave
 
 data
-     73  92               number 2
-     74  a3               number 300
-     75  05 60 79 fe ff   number -100000
-     80  04 fb ff         number -5
+     95  92               number 2
+     96  a3               number 300
+     97  05 60 79 fe ff   number -100000
+    102  04 fb ff         number -5

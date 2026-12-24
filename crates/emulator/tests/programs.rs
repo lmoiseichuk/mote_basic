@@ -112,11 +112,13 @@ fn a_program_can_run_in_pieces() {
 /// A listing with everything that the example on doc/bytecode.md does not have, with and without the source.
 #[test]
 fn a_listing_shows_procedures_and_data() {
-    let source = "dim shared list(3)
+    let source = "dim shared list(3), marks(2)
 read limit
 for i = 1 to limit
   list(i) = twice(i)
 next
+marks(2) = marks(0) + 1
+low = marks(2) : high = low * 2 : print high - low
 restore again
 show
 data 2, 300, -100000
@@ -142,6 +144,18 @@ end sub
     let program = open(&loaded.bytes);
     assert_eq!(listing::list(&program, &loaded), include_str!("listing.txt"));
     assert_eq!(listing::list(&program, &bare), include_str!("listing_without_source.txt"));
+
+    // An instruction holds the number of its array twice, plus one to store into it.
+    let bytes =
+        translate("test.bas", "dim a(1), b(1), c(1) : read a(0), b(0), c(0) : print a(1); b(1); c(1)\ndata 1", &|_| {
+            None
+        });
+    let text = listing::list(&open(&bytes.unwrap().bytes), &Loaded::default());
+    for words in
+        ["store element of array 0", "store element of array 1", "store element of array 2", "load element of array 2"]
+    {
+        assert!(text.contains(words), "{words}\n{text}");
+    }
 }
 
 /// Every byte of a program belongs to an instruction, and the listing finds the end by itself, with
@@ -201,8 +215,8 @@ fn nothing_stops_a_program() {
     assert_eq!(output_of(data), format!(" 7  8 {} 7 \n", " 0 ".repeat(28)));
     let labels = "data 7, 8\nhere: data 9\nread a, b, c : restore : read d : restore here : read e : print c; d; e";
     assert_eq!(output_of(labels), " 9  7  9 \n");
-    // `return` without `gosub` does nothing.
-    assert_eq!(output_of("print 1 : return : print 2"), " 1 \n 2 \n");
+    // `return` without `gosub` does nothing, however often.
+    assert_eq!(output_of("for i = 1 to 20 : return : next : print i"), " 21 \n");
 }
 
 /// More procedures inside each other than the memory holds: the innermost call gives 0.
@@ -248,6 +262,18 @@ fn many_included_files() {
     let text = format!("{}print x", "'$include: 'more.bas'\n".repeat(20));
     let translation = translate("test.bas", &text, &|_| Some(String::from("x = x + 1"))).unwrap();
     assert_eq!(output(&translation.bytes, &Limits::default()).0, " 20 \n");
+    // The end of a file is the end of a line, even if `_` says that the line goes on.
+    let half = translate("test.bas", "'$include: 'half.bas'\nprint x", &|_| Some(String::from("x = 5 _"))).unwrap();
+    assert_eq!(output(&half.bytes, &Limits::default()).0, " 5 \n");
+    // Eight files inside each other are the limit, and the program itself is the first.
+    let chain = |last: usize| {
+        translate("1", "'$include: '2'", &|name| match name.parse::<usize>() {
+            Ok(number) if number < last => Some(format!("'$include: '{}'", number + 1)),
+            _ => Some(String::from("print 5")),
+        })
+    };
+    assert_eq!(output(&chain(8).unwrap().bytes, &Limits::default()).0, " 5 \n");
+    assert_eq!(chain(9).err().unwrap(), "8:1: `9` is included by itself, over and over");
 }
 
 /// The largest and the smallest answer that fits into the program file.
@@ -322,6 +348,15 @@ fn long_jumps() {
          gosub 100 : print x : end\n{filler}\n100 x = 1 : return"
     );
     assert_eq!(output_of(&text), " 1  3  360000 \n 3  480000 \n 2  660000 \n 1 \n");
+    // The end of the `for` is the only one that grows here, and the way to the subroutine grows with it.
+    let text = format!("gosub 100\nfor i = 1 to 3\n{filler}{filler}next\nprint i; x : end\n100 x = 1 : return");
+    assert_eq!(output_of(&text), " 4  360001 \n");
+}
+
+/// A variable that nothing reads has a place of its own all the same.
+#[test]
+fn a_variable_that_is_only_written() {
+    assert_eq!(output_of("a = 5 : b = 7 : print a"), " 5 \n");
 }
 
 #[test]

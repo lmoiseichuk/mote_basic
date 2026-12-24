@@ -44,6 +44,7 @@ k = 4
 if k = 4 then if k = 5 then print "both" else print "inner else"
 if k = 9 then print "no" : print "neither"
 if k = 4 then print "one"; : print "two"
+: print "more colons"; : : print "than statements" : :
 if k = 4 then b = 1 : c = 2 else d = 3
 print b; c; d
 if k = 5 then b = 4 : c = 5 else d = 6 : e = 7

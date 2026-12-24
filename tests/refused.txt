@@ -284,6 +284,12 @@ for i = 1 to 9 step i
 next
 > 1: the end of the loop depends on `i` itself, and BASICs disagree whether that is its value before or after the start. Use another variable
 
+for i = 1 to larger(i, 5)
+next
+function larger (a, b)
+end function
+> 1: the end of the loop depends on `i` itself, and BASICs disagree whether that is its value before or after the start. Use another variable
+
 for list(1) = 1 to 3
 next
 > 1: here should be `=`, not `(`
@@ -356,10 +362,18 @@ case 1
 goto nowhere
 > 1: there is no label `nowhere` in the main program
 
+x = 5 : _
+static y
+> 2: `static` works only in procedures. All other variables keep their value anyway
+
 show (1, 2
 sub show (a, b)
 end sub
 > 1: here should be `)`, not the end of the line
+
+if x then 100 print 5
+100 print 6
+> 1: `print` does not belong here
 
 goto 5 + 5
 > 1: `+` does not belong here

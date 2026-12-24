@@ -172,6 +172,8 @@ fn the_shortest_form_is_found() {
         // Behind the number: print number, print line, end.
         assert_eq!(instructions(&format!("print {number}")).len(), length + 3, "{number}");
     }
+    // With a changed sign -16 would take three bytes too, but two instructions.
+    assert_eq!(instructions("print -16")[0], code::NUMBER_SHORT);
 }
 
 /// The variables that are used most have the short instructions, wherever they stand in the program.
@@ -262,6 +264,8 @@ fn conditions_turn_around() {
     assert!(jumps("do : x = x + 1 : loop until x", code::JUMP_ZERO_LONG));
     // Bits have no opposite that is as short: 2 and 1 are both true, and `2 and 1` is false.
     assert!(jumps("if (x and 1) = 0 then print x", code::JUMP_NOT_ZERO));
+    // In a procedure it is the same, whatever the main program has jumped back to before.
+    assert!(!jumps("do : show 5 : loop\nsub show (n)\nif n > 3 then print n\nend sub", code::JUMP_NOT_ZERO));
 }
 
 /// Everything counts in two bytes, so there is an end. It is found here and not on the sensor.
@@ -293,8 +297,11 @@ fn limits() {
     };
     let arrays = |count| {
         let lines: Vec<String> = (0..count).map(|number| format!("dim a{number}(0) : read a{number}(0)")).collect();
-        format!("{}\ndata 1", lines.join("\n"))
+        // One line of the table is for `sleep`.
+        format!("{}\nsleep a0(0)\ndata 1", lines.join("\n"))
     };
+    // The second array has one cell, and the first all the others.
+    let cells = |count: usize| format!("dim a({}), b(0) : read a(0), b(0)\ndata 1", count - 2);
     // Calls inside each other: each one waits for its last argument with 63 others and one more value.
     // The innermost one has fewer arguments, two cells for the way back, and one to calculate.
     let waiting = |count: usize| {
@@ -310,19 +317,22 @@ fn limits() {
     };
     let brackets = |count| format!("read x : print {}x{}\ndata 1", "(".repeat(count - 1), ")".repeat(count - 1));
     let values = |count| format!("read x : print x{}\ndata 1", " + x".repeat(count - 1));
+    let choices = |count| format!("read x : print x{}\ndata 1", " xor x".repeat(count - 1));
     let text = |count| format!("print \"{}\"", "a".repeat(count));
 
     let too_long = "this calculation is too long. Put a part of it into a variable first";
     // What makes a program of a given size, the limit, and the end of the complaint about one more. `dyn`,
     // because every closure has a type of its own, and a list needs one type for all.
     type Limit<'a> = (&'a dyn Fn(usize) -> String, usize, &'a str);
-    let programs: [Limit; 7] = [
+    let programs: [Limit; 9] = [
         (&variables, 192, "the program has 193 variables, and 192 is the limit"),
         (&parameters, 64, "`show` has more than 64 parameters and variables"),
         (&arrays, 127, "the program uses too many arrays and device functions"),
+        (&cells, 65_535, "the arrays are too large"),
         (&waiting, 255, "the calculations and procedures hold more than 255 values at once"),
         (&brackets, 50, too_long),
         (&values, 500, too_long),
+        (&choices, 500, too_long),
         (&text, 255, "a text can have 255 letters"),
     ];
     for (program, limit, words) in programs {
@@ -357,4 +367,21 @@ fn many_layers_of_procedures() {
     let circle =
         "print f(1)\nfunction f (n)\nif n then f = g(n - 1)\nend function\nfunction g (n)\ng = f(n)\nend function";
     assert!(translated(circle).recursive);
+}
+
+/// The cells that a program asks for: enough for everything, and not one more.
+#[test]
+fn the_stack_is_as_large_as_it_has_to_be() {
+    let stack = |text: &str| match Program::open(&translated(text).bytes) {
+        Ok(program) => program.stack(),
+        Err(fault) => panic!("{fault:?}"),
+    };
+    assert_eq!(stack("print 1 + 2 * x"), 3);
+    // The argument, two cells for the way back, and two to calculate.
+    assert_eq!(stack("print f(1)\nfunction f (n)\nf = n + 1\nend function"), 5);
+    // Now the result has a place of its own. Each way out leaves nothing behind for the lines below it.
+    let ways = "if n = 5 then exit function\n".repeat(3);
+    assert_eq!(stack(&format!("print f(1)\nfunction f (n)\nf = 1\n{ways}f = n + 1\nend function")), 6);
+    // A procedure that calls itself is counted until it does so. The machine looks after the rest.
+    assert_eq!(stack("show 1\nsub show (n)\nif n < 5 then show n + 1\nend sub"), 2 * (1 + 2));
 }

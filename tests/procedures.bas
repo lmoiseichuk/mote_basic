@@ -13,6 +13,7 @@ declare sub remember (value)
 declare sub leave.early (value)
 declare sub all.kept ()
 declare sub countdown (n)
+declare sub tree (n)
 declare sub plain ()
 declare function value.number (n)
 declare sub from.labels ()
@@ -28,6 +29,7 @@ total = 10 : other = 7 : change : change : print total; other
 fresh = 50 : kept : kept : call kept : all.kept : all.kept : print fresh
 leave.early 1 : leave.early 5
 countdown 4 : print
+tree 3 : print
 plain : plain
 for i = 0 to 1
   if i then show(9, 10) else show(11, 12)
@@ -126,6 +128,14 @@ sub countdown (n)
   print n;
   if n > 0 then countdown n - 1
   print n;
+end sub
+
+' Every call has a loop of its own, and an end of the loop of its own.
+sub tree (n)
+  for i = 1 to n
+    print n; i;
+    if n > 1 then tree n - 1
+  next
 end sub
 
 function value.number (n)
