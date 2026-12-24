@@ -1,0 +1,360 @@
+//! mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
+//! The bytes that come out of the translator.
+//!
+//! What a program *does* is tested in the emulator. Here is what an emulator cannot notice: that the
+//! bytes themselves stay what they are, and that nothing superfluous is in them.
+
+use mote_machine::instruction as code;
+use mote_machine::program::Program;
+use mote_translator::{translate, Translation};
+
+fn translated(text: &str) -> Translation {
+    match translate("test.bas", text, &|_| None) {
+        Ok(translation) => translation,
+        Err(complaint) => panic!("{complaint}\n{text}"),
+    }
+}
+
+/// The instructions alone, without header, tables, data and checksum.
+fn instructions(text: &str) -> Vec<u8> {
+    let bytes = translated(text).bytes;
+    match Program::open(&bytes) {
+        Ok(program) => bytes[program.start()..program.end()].to_vec(),
+        Err(fault) => panic!("{fault:?}\n{text}"),
+    }
+}
+
+/// **If this fails, sensors in the field can no longer run what the translator writes.** Until the
+/// first one is deployed, that is allowed: check the change, and put the new bytes here.
+#[test]
+#[rustfmt::skip]
+fn a_whole_program_byte_by_byte() {
+    let text = "\
+'$stub: adc.read 999
+dim list(9)
+for i = 1 to 8 : list(i) = adc.read(2) : next
+restore more : read low
+if list(8) < low then warn list(8) \\ 10
+sleep 3600
+end
+data 5
+more: data -300
+sub warn (value)
+  radio.send \"low\", value
+end sub
+";
+    let mut expected: Vec<u8> = vec![
+        b'm', 1, // version 1
+        74, 0, // length
+        12, 0, // cells: two variables and ten elements
+        5, // stack: the argument of `warn`, two cells for its way back, and two to calculate
+        2, 5, 6, // the table: 2 lines for the array, 3 for functions, 1 for a stub, so 6 lines
+        2, 0, 10, 0, // the array: ten cells from cell 2 on
+        3, 0x90, // adc.read: one argument, gives a value. It has a stub, so it comes first
+        0, 0x10, // sleep: one argument
+        5, 0x20, // radio.send: two arguments
+        0xe7, 0x03, // 999 without adc.read
+    ];
+    // The short form: an instruction, and an operand below 16, in one byte.
+    let short = |instruction, operand| code::to_short(instruction, operand).unwrap();
+    // The first variables have the places 0, 1, 2, 4, 5, 6, 8 ... and the slots of a procedure 3, 7, 11 ...
+    let (i, low, value) = (0, 1, 3);
+    // An array's number is counted twice, and one is added to store into it.
+    let (from_list, to_list) = (0, 1);
+    expected.extend([
+        code::RESTORE, 65, 0, // because the program reads data
+        short(code::NUMBER, 1),
+        short(code::STORE, i),
+        short(code::NUMBER, 2), // the next round begins here
+        short(code::DEVICE, 0),
+        short(code::LOAD, i),
+        short(code::ELEMENT, to_list),
+        short(code::NEXT_NUMBER, i), 8, 7,
+        code::RESTORE, 66, 0,
+        code::READ,
+        short(code::STORE, low),
+        short(code::NUMBER, 8),
+        short(code::ELEMENT, from_list),
+        short(code::LOAD, low),
+        code::LESS,
+        short(code::JUMP_ZERO, 7),
+        short(code::NUMBER, 8),
+        short(code::ELEMENT, from_list),
+        short(code::NUMBER, 10),
+        code::DIVIDE,
+        code::CALL, 4, 0,
+        code::HUNDREDS, 36,
+        short(code::DEVICE, 1),
+        code::END,
+        1, 0, 2, // `warn`: one argument, no variables of its own, two cells to calculate
+        short(code::TEXT, 3), b'l', b'o', b'w',
+        short(code::LOAD, value),
+        short(code::DEVICE, 2),
+        code::LEAVE,
+        short(code::NUMBER, 5), // the data
+        code::NUMBER_SHORT, 0xd4, 0xfe,
+        code::END,
+    ]);
+    let checksum = mote_machine::program::checksum(&expected);
+    expected.extend(checksum.to_le_bytes());
+    assert_eq!(translated(text).bytes, expected);
+}
+
+/// What a program does not use takes no flash.
+#[test]
+fn what_is_not_used_is_left_out() {
+    let text = "print \"a\" : end";
+    let plain = translated(text).bytes;
+    for superfluous in [
+        "sub unused : print total : unused : end sub",
+        "dim list(100)",
+        "data 1, 2, 3",
+        "const ten = 10",
+        "'$stub: adc.read 999",
+        "print \"never\" : goto nowhere\nnowhere: total = total + 1",
+        "do : loop",
+        "for i = 1 to 3 : print i : next : if x then print x else goto again\nagain:",
+    ] {
+        assert_eq!(translated(&format!("{text}\n{superfluous}\n")).bytes, plain, "{superfluous}");
+    }
+}
+
+/// Different ways to write the same, and the same bytes.
+#[test]
+fn the_shortest_form_is_found() {
+    for (long, short) in [
+        ("x = x + 5 : print x", "x = 5 + x : print x"),
+        ("x = x + (-5) : print x", "x = x - 5 : print x"),
+        ("if x <> 0 then print x", "if x then print x"),
+        ("if not (x = 5) then print x", "if x <> 5 then print x"),
+        ("if (x + 5) = 0 then print x", "if not x + 5 <> 0 then print x"),
+        ("print not not x; -(-x); not not not x", "print x; x; not x"),
+        ("print 24& * 60 * 60", "print 86400"),
+        ("const a = 5, b = a * 2 : print b + 1", "print 11"),
+        ("if 1 then print \"a\" else print \"b\"", "print \"a\""),
+        ("while 0 : print \"a\" : wend", ""),
+        ("10 print 1\n20 print 2", "print 1 : print 2"),
+        ("if x then goto 10 else goto 20\n10 print 1\n20 print 2", "if x then print 1\nprint 2"),
+        ("do : x = x + 1 : if y then exit do\nprint x : loop", "10 x = x + 1 : if y = 0 then print x : goto 10"),
+        ("let x = 5 : ? x", "x = 5 : print x"),
+        // A `restore` is only for a program that reads. This one leads to the end of the values.
+        ("restore : print 1\ndata 5", "print 1"),
+        ("restore last : print 1\ndata 5\nlast:", "print 1"),
+        ("call show(1, 2)\nsub show (a, b)\nprint a; b\nend sub", "show 1, 2\nsub show (x, y)\nprint x; y\nend sub"),
+    ] {
+        assert_eq!(instructions(long), instructions(short), "\n{long}\n{short}");
+    }
+    // One byte for a small number and for a small round one, then two, three, five.
+    for (number, length) in [
+        ("0", 1),
+        ("15", 1),
+        ("16", 2),
+        ("255", 2),
+        ("256", 3),
+        ("100", 1),
+        ("1500", 1),
+        ("1600", 2),
+        ("25500", 2),
+        ("25600", 3),
+        ("32767", 3),
+        ("32769&", 5),
+        // A number can also be the opposite one and one more instruction, if that is shorter.
+        ("32768&", 4),
+        ("-15", 2),
+        ("-16", 3),
+        ("-1500", 2),
+        ("-1600", 3),
+        ("-32768&", 3),
+        ("-32769&", 5),
+        ("-2147483647 - 1", 5),
+    ] {
+        // Behind the number: print number, print line, end.
+        assert_eq!(instructions(&format!("print {number}")).len(), length + 3, "{number}");
+    }
+}
+
+/// The variables that are used most have the short instructions, wherever they stand in the program.
+#[test]
+fn the_most_used_variables_come_first() {
+    let mut text = String::new();
+    for number in 0..40 {
+        text.push_str(&format!("v{number} = {number} : print v{number}\n"));
+    }
+    for _ in 0..5 {
+        text.push_str("print v39\n");
+    }
+    assert_eq!(translated(&text).variables[0], "v39");
+}
+
+/// `const debug = 0` switches a part of the program off completely, loops and calls included.
+#[test]
+fn what_never_runs_is_left_out() {
+    let text = |debug: i32| {
+        format!(
+            "const debug = {debug}
+             do
+               if debug then
+                 for i = 1 to 3 : show i : next
+                 do while x < 5 : x = x + 1 : loop
+               end if
+               print \"a\" : sleep 1
+             loop
+             sub show (value)
+               radio.send \"value\", value
+             end sub"
+        )
+    };
+    assert_eq!(translated(&text(0)).bytes, translated("do : print \"a\" : sleep 1 : loop").bytes);
+    assert!(translated(&text(1)).bytes.len() > translated(&text(0)).bytes.len());
+}
+
+/// Every jump takes as few bytes as it can: one, two or three.
+#[test]
+fn jumps_grow_only_when_they_have_to() {
+    // `print 1` is three bytes with the end of the line, and `print 16` is four.
+    let ones = |count: usize| "print 1\n".repeat(count);
+    let last = |bytes: &[u8], count: usize| bytes[bytes.len() - count..].to_vec();
+
+    // Forward over 15, 16, 255 and 256 bytes, behind the variable of the condition.
+    let forward = |inside: &str| instructions(&format!("if x then\n{inside}end if"))[1..4].to_vec();
+    let short = |distance| code::to_short(code::JUMP_ZERO, distance).unwrap();
+    assert_eq!(forward(&ones(5))[0], short(15));
+    assert_eq!(forward(&format!("{}print 16\n", ones(4)))[..2], [code::JUMP_ZERO, 16]);
+    assert_eq!(forward(&ones(85))[..2], [code::JUMP_ZERO, 255]);
+    assert_eq!(forward(&format!("{}print 16\n", ones(84))), [code::JUMP_ZERO_LONG, 0, 1]);
+
+    // Back over 128 and 129 bytes, which includes the jump itself. There is no `end`, because the loop has
+    // none either.
+    let (near, far) =
+        (instructions(&format!("do\n{}loop", ones(42))), instructions(&format!("do\n{}print 16\nloop", ones(41))));
+    assert_eq!(last(&near, 2), [code::JUMP, 0x80]);
+    assert_eq!(last(&far, 3), [code::JUMP_LONG, 0x7e, 0xff]);
+
+    // The end of a `for`, over 255 and 256 bytes. The long form is made of single instructions.
+    let near = instructions(&format!("for i = 1 to 9\n{}next", ones(84)));
+    assert_eq!(last(&near, 4), [code::to_short(code::NEXT_NUMBER, 0).unwrap(), 9, 255, code::END]);
+    let far = instructions(&format!("for i = 1 to 9\n{}print 16\nnext", ones(83)));
+    assert_eq!(last(&far, 5)[..2], [code::LESS_OR_EQUAL, code::JUMP_NOT_ZERO_LONG]);
+
+    // A long jump does not make the short one inside it longer.
+    let inside = instructions(&format!("do\nif x then print 2\n{}loop", ones(50)));
+    assert_eq!(inside[1], short(3));
+}
+
+/// The opposite condition is as long as the condition itself. So a jump forward can always ask for the
+/// false one and a jump back for the true one, which are the shortest.
+#[test]
+fn conditions_turn_around() {
+    for (text, shorter) in [
+        ("do : x = x + 1 : loop until x > 5", "do : x = x + 1 : loop while x <= 5"),
+        ("do until x = 5 : x = x + 1 : loop", "do while x <> 5 : x = x + 1 : loop"),
+        (
+            "do : x = x + 1 : if x > 5 or y < 3 then exit do\nloop",
+            "do : x = x + 1 : if not (x <= 5 and y >= 3) then exit do\nloop",
+        ),
+        ("if not (x = 5 and y = 3) then print x", "if x <> 5 or y <> 3 then print x"),
+    ] {
+        assert_eq!(instructions(text), instructions(shorter), "\n{text}\n{shorter}");
+    }
+    let jumps = |text: &str, code: u8| instructions(text).contains(&code);
+    assert!(!jumps("do : x = x + 1 : loop until x > 5", code::JUMP_ZERO_LONG));
+    assert!(jumps("do : x = x + 1 : loop until x", code::JUMP_ZERO_LONG));
+    // Bits have no opposite that is as short: 2 and 1 are both true, and `2 and 1` is false.
+    assert!(jumps("if (x and 1) = 0 then print x", code::JUMP_NOT_ZERO));
+}
+
+/// Everything counts in two bytes, so there is an end. It is found here and not on the sensor.
+#[test]
+fn a_program_can_be_too_large() {
+    // Every line takes five bytes.
+    let text = |lines: usize| format!("do\n{}loop\n", "print 1001\n".repeat(lines));
+    assert!(translate("test.bas", &text(6_000), &|_| None).is_ok());
+    match translate("test.bas", &text(7_000), &|_| None) {
+        Ok(_) => panic!("35 KB back in one jump"),
+        Err(complaint) => assert_eq!(complaint, "test.bas:1: the program is too large"),
+    }
+    let straight = "print 1001\n".repeat(14_000);
+    match translate("test.bas", &straight, &|_| None) {
+        Ok(_) => panic!("70 KB"),
+        Err(complaint) => assert_eq!(complaint, "test.bas:1: the program is too large"),
+    }
+}
+
+/// What a program may have at most. One more is refused, and never cut off without a word.
+#[test]
+fn limits() {
+    // names(3) is "v0, v1, v2".
+    let names = |count: usize| (0..count).map(|number| format!("v{number}")).collect::<Vec<_>>().join(", ");
+    let variables = |count| format!("read {0} : print {1}\ndata 1", names(count), names(count).replace(',', ";"));
+    let parameters = |count| {
+        let ones = vec!["1"; count].join(", ");
+        format!("show {ones}\nsub show ({0})\nprint {1}\nend sub", names(count), names(count).replace(',', ";"))
+    };
+    let arrays = |count| {
+        let lines: Vec<String> = (0..count).map(|number| format!("dim a{number}(0) : read a{number}(0)")).collect();
+        format!("{}\ndata 1", lines.join("\n"))
+    };
+    // Calls inside each other: each one waits for its last argument with 63 others and one more value.
+    // The innermost one has fewer arguments, two cells for the way back, and one to calculate.
+    let waiting = |count: usize| {
+        let few = count - 3 * 64 - 4;
+        let ones = |count: usize| vec!["1"; count].join(", ");
+        let mut text = format!("x + few({})", ones(few));
+        for _ in 0..3 {
+            text = format!("x + many({}, {text})", ones(63));
+        }
+        let many = format!("function many ({})\nmany = v0\nend function", names(64));
+        let few = format!("function few ({})\nfew = v0\nend function", names(few));
+        format!("read x : print {text}\ndata 1\n{many}\n{few}")
+    };
+    let brackets = |count| format!("read x : print {}x{}\ndata 1", "(".repeat(count - 1), ")".repeat(count - 1));
+    let values = |count| format!("read x : print x{}\ndata 1", " + x".repeat(count - 1));
+    let text = |count| format!("print \"{}\"", "a".repeat(count));
+
+    let too_long = "this calculation is too long. Put a part of it into a variable first";
+    // What makes a program of a given size, the limit, and the end of the complaint about one more. `dyn`,
+    // because every closure has a type of its own, and a list needs one type for all.
+    type Limit<'a> = (&'a dyn Fn(usize) -> String, usize, &'a str);
+    let programs: [Limit; 7] = [
+        (&variables, 192, "the program has 193 variables, and 192 is the limit"),
+        (&parameters, 64, "`show` has more than 64 parameters and variables"),
+        (&arrays, 127, "the program uses too many arrays and device functions"),
+        (&waiting, 255, "the calculations and procedures hold more than 255 values at once"),
+        (&brackets, 50, too_long),
+        (&values, 500, too_long),
+        (&text, 255, "a text can have 255 letters"),
+    ];
+    for (program, limit, words) in programs {
+        translated(&program(limit));
+        match translate("test.bas", &program(limit + 1), &|_| None) {
+            Ok(_) => panic!("{} should be too many: {words}", limit + 1),
+            Err(complaint) => assert!(complaint.ends_with(words), "{complaint}"),
+        }
+    }
+}
+
+/// Thirty procedures, and each one calls the next one three times. The stack is measured once for each,
+/// not once for each of the 200 billion paths.
+#[test]
+fn many_layers_of_procedures() {
+    let mut text = String::from("print f0(1)\n");
+    for number in 0..30 {
+        let next = number + 1;
+        text.push_str(&format!(
+            "function f{number} (n)\nf{number} = f{next}(n) + f{next}(n) + f{next}(n)\nend function\n"
+        ));
+    }
+    text.push_str("function f30 (n)\nf30 = n\nend function\n");
+    let translation = translated(&text);
+    assert!(!translation.recursive);
+    match Program::open(&translation.bytes) {
+        // Every layer holds the way back, its argument, and one sum that waits. The innermost one
+        // calculates with one cell, and the outermost call waits for nothing.
+        Ok(program) => assert_eq!(program.stack(), 31 * 3 + 30 + 1),
+        Err(fault) => panic!("{fault:?}"),
+    }
+    let circle =
+        "print f(1)\nfunction f (n)\nif n then f = g(n - 1)\nend function\nfunction g (n)\ng = f(n)\nend function";
+    assert!(translated(circle).recursive);
+}

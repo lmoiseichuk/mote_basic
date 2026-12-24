@@ -1,0 +1,14 @@
+[package]
+name = "mote_translator"
+version = "0.1.0"
+edition = "2021"
+authors = ["Leonid Moiseichuk"]
+license = "MIT"
+description = "Translates BASIC into the bytecode of mote_basic"
+
+[dependencies]
+# The instructions and the device functions have one list, and it lives there.
+mote_machine = { path = "../machine" }
+
+[lints]
+workspace = true

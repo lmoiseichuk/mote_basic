@@ -1,0 +1,71 @@
+Programs that run, but probably not as intended. The format is the one of refused.txt, with `?` in
+front of a warning.
+
+print total
+? 1: `total` never gets a value, so it is always 0
+
+sub show
+print total
+end sub
+total = 5
+show
+? 2: `total` never gets a value, so it is always 0
+? 4: nothing uses the value of `total`
+
+x = adc.read(2)
+? 1: nothing uses the value of `x`
+
+function one
+print "called"
+end function
+print one
+? 1: the function `one` never gets a value, so it gives 0
+
+function area
+area = 5
+area = area * 2
+end function
+print area
+? 3: here `area` calls itself again. Its value so far cannot be read, so calculate with another variable
+
+function count
+if adc.read(1) = 0 then count = count() + 1
+end function
+print count
+
+here:
+print "nobody jumps to a name"
+? 1: nothing jumps to the label `here`
+
+10 print "a number may stand anywhere"
+
+unused = 5
+here:
+print "in the order of the lines"
+? 1: nothing uses the value of `unused`
+? 2: nothing jumps to the label `here`
+
+total = 5
+show total
+sub show (value)
+  print total; value
+end sub
+? 4: `total` belongs to this procedure alone and never gets a value. To use the one of the main program, write `dim shared total` at the top
+
+s
+sub s
+here:
+  print 1
+end sub
+? 3: nothing jumps to the label `here`
+
+sub s
+  n = 5
+end sub
+n = 6 : s : print n
+? 2: nothing uses the value of `n`
+
+again:
+n = n + 1
+if n < 3 then goto again
+print n

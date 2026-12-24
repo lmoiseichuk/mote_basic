@@ -1,0 +1,750 @@
+What the translator refuses, and what it says then. An empty line separates the programs. The line
+that begins with `>` is the complaint, behind the number of the line that it is about.
+
+x = 7 / 2
+> 1: `/` gives fractions, and mote_basic has only whole numbers. `\` divides and drops the fraction
+
+x = 2 ^ 3
+> 1: there is no `^` here. Multiply instead
+
+x = 2.5
+> 1: mote_basic has only whole numbers. Calculate in tenths or hundredths
+
+x = 1e3
+> 1: mote_basic has only whole numbers. Calculate in tenths or hundredths
+
+x = 1e+3
+> 1: mote_basic has only whole numbers. Calculate in tenths or hundredths
+
+x = 1d-3
+> 1: mote_basic has only whole numbers. Calculate in tenths or hundredths
+
+x = .5
+> 1: mote_basic has only whole numbers. Calculate in tenths or hundredths
+
+x = 2147483648
+> 1: 2147483648 is too large. Numbers go up to 2147483647
+
+x = -2147483649
+> 1: 2147483649 is too large. Numbers go up to 2147483647
+
+x = 99999999999999
+> 1: 99999999999999 is too large. Numbers go up to 2147483647
+
+x = &hffff
+> 1: QuickBASIC takes `&hffff` for -1. Write that, or `&hffff&` for 65535
+
+x = &h8000
+> 1: QuickBASIC takes `&h8000` for -32768. Write that, or `&h8000&` for 32768
+
+x = &hfffffffff
+> 1: `&hfffffffff` is not a number of 32 bits
+
+x = &b102
+> 1: `&b102` is not a number of 32 bits
+
+x = 5%
+> 1: `5%` is a number of 16 bits. All numbers here have 32, so leave the `%` out
+
+x = 5!
+> 1: mote_basic has only whole numbers. Calculate in tenths or hundredths
+
+x = 40000%
+> 1: `40000%` is a number of 16 bits. All numbers here have 32, so leave the `%` out
+
+x% = 5
+> 1: `x%` is a number of 16 bits. All numbers here have 32, so leave the `%` out
+
+name$ = "a"
+> 1: `name$` is a text variable, and mote_basic has none
+
+x = "text"
+> 1: a text can only be printed or given to a device function
+
+dim x as integer
+> 1: every variable here is a whole number of 32 bits, `as long`
+
+dim x as string
+> 1: every variable here is a whole number of 32 bits, `as long`
+
+defint a-z
+> 1: `defint`: mote_basic does not have this word yet
+
+deflng a-k
+> 1: the only form here is `deflng a-z`: every variable is `long`
+
+x = 12abc
+> 1: a letter follows directly after the number 12
+
+x = 5 @ 3
+> 1: `@` does not belong here
+
+print "no end
+> 1: the text has no closing quote
+
+adc..read = 5
+> 1: the name `adc..read` has a dot too many
+
+for.each. = 5
+> 1: the name `for.each.` has a dot too many
+
+_total = 5
+> 1: a name begins with a letter, and a `_` that continues the line is its last sign
+
+x = 5 : _ = 6
+> 1: a name begins with a letter, and a `_` that continues the line is its last sign
+
+x = 300 and&hff
+> 1: a blank is missing between `and` and `&`
+
+x = 100 \ 5 * 2
+> 1: in BASIC `*` comes before `\`, so `a \ b * c` is `a \ (b * c)`. Put brackets around what you mean
+
+x = 17 mod 10 * 2
+> 1: in BASIC `*` and `\` come before `mod`, so `a mod b * c` is `a mod (b * c)`. Put brackets around what you mean
+
+x = 17 mod 10 \ 2
+> 1: in BASIC `*` and `\` come before `mod`, so `a mod b * c` is `a mod (b * c)`. Put brackets around what you mean
+
+x = a or b xor c
+> 1: in BASIC `or` comes before `xor`. Put brackets around what you mean
+
+x = a xor b or c
+> 1: in BASIC `or` comes before `xor`. Put brackets around what you mean
+
+if 1 < x < 5 then print x
+> 1: the second comparison compares the result of the first, which is -1 or 0. Put brackets around what you mean
+
+x = y = 5
+> 1: the second `=` compares, it does not set anything. Put the comparison in brackets, or write two statements
+
+x = 5 \ 0
+> 1: this divides by zero
+
+x = 5 mod (3 - 3)
+> 1: this divides by zero
+
+x = (5 + 3
+> 1: here should be `)`, not the end of the line
+
+x = 5 + 3)
+> 1: `)` does not belong here
+
+x = 5 +
+> 1: here should be a value, not the end of the line
+
+x = then
+> 1: here should be a value, not `then`
+
+if not pin.read(3) then print "off"
+> 1: `not` flips every bit, so `not pin.read` is true for 1 as well. Compare with a number, as in `pin.read = 0`
+
+do while not pin.read(3) : loop
+> 1: `not` flips every bit, so `not pin.read` is true for 1 as well. Compare with a number, as in `pin.read = 0`
+
+x = adc(2)
+> 1: `adc` is unknown: it is no sub, no function, no array and no device function
+
+x = adc.read
+> 1: `adc.read` takes a number in brackets
+
+x = adc.read()
+> 1: `adc.read` takes a number
+
+x = adc.read(1, 2)
+> 1: `adc.read` takes a number
+
+adc.read 2
+> 1: `adc.read` gives a value, and nothing happens with it
+
+x = pin.write(1, 2)
+> 1: `pin.write` gives no value
+
+pin.write 1
+> 1: `pin.write` takes a number and a number
+
+pin.write 1, 2, 3
+> 1: `pin.write` takes a number and a number
+
+adc.read = 5
+> 1: `adc.read` is a device function. It cannot be set
+
+dim adc.read
+> 1: `adc.read` is a device function already
+
+radio.send moisture, 5
+> 1: `radio.send` needs a text in quotes here, not `moisture`
+
+radio.send "moisture", "wet"
+> 1: a text can only be printed or given to a device function
+
+x = oled.ssd1306.width()
+> 1: `oled.ssd1306.width` is unknown: it is no sub, no function, no array and no device function
+
+oled.ssd1306.flush()
+> 1: `oled.ssd1306.flush` is unknown: it is no sub, no function, no array and no device function
+
+lamp 5
+> 1: `lamp` is unknown: it is no sub, no function, no array and no device function
+
+x = lamp(5)
+> 1: `lamp` is unknown: it is no sub, no function, no array and no device function
+
+lamp = 5 : lamp(3) = 2
+> 1: `lamp` is unknown: it is no sub, no function, no array and no device function
+
+lamp = 5 : x = lamp(3)
+> 1: `lamp` is a variable, neither an array nor a function
+
+print 1, 2
+> 1: `print` has no columns here. Use `;` instead of the comma
+
+if x = 5
+print "five"
+end if
+> 1: here should be `then`, not the end of the line
+
+if x = 5 then
+print "five"
+> 1: this `if` has no `end if`
+
+if x = 5 then
+print "five"
+else
+print "not"
+else
+print "again"
+end if
+> 5: `else` cannot follow `else`
+
+if x = 5 then
+print "five"
+else if x = 6 then
+print "six"
+end if
+> 3: write `elseif` in one word, or the block needs a second `end if`
+
+else print "x"
+> 1: `else` has no `if`
+
+if x then
+print 1 else
+print 2
+end if
+> 2: before `else` should be `:` or a new line
+
+if x then
+y = 1 else
+y = 2
+end if
+> 2: `else` does not belong here
+
+if x then print 1 end if
+> 1: before `end` should be `:` or a new line
+
+do : x = x + 1 : if x = 3 then exit do : loop
+> 1: the `if` goes up to the end of its line, so `loop` has to stand on the next one
+
+do
+if x then loop
+> 2: the `if` goes up to the end of its line, so `loop` has to stand on the next one
+
+elseif x then
+> 1: `elseif` has no `if`
+
+end if
+> 1: there is nothing that `end if` could end
+
+if x then
+for i = 1 to 3
+end if
+next
+> 3: before `end if` the `for` of line 2 needs its `next`
+
+for i = 1 to 3
+next j
+> 2: the innermost loop is `for i` in line 1
+
+for i = 1 to 3
+print i
+> 1: this `for` has no `next`
+
+next
+> 1: there is nothing that `next` could end
+
+for i = 1 to 3 step 0
+next
+> 1: a loop with `step 0` never ends
+
+for i = 1 to i + 3
+next
+> 1: the end of the loop depends on `i` itself, and BASICs disagree whether that is its value before or after the start. Use another variable
+
+for i = 1 to 9 step i
+next
+> 1: the end of the loop depends on `i` itself, and BASICs disagree whether that is its value before or after the start. Use another variable
+
+for list(1) = 1 to 3
+next
+> 1: here should be `=`, not `(`
+
+loop
+> 1: there is nothing that `loop` could end
+
+do while x
+loop until y
+> 2: the condition stands behind `do` or behind `loop`, not behind both
+
+do
+wend
+> 2: before `wend` the `do` of line 1 needs its `loop`
+
+while x
+loop
+> 2: before `loop` the `while` of line 1 needs its `wend`
+
+exit do
+> 1: this `exit do` is not inside a `do`
+
+exit for
+> 1: this `exit for` is not inside a `for`
+
+exit sub
+> 1: this `exit sub` is not inside a `sub`
+
+exit house
+> 1: `exit` cannot go with `house`
+
+select case x
+end select
+> 1: this `select case` has no `case`
+
+select case x
+print x
+case 1
+end select
+> 2: behind `select case` the first `case` has to come
+
+select case x
+case else
+print "a"
+case 1
+print "b"
+end select
+> 4: `case else` must be the last one
+
+select case x
+case is 5
+end select
+> 2: behind `is` a comparison has to come, such as `is > 5`
+
+select case x
+case five
+end select
+function five
+five = 5
+end function
+> 2: behind `case` the program's own functions cannot be called. Put the value in a variable first
+
+case 5
+> 1: `case` has no `select case`
+
+select case x
+case 1
+> 1: this `select case` has no `end select`
+
+goto nowhere
+> 1: there is no label `nowhere` in the main program
+
+goto 5 + 5
+> 1: `+` does not belong here
+
+here: here: goto here
+> 1: `here` is unknown: it is no sub, no function, no array and no device function
+
+10 print "a"
+10 print "b"
+goto 10
+> 2: the label `10` already stands in line 1
+
+goto inside
+sub one
+inside:
+end sub
+one
+> 1: there is no label `inside` in the main program
+
+const five = 5
+five = 6
+> 2: `five` is a constant and cannot be changed
+
+const x = y
+> 1: here should be a fixed number
+
+const x = 5 : dim x
+> 1: `x` is in use since line 1 already
+
+const channel = 2
+sub one
+dim channel
+end sub
+one
+> 3: `channel` is a constant since line 1
+
+const channel = 2
+sub one (channel)
+end sub
+one 1
+> 2: `channel` is a constant since line 1
+
+const a as integer = 5
+> 1: every variable here is a whole number of 32 bits, `as long`
+
+dim as long a as long
+> 1: `as` does not belong here
+
+dim list(5)
+x = list
+> 2: `list` is an array and needs an index: `list(0)`
+
+dim list(5)
+x = list(6)
+> 2: `list` goes from 0 to 5
+
+dim list(5)
+list(-1) = 3
+> 2: `list` goes from 0 to 5
+
+dim list(5)
+list = 3
+> 2: `list` is an array and needs an index: `list(0)`
+
+dim list(5, 5)
+> 1: an array has one index here
+
+dim list(5 to 2)
+> 1: `list` cannot go from 5 to 2
+
+dim list(-1)
+> 1: `list` cannot go from 0 to -1
+
+dim list(5)
+list(1, 2) = 3
+> 2: an array has one index here
+
+dim list()
+> 1: how many elements does `list` have?
+
+dim list(n)
+> 1: here should be a fixed number
+
+x = 5
+dim x
+> 2: `x` is in use since line 1 already
+
+dim x, x
+> 1: `x` is in use since line 1 already
+
+dim list(5), list(6)
+> 1: `list` is in use since line 1 already
+
+dim adc(5)
+adc(2) = adc.read(2)
+adc.read(2) = 5
+> 3: `adc.read` gives a value, and nothing happens with it
+
+static x
+> 1: `static` works only in procedures. All other variables keep their value anyway
+
+sub one
+dim shared x
+end sub
+one
+> 2: `dim shared` stands in the main program, above the procedures
+
+sub one
+dim list(5)
+end sub
+one
+> 2: an array in a procedure has to be `static`, or stand in the main program as `dim shared`
+
+sub one
+gosub here
+here:
+end sub
+one
+> 2: `gosub` works only outside of procedures
+
+sub one
+return
+end sub
+one
+> 2: `return` works only outside of procedures
+
+sub one
+data 5
+end sub
+one
+> 2: `data` works only outside of procedures
+
+sub one
+end sub
+sub one
+end sub
+one
+> 3: `one` is defined in line 1 already
+
+sub one
+> 1: this `sub` has no `end sub`
+
+sub one
+sub two
+end sub
+end sub
+> 2: the `sub` of line 1 needs its `end sub` first
+
+end sub
+> 1: this `end sub` is not inside a `sub`
+
+sub adc.read (x)
+end sub
+> 1: `adc.read` is a device function already
+
+sub one (a, a)
+end sub
+one 1, 2
+> 1: `a` is in use since line 1 already
+
+sub one (one)
+end sub
+one 1
+> 1: `one` is a sub already
+
+sub one (adc.read)
+end sub
+one 1
+> 1: `adc.read` is a device function already
+
+sub one (a) as long
+end sub
+one 1
+> 1: `as` does not belong here
+
+sub one (a$)
+end sub
+one 1
+> 1: `a$` is a text variable, and mote_basic has none
+
+sub one (a)
+end sub
+one
+> 3: `one` takes a number
+
+sub one (a)
+end sub
+one 1, 2
+> 3: `one` takes a number
+
+sub one (a)
+a = 5
+end sub
+one 1
+> 2: `a` is a parameter. In QuickBASIC this would also change the variable of the caller, so copy it into another variable first
+
+sub one
+end sub
+x = one
+> 3: `one` gives no value
+
+function one
+one = 1
+end function
+one
+> 4: `one` gives a value, and nothing happens with it
+
+declare sub one (a)
+sub one (a, b)
+end sub
+one 1, 2
+> 1: `one` is different: a sub that takes a number and a number
+
+declare function one (a)
+sub one (a)
+end sub
+one 1
+> 1: `one` is different: a sub that takes a number
+
+declare sub one (a)
+one 1
+> 1: `one` is declared here, but it exists nowhere
+
+declare sub one
+declare sub one
+one
+sub one
+end sub
+> 2: `one` is declared in line 1 already
+
+declare sub pin.write (number, level)
+> 1: `pin.write` is a device function and needs no `declare`
+
+dim list(5)
+sub show (what)
+print what
+end sub
+show list
+> 5: `list` is an array and needs an index: `list(0)`
+
+function one (a)
+exit sub
+end function
+x = one(1)
+> 2: this `exit sub` is not inside a `sub`
+
+read
+> 1: here should be a name, not the end of the line
+
+read x + 1
+> 1: `+` does not belong here
+
+data five
+data 1, 2 + 3
+> 1: `data` takes only numbers, not `five`
+
+restore nowhere
+> 1: there is no label `nowhere` in the main program
+
+print using "##"; x
+> 1: `using`: this word belongs to text variables, which mote_basic does not have
+
+input x
+> 1: `input`: this word of QuickBASIC has no meaning on a sensor, and it cannot be a name either
+
+line = 5
+> 1: `line`: this word of QuickBASIC has no meaning on a sensor, and it cannot be a name either
+
+circle x, y
+> 1: `circle`: this word of QuickBASIC has no meaning on a sensor, and it cannot be a name either
+
+x = sqr(9)
+> 1: `sqr`: this word belongs to numbers with a fraction, and mote_basic has only whole ones
+
+x = int(5)
+> 1: `int`: this word belongs to numbers with a fraction, and mote_basic has only whole ones
+
+x = len("abc")
+> 1: `len`: this word belongs to text variables, which mote_basic does not have
+
+swap a, b
+> 1: `swap`: mote_basic does not have this word yet
+
+on x goto 10, 20
+> 1: `on`: mote_basic does not have this word yet
+
+type point
+> 1: `type`: mote_basic does not have this word yet
+
+if = 5
+> 1: here should be a value, not `=`
+
+5 = x
+> 1: a statement does not begin with `=`
+
+"text"
+> 1: a statement does not begin with the text "text"
+
+(x) = 5
+> 1: a statement does not begin with `(`
+
+let 5
+> 1: here should be a name, not the number 5
+
+end x
+> 1: `end` cannot go with `x`
+
+stop
+> 1: `stop` is unknown: it is no sub, no function, no array and no device function
+
+'$include: 'nowhere.bas'
+> 1: there is no file `nowhere.bas`
+
+'$include: nowhere.bas
+> 1: write it as `'$include: 'filters.bas'`
+
+x = 5 : '$include: 'nowhere.bas'
+> 1: there is no file `nowhere.bas`
+
+'$stub adc.read 999
+> 1: `'$stub` needs a colon behind it
+
+'$stub: adc 999
+> 1: there is no device function `adc`
+
+'$stub: adc.read 40000
+> 1: a stub answers from -32768 to 32767
+
+'$stub: adc.read 32768
+> 1: a stub answers from -32768 to 32767
+
+'$stub: adc.read -32769
+> 1: a stub answers from -32768 to 32767
+
+'$stub: adc.read
+> 1: write it as `'$stub: adc.read 999`
+
+'$stub: pin.write 5
+> 1: `pin.write` gives no value, so it needs no stub
+
+'$stab: adc.read 999
+> 1: `'$stab:` is not an instruction. There are `'$include:` and `'$stub:`
+
+option explicit
+> 1: `option`: mote_basic does not have this word yet
+
+sub s
+  restore here
+  here:
+end sub
+> 2: there is no label `here` in the main program
+
+sub s
+  shared x
+end sub
+> 2: a variable is shared where it is made, in the main program: `dim shared x`
+
+a = 1
+if a then print 1 : elseif a = 2 then print 2
+> 2: `elseif` needs an `if` over several lines
+
+a = 1
+if a then for i = 1 to 3 : print i
+next
+> 2: the `for` must end on the line of its `if`
+
+for j = 1 to 2
+if j then for i = 1 to 3 : do : print i
+loop : next
+next
+> 2: the `for` must end on the line of its `if`
+
+const next = 5
+> 1: `next` is a word of BASIC and cannot be a name
+
+sub s (a())
+end sub
+> 1: an array cannot be given to a procedure. Make it `dim shared`
+
+for i = 1 to 3
+sub s
+end sub
+next
+> 2: the `for` of line 1 needs its `next` first
+
+sub s
+  goto nowhere
+end sub
+nowhere:
+> 2: there is no label `nowhere` in this procedure
+
+then print 1
+> 1: a statement does not begin with `then`
