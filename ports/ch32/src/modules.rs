@@ -4,6 +4,8 @@
 
 #[cfg(feature = "adc")]
 pub mod adc;
+#[cfg(feature = "pin")]
+pub mod pin;
 
 // The module `print` has several forms. Whichever file it is, its name here is `print`, so nothing else in
 // the firmware knows which one it has, and a BASIC program does not either.

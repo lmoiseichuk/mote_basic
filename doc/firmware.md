@@ -20,6 +20,7 @@ So a module can be added, replaced or left out, and neither the core nor any pro
 | feature | in BASIC | bytes | what it does on a CH32V002 |
 |---|---|---|---|
 | `adc` | `adc.read` | 192 | channels 0 to 7 are PA2, PA1, PC4, PD2, PD3, PD5, PD6 and PD4, and channel 8 is a fixed voltage of 1.2 V |
+| `pin` | `pin.read`, `pin.write` | 454 | all pins except PD1, the probe's wire. A pin that is read gets a weak resistor to the supply |
 | `print_serial` | `print` | 472 | PD6 sends with 115,200 baud, 8 data bits, no parity, 1 stop bit |
 
 The core has 2,520 bytes, and the bytes in the table are what each module adds to it.

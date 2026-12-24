@@ -10,6 +10,8 @@
 
 #[cfg(feature = "adc")]
 use crate::modules::adc::Adc;
+#[cfg(feature = "pin")]
+use crate::modules::pin::Pin;
 #[cfg(feature = "print")]
 use crate::modules::print::Print;
 use mote_machine::function::Function;
@@ -19,6 +21,8 @@ use mote_machine::program::Program;
 pub struct Board {
     #[cfg(feature = "adc")]
     adc: Adc,
+    #[cfg(feature = "pin")]
+    pin: Pin,
     #[cfg(feature = "print")]
     print: Print,
 }
@@ -29,6 +33,8 @@ impl Board {
         Board {
             #[cfg(feature = "adc")]
             adc: Adc::new(),
+            #[cfg(feature = "pin")]
+            pin: Pin::new(),
             #[cfg(feature = "print")]
             print: Print::new(),
         }
@@ -41,6 +47,10 @@ impl Device for Board {
     fn call(&mut self, function: Function, arguments: &[i32], program: &Program) -> Option<i32> {
         #[cfg(feature = "adc")]
         if let Some(answer) = self.adc.call(function, arguments, program) {
+            return Some(answer);
+        }
+        #[cfg(feature = "pin")]
+        if let Some(answer) = self.pin.call(function, arguments, program) {
             return Some(answer);
         }
         #[cfg(feature = "print")]
