@@ -10,13 +10,19 @@ use mote_machine::program::{self, Program};
 use mote_translator::translate;
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::process::Command;
 
+const README: &str = include_str!("../../../README.md");
 const BYTECODE: &str = include_str!("../../../doc/bytecode.md");
 const FIRMWARE: &str = include_str!("../../../doc/firmware.md");
 const LANGUAGE: &str = include_str!("../../../doc/language.md");
 /// All pages, with their places in the repository.
-const PAGES: &[(&str, &str)] =
-    &[("doc/bytecode.md", BYTECODE), ("doc/firmware.md", FIRMWARE), ("doc/language.md", LANGUAGE)];
+const PAGES: &[(&str, &str)] = &[
+    ("README.md", README),
+    ("doc/bytecode.md", BYTECODE),
+    ("doc/firmware.md", FIRMWARE),
+    ("doc/language.md", LANGUAGE),
+];
 const INSTRUCTIONS: &str = include_str!("../../machine/src/instruction.rs");
 const WORDS: &str = include_str!("../../translator/src/words.rs");
 const PLANT: &str = include_str!("../../../examples/plant.bas");
@@ -173,6 +179,21 @@ fn the_page_shows_the_example_as_it_is() {
     assert_eq!(bytes, loaded.bytes[..program.start()]);
 }
 
+/// The README shows `mote` at work. This starts the real command with the same words.
+#[test]
+fn the_readme_shows_the_command_as_it_is() {
+    assert!(README.contains(PLANT));
+    let (_, shown) = README.split_once("\n$ mote ").unwrap();
+    let (arguments, shown) = shown.split("```").next().unwrap().split_once('\n').unwrap();
+    // Cargo tells a test where the finished command is, and `../..` is the top folder of the repository.
+    let mut command = Command::new(env!("CARGO_BIN_EXE_mote"));
+    command.args(arguments.split(' ')).current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+    let result = command.output().unwrap();
+    let mut output = String::from_utf8(result.stdout).unwrap();
+    output.push_str(&String::from_utf8(result.stderr).unwrap());
+    assert_eq!(shown, output);
+}
+
 /// The table of words on the language page has the lists of the translator, in the same order.
 #[test]
 fn the_language_page_has_all_words() {
@@ -240,6 +261,38 @@ fn the_programs_on_the_pages_can_be_translated() {
                 Ok(translation) => assert!(translation.warnings.is_empty(), "{:?}\n{program}", translation.warnings),
                 Err(complaint) => panic!("{complaint}\n{program}"),
             }
+            count += 1;
+        }
+    }
+    assert!(count >= 5);
+}
+
+/// Every link to a page of this repository, or to a heading on it, leads somewhere.
+#[test]
+fn the_links_between_the_pages_are_right() {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    // GitHub makes the anchor of a heading from its words, in small letters and with `-` between them.
+    let anchor = |heading: &str| {
+        let words = heading.trim_start_matches('#').trim().to_lowercase().replace(' ', "-");
+        words.chars().filter(|letter| letter.is_alphanumeric() || *letter == '-' || *letter == '_').collect::<String>()
+    };
+    let mut count = 0;
+    for (name, page) in PAGES {
+        for piece in page.split("](").skip(1) {
+            let link = piece.split(')').next().unwrap();
+            if link.starts_with("https://") {
+                continue;
+            }
+            let (file, wanted) = link.split_once('#').unwrap_or((link, ""));
+            // Without a file the link leads to a heading on the same page.
+            let place = repository.join(name);
+            let target = if file.is_empty() { place } else { place.parent().unwrap().join(file) };
+            if target.is_dir() && wanted.is_empty() {
+                continue;
+            }
+            let text = std::fs::read_to_string(&target).unwrap_or_else(|error| panic!("{name}: {link}: {error}"));
+            let found = text.lines().any(|line| line.starts_with('#') && anchor(line) == wanted);
+            assert!(wanted.is_empty() || found, "{name}: {link}");
             count += 1;
         }
     }

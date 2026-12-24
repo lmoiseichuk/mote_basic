@@ -52,7 +52,8 @@ cargo build --release --features time,print_serial,adc
 wlink --chip CH32V00X flash target/riscv32e-unknown-none-elf/release/mote_ch32
 ```
 
-`--profile fast --features fast,...` builds an interpreter with about 1.5 times the speed.
+`--profile fast --features fast,...` builds an interpreter with about 1.5 times the speed. A firmware with all
+modules but `print_memory` then has 4,956 bytes instead of 4,328.
 
 The BASIC program is written separately, behind the firmware, and can be changed without it:
 
