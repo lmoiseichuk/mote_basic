@@ -19,7 +19,11 @@ adc = []
 pin = ["dep:mote_modules"]
 print = ["dep:mote_modules"] # comes with each of its forms, of which a firmware has one
 print_serial = ["print"]
+time = ["dep:mote_modules"]
 
+# For the workbench: the probe can reach the chip even while it sleeps. The sleep then takes far more
+# current, so this is never for a sensor on a battery.
+probe = []
 # The interpreter at about 1.5 times the speed. It needs the profile below as well:
 #   cargo build --profile fast --features fast,time,print_serial,adc
 fast = ["mote_machine/fast"]

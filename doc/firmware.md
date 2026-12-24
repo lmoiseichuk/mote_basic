@@ -22,6 +22,7 @@ So a module can be added, replaced or left out, and neither the core nor any pro
 | `adc` | `adc.read` | 192 | channels 0 to 7 are PA2, PA1, PC4, PD2, PD3, PD5, PD6 and PD4, and channel 8 is a fixed voltage of 1.2 V |
 | `pin` | `pin.read`, `pin.write` | 454 | all pins except PD1, the probe's wire. A pin that is read gets a weak resistor to the supply |
 | `print_serial` | `print` | 472 | PD6 sends with 115,200 baud, 8 data bits, no parity, 1 stop bit |
+| `time` | `sleep`, `time.pause` | 522 | sleeps in standby, where only the slow clock runs. It is measured before every sleep |
 
 The core has 2,520 bytes, and the bytes in the table are what each module adds to it.
 [`sizes.sh`](../ports/ch32/sizes.sh) measures them.
@@ -31,6 +32,9 @@ The supply voltage in millivolts, from the fixed voltage inside the chip:
 ```basic
 print 1200 * 4096 \ adc.read(8); "mV"
 ```
+
+**`sleep` is as exact as the processor's clock,** for which the datasheet allows 2 %. On the chip that was
+tried, it took 0.8 % too long.
 
 ## Building and writing it
 
@@ -51,6 +55,11 @@ The BASIC program is written separately, behind the firmware, and can be changed
 mote translate plant.bas plant.mote
 wlink --chip CH32V00X flash --address 0x08002000 plant.mote
 ```
+
+**In deep sleep the probe cannot reach the chip.** So with the module `time` the chip stays awake for a
+second after each start. Switch the supply off and on again, and write at once. For the workbench there is the
+feature `probe`: with it a part of the chip stays awake in deep sleep, and the probe always reaches it. That
+takes far more current, so it is not for a battery.
 
 If `wlink` waits for ever, open the probe's serial port with a terminal program, leave it open and try
 again. Some versions of the probe's own firmware stop until somebody reads there.

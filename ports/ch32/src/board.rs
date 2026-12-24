@@ -14,6 +14,8 @@ use crate::modules::adc::Adc;
 use crate::modules::pin::Pin;
 #[cfg(feature = "print")]
 use crate::modules::print::Print;
+#[cfg(feature = "time")]
+use crate::modules::time::Time;
 use mote_machine::function::Function;
 use mote_machine::interpreter::Device;
 use mote_machine::program::Program;
@@ -25,6 +27,8 @@ pub struct Board {
     pin: Pin,
     #[cfg(feature = "print")]
     print: Print,
+    #[cfg(feature = "time")]
+    time: Time,
 }
 
 impl Board {
@@ -37,6 +41,8 @@ impl Board {
             pin: Pin::new(),
             #[cfg(feature = "print")]
             print: Print::new(),
+            #[cfg(feature = "time")]
+            time: Time::new(),
         }
     }
 }
@@ -55,6 +61,10 @@ impl Device for Board {
         }
         #[cfg(feature = "print")]
         if let Some(answer) = self.print.call(function, arguments, program) {
+            return Some(answer);
+        }
+        #[cfg(feature = "time")]
+        if let Some(answer) = self.time.call(function, arguments, program) {
             return Some(answer);
         }
         None
