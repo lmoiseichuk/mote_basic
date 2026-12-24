@@ -557,16 +557,17 @@ impl<'a> Parser<'a> {
         if let Some(block) = draft.blocks.last() {
             return Err(complaint(block.place, format!("this `{}` has no `{}`", block.word(), block.closer())));
         }
-        let mut missing: Option<(Place, &String)> = None;
+        let mut missing: Option<(Label, Place, &String)> = None;
         for (name, named) in &draft.labels {
             if let (None, Some(place)) = (named.defined, named.used) {
-                // A `HashMap` has no order, so look for the first one in the program.
+                // A `HashMap` has no order, so look for the first one in the program: labels are numbered as
+                // they come.
                 let earlier = match missing {
-                    Some((first, _)) => (place.file, place.line) < (first.file, first.line),
+                    Some((first, ..)) => named.label < first,
                     None => true,
                 };
                 if earlier {
-                    missing = Some((place, name));
+                    missing = Some((named.label, place, name));
                 }
             }
         }
@@ -575,7 +576,7 @@ impl<'a> Parser<'a> {
             None => "the main program",
         };
         match missing {
-            Some((place, name)) => Err(complaint(place, format!("there is no label `{name}` in {part}"))),
+            Some((_, place, name)) => Err(complaint(place, format!("there is no label `{name}` in {part}"))),
             None => Ok(()),
         }
     }

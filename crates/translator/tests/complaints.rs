@@ -46,6 +46,16 @@ fn what_is_refused() {
     check(include_str!("../../../tests/refused.txt"), '>', true);
 }
 
+/// Of several missing labels, the first one is named. The translator's list of labels has another order every
+/// time, so one try would not show much.
+#[test]
+fn the_first_missing_label_is_named() {
+    for _ in 0..50 {
+        let words = words_about("if x then goto first else goto second", true);
+        assert_eq!(words, "1: there is no label `first` in the main program");
+    }
+}
+
 #[test]
 fn what_is_warned_about() {
     check(include_str!("../../../tests/warned.txt"), '?', false);
