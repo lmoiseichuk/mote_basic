@@ -10,6 +10,8 @@
 
 #[cfg(feature = "adc")]
 use crate::modules::adc::Adc;
+#[cfg(feature = "dac")]
+use crate::modules::dac::Dac;
 #[cfg(feature = "pin")]
 use crate::modules::pin::Pin;
 #[cfg(feature = "print")]
@@ -23,6 +25,8 @@ use mote_machine::program::Program;
 pub struct Board {
     #[cfg(feature = "adc")]
     adc: Adc,
+    #[cfg(feature = "dac")]
+    dac: Dac,
     #[cfg(feature = "pin")]
     pin: Pin,
     #[cfg(feature = "print")]
@@ -37,6 +41,8 @@ impl Board {
         Board {
             #[cfg(feature = "adc")]
             adc: Adc::new(),
+            #[cfg(feature = "dac")]
+            dac: Dac::new(),
             #[cfg(feature = "pin")]
             pin: Pin::new(),
             #[cfg(feature = "print")]
@@ -53,6 +59,10 @@ impl Device for Board {
     fn call(&mut self, function: Function, arguments: &[i32], program: &Program) -> Option<i32> {
         #[cfg(feature = "adc")]
         if let Some(answer) = self.adc.call(function, arguments, program) {
+            return Some(answer);
+        }
+        #[cfg(feature = "dac")]
+        if let Some(answer) = self.dac.call(function, arguments, program) {
             return Some(answer);
         }
         #[cfg(feature = "pin")]

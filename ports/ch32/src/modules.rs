@@ -4,6 +4,8 @@
 
 #[cfg(feature = "adc")]
 pub mod adc;
+#[cfg(feature = "dac")]
+pub mod dac;
 #[cfg(feature = "pin")]
 pub mod pin;
 #[cfg(feature = "time")]

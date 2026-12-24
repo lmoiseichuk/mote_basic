@@ -20,6 +20,7 @@ So a module can be added, replaced or left out, and neither the core nor any pro
 | feature | in BASIC | bytes | what it does on a CH32V002 |
 |---|---|---|---|
 | `adc` | `adc.read` | 192 | channels 0 to 7 are PA2, PA1, PC4, PD2, PD3, PD5, PD6 and PD4, and channel 8 is a fixed voltage of 1.2 V |
+| `dac` | `dac.write` | 198 | channel 0 is PA2, switched about 2,000 times a second. It stands still in deep sleep |
 | `pin` | `pin.read`, `pin.write` | 454 | all pins except PD1, the probe's wire. A pin that is read gets a weak resistor to the supply |
 | `print_memory` | `print` | 374 | keeps the newest 512 letters in the RAM, where the probe reads them |
 | `print_serial` | `print` | 472 | PD6 sends with 115,200 baud, 8 data bits, no parity, 1 stop bit |
