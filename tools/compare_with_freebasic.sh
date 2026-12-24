@@ -1,0 +1,48 @@
+#!/bin/bash
+# mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+#
+# FreeBASIC is the reference for the language. This script runs all examples and tests with it and
+# compares what they print with the files in tests/expected, which `cargo test` holds the emulator to.
+#
+#   tools/compare_with_freebasic.sh           compare
+#   tools/compare_with_freebasic.sh --write   write the expected files anew
+#
+# FBC is the compiler, `fbc` if it is not set. WORK is a folder for what it produces.
+set -u
+cd "$(dirname "$0")/.." || exit 1
+compiler=${FBC:-fbc}
+work=${WORK:-$(mktemp -d)}
+mode=${1:-}
+failed=0
+
+# A program and what belongs to it, compiled and run in a folder of its own.
+run() {
+  local name=$1 folder=$work/$1
+  mkdir -p "$folder"
+  cp examples/*.bas tests/*.bas freebasic/* "$folder" && cd "$folder" || exit 1
+  if ! "$compiler" -lang qb -include mote.bi "$name.bas" mote_pc.bas -x program >compiler.log 2>&1; then
+    echo "$name: FreeBASIC does not accept it"; cat compiler.log
+    return 1
+  fi
+  timeout 20 ./program </dev/null | tr -d '\r' >output
+}
+
+for file in examples/*.bas tests/*.bas; do
+  run "$(basename "$file" .bas)" &
+done
+wait
+
+mkdir -p tests/expected
+for file in examples/*.bas tests/*.bas; do
+  name=$(basename "$file" .bas)
+  if [ ! -f "$work/$name/output" ]; then
+    failed=1
+  elif [ "$mode" = --write ]; then
+    cp "$work/$name/output" "tests/expected/$name.txt"
+  elif cmp -s "$work/$name/output" "tests/expected/$name.txt"; then
+    echo "$name: the same"
+  else
+    echo "$name: different"; diff "$work/$name/output" "tests/expected/$name.txt" | head; failed=1
+  fi
+done
+exit $failed
