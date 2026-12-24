@@ -8,3 +8,10 @@ ASSERT(_data_lma + SIZEOF(.data) <= ORIGIN(FLASH) + 0x2000, "the firmware has gr
 
 /* The stack grows down from the end of the RAM. The interpreter takes about 100 bytes of it and a module less than that. */
 ASSERT(ORIGIN(RAM) + LENGTH(RAM) - _ebss >= 512, "less than 512 bytes of RAM are left for the stack")
+
+/* The letters of the module print_memory are at the very beginning of the RAM, where the probe finds them. */
+SECTIONS
+{
+    .print ORIGIN(RAM) (NOLOAD) : { KEEP(*(.print)) } > RAM
+}
+INSERT BEFORE .data;

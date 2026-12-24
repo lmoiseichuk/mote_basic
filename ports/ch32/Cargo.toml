@@ -18,6 +18,7 @@ description = "The firmware of mote_basic for CH32 chips"
 adc = []
 pin = ["dep:mote_modules"]
 print = ["dep:mote_modules"] # comes with each of its forms, of which a firmware has one
+print_memory = ["print"]
 print_serial = ["print"]
 time = ["dep:mote_modules"]
 

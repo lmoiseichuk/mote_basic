@@ -11,6 +11,12 @@ pub mod time;
 
 // The module `print` has several forms. Whichever file it is, its name here is `print`, so nothing else in
 // the firmware knows which one it has, and a BASIC program does not either.
+#[cfg(feature = "print_memory")]
+#[path = "modules/print_memory.rs"]
+pub mod print;
 #[cfg(feature = "print_serial")]
 #[path = "modules/print_serial.rs"]
 pub mod print;
+
+#[cfg(all(feature = "print_memory", feature = "print_serial"))]
+compile_error!("a firmware has one module `print`: either print_memory or print_serial");

@@ -23,7 +23,8 @@ for file in src/modules/*.rs; do
   # The feature has the name of the file.
   module=$(basename "$file" .rs)
   printf '%-14s %+5d\n' "$module" $(($(bytes "$module") - core))
-  all=$all,$module
+  # A firmware has one of the two forms of `print`.
+  [ "$module" = print_memory ] || all=$all,$module
 done
-printf '%-14s %5d\n' "all" "$(bytes "$all")"
+printf '%-14s %5d   without print_memory\n' "all" "$(bytes "$all")"
 printf '%-14s %5d\n' "all, fast" "$(bytes "$all,fast" fast)"

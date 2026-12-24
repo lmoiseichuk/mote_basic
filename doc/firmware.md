@@ -21,11 +21,15 @@ So a module can be added, replaced or left out, and neither the core nor any pro
 |---|---|---|---|
 | `adc` | `adc.read` | 192 | channels 0 to 7 are PA2, PA1, PC4, PD2, PD3, PD5, PD6 and PD4, and channel 8 is a fixed voltage of 1.2 V |
 | `pin` | `pin.read`, `pin.write` | 454 | all pins except PD1, the probe's wire. A pin that is read gets a weak resistor to the supply |
+| `print_memory` | `print` | 374 | keeps the newest 512 letters in the RAM, where the probe reads them |
 | `print_serial` | `print` | 472 | PD6 sends with 115,200 baud, 8 data bits, no parity, 1 stop bit |
 | `time` | `sleep`, `time.pause` | 522 | sleeps in standby, where only the slow clock runs. It is measured before every sleep |
 
 The core has 2,520 bytes, and the bytes in the table are what each module adds to it.
 [`sizes.sh`](../ports/ch32/sizes.sh) measures them.
+
+**One name can have several modules.** `print_serial` and `print_memory` are both the module `print`, and a
+firmware has one of them. A program does not know which.
 
 The supply voltage in millivolts, from the fixed voltage inside the chip:
 
@@ -66,6 +70,15 @@ again. Some versions of the probe's own firmware stop until somebody reads there
 
 The first 8 KB of the flash belong to the firmware and the other 8 KB to the program. In the RAM there is room for
 704 numbers of the program. If a firmware takes too much of either, the build fails.
+
+## On the workbench
+
+`print_memory` needs no pin and no wire except the probe's own:
+
+```
+cargo build --release --features time,print_memory,adc,probe
+./read_print.sh
+```
 
 ## A new module
 
