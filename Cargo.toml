@@ -1,0 +1,17 @@
+# The workspace: all crates in `crates` share one target folder and one lock file. What each of them is for
+# stands in its own Cargo.toml.
+#
+# The firmware for real chips is in `ports`, one workspace for each family, because every family brings
+# its own target and build settings.
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+exclude = ["ports"]
+
+# This code spells some things out that Clippy would shorten: a loop or a `match` that can be read from
+# top to bottom, and a lifetime that is explained beside it.
+[workspace.lints.clippy]
+manual_find = "allow"
+manual_is_multiple_of = "allow"
+manual_ok_err = "allow"
+needless_lifetimes = "allow"

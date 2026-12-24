@@ -1,0 +1,18 @@
+[package]
+name = "mote_machine"
+version = "0.1.0"
+edition = "2021"
+authors = ["Leonid Moiseichuk"]
+license = "MIT"
+description = "The interpreter of mote_basic: runs a program's bytecode on a sensor or on a PC"
+
+# No dependencies: everything here has to fit into a chip with 16 KB of flash.
+[dependencies]
+
+[features]
+# For chips with flash to spare: about 1.5 times the speed for 500 bytes more. It works together with the
+# firmware's own `opt-level = "s"`; `"z"` stays small.
+fast = []
+
+[lints]
+workspace = true
