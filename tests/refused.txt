@@ -356,6 +356,11 @@ case 1
 goto nowhere
 > 1: there is no label `nowhere` in the main program
 
+show (1, 2
+sub show (a, b)
+end sub
+> 1: here should be `)`, not the end of the line
+
 goto 5 + 5
 > 1: `+` does not belong here
 

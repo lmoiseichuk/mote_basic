@@ -678,7 +678,8 @@ impl<'a> Parser<'a> {
             match self.peek_at(distance) {
                 Token::Sign("(") => depth += 1,
                 Token::Sign(")") => depth -= 1,
-                Token::LineEnd => return false,
+                // The last bracket is missing, and then the complaint is about the end of the line.
+                Token::LineEnd => return true,
                 _ => {}
             }
             distance += 1;
