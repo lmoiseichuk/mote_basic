@@ -1,0 +1,427 @@
+//! mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
+//! Programs from BASIC to their output.
+//!
+//! `tests/expected` holds what FreeBASIC prints for the examples and the tests; see
+//! `tools/compare_with_freebasic.sh`. The emulator has to print the same.
+
+use mote_emulator::board::{time, Board, Style};
+use mote_emulator::command::execute;
+use mote_emulator::listing;
+use mote_emulator::load::{load, Loaded};
+use mote_emulator::run::{run, Limits, Outcome, Stop};
+use mote_machine::interpreter::Machine;
+use mote_machine::program::{Program, CHECKSUM};
+use mote_translator::translate;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+/// The top folder of the repository. Cargo tells the folder of this crate, `crates/emulator`.
+fn repository() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// All BASIC programs of the repository.
+fn programs() -> Vec<PathBuf> {
+    let mut programs = Vec::new();
+    for folder in ["examples", "tests"] {
+        for entry in fs::read_dir(repository().join(folder)).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_some_and(|ending| ending == "bas") {
+                programs.push(path);
+            }
+        }
+    }
+    assert!(programs.len() >= 9);
+    programs
+}
+
+fn open(bytes: &[u8]) -> Program<'_> {
+    match Program::open(bytes) {
+        Ok(program) => program,
+        Err(fault) => panic!("{fault:?}"),
+    }
+}
+
+/// Run a translated program with the readings that `freebasic/mote_pc.bas` gives.
+fn output(bytes: &[u8], limits: &Limits) -> (String, Outcome) {
+    output_with(bytes, limits, &["adc.read.2=520", "adc.read.3=530", "pin.read.3=1", "pin.read.4=0"])
+}
+
+fn output_with(bytes: &[u8], limits: &Limits, readings: &[&str]) -> (String, Outcome) {
+    let mut output = Vec::new();
+    let mut board = Board::new(&mut output);
+    board.style = Style::Plain;
+    for reading in readings {
+        board.add_reading(reading).unwrap();
+    }
+    let outcome = run(&open(bytes), &mut board, limits).unwrap();
+    (String::from_utf8(output).unwrap(), outcome)
+}
+
+/// The output of a program that is written here in the test.
+fn output_of(text: &str) -> String {
+    match translate("test.bas", text, &|_| None) {
+        Ok(translation) => output_with(&translation.bytes, &Limits::default(), &[]).0,
+        Err(complaint) => panic!("{complaint}\n{text}"),
+    }
+}
+
+#[test]
+fn every_program_prints_what_freebasic_prints() {
+    let limits = Limits { sleeps: 3, ..Limits::default() };
+    for path in programs() {
+        let name = path.file_stem().unwrap().to_string_lossy().into_owned();
+        let expected = fs::read_to_string(repository().join(format!("tests/expected/{name}.txt"))).unwrap();
+        let loaded = load(&path.to_string_lossy()).unwrap();
+        assert_eq!(output(&loaded.bytes, &limits).0, expected, "{name}");
+        // The memory that the program asks for is enough, unless a procedure calls itself. Nothing may
+        // pile up on the stack either.
+        let program = open(&loaded.bytes);
+        if !loaded.recursive {
+            let exactly = Limits { cells: program.cells() + program.stack(), ..limits };
+            assert_eq!(output(&loaded.bytes, &exactly).0, expected, "{name}");
+        }
+    }
+}
+
+/// A firmware runs a program in pieces and looks after its watchdog in between.
+#[test]
+fn a_program_can_run_in_pieces() {
+    let translation = match translate("test.bas", "for i = 1 to 9 : print i; : next", &|_| None) {
+        Ok(translation) => translation,
+        Err(complaint) => panic!("{complaint}"),
+    };
+    let program = open(&translation.bytes);
+    let instructions = output_with(&translation.bytes, &Limits::default(), &[]).1.instructions;
+    let mut output = Vec::new();
+    let mut board = Board::new(&mut output);
+    board.style = Style::Plain;
+    let mut cells = [0; 10];
+    let mut machine = Machine::new(program, &mut cells).ok().unwrap();
+    let mut pieces = 0;
+    while machine.run(&mut board, 5) {
+        pieces += 1;
+    }
+    // The last piece found the end, and it stays the end.
+    assert!(!machine.run(&mut board, 5));
+    assert_eq!(pieces, instructions / 5);
+    assert_eq!(String::from_utf8(output).unwrap(), " 1  2  3  4  5  6  7  8  9 ");
+}
+
+/// A listing with everything that the example on doc/bytecode.md does not have, with and without the source.
+#[test]
+fn a_listing_shows_procedures_and_data() {
+    let source = "dim shared list(3)
+read limit
+for i = 1 to limit
+  list(i) = twice(i)
+next
+restore again
+show
+data 2, 300, -100000
+again: data -5
+function twice (n)
+  doubled = n * 2
+  twice = doubled
+end function
+sub show
+  print \"list\"; list(1)
+end sub
+";
+    let translation = translate("test.bas", source, &|_| None).unwrap();
+    let bare = Loaded { bytes: translation.bytes.clone(), ..Loaded::default() };
+    let loaded = Loaded {
+        bytes: translation.bytes,
+        files: translation.files,
+        lines: translation.lines,
+        variables: translation.variables,
+        procedures: translation.procedures,
+        ..Loaded::default()
+    };
+    let program = open(&loaded.bytes);
+    assert_eq!(listing::list(&program, &loaded), include_str!("listing.txt"));
+    assert_eq!(listing::list(&program, &bare), include_str!("listing_without_source.txt"));
+}
+
+/// Every byte of a program belongs to an instruction, and the listing finds the end by itself, with
+/// and without the source.
+#[test]
+fn a_listing_goes_through_the_whole_program() {
+    for path in programs() {
+        let loaded = load(&path.to_string_lossy()).unwrap();
+        let program = open(&loaded.bytes);
+        let bare = Loaded { bytes: loaded.bytes.clone(), ..Loaded::default() };
+        for text in [listing::list(&program, &loaded), listing::list(&program, &bare)] {
+            assert!(!text.contains("no such instruction"), "{text}");
+            let mut next = program.start();
+            for line in text.lines() {
+                // Lines of bytecode begin with a position. Lines of BASIC begin with a file name.
+                let mut words = line.split_whitespace();
+                if let Some(Ok(position)) = words.next().map(str::parse::<usize>) {
+                    // The first line of the listing begins with the size of the program.
+                    if line.contains("bytes of flash") {
+                        continue;
+                    }
+                    assert_eq!(position, next, "{line}");
+                    next = match line.contains(" own variables: ") {
+                        true => position + 3,
+                        false => listing::Instruction::read(&program, position).end,
+                    };
+                }
+            }
+            // Behind the data values stands one more `end`, which the listing does not show.
+            let behind = if program.end() == program.length() - CHECKSUM { 0 } else { 1 };
+            assert_eq!(next + behind, program.length() - CHECKSUM, "{text}");
+        }
+    }
+}
+
+/// The missing hardware answers with the stub, and the program goes on.
+#[test]
+fn a_missing_function_gives_the_stub() {
+    let text = "print adc.read(2) : pin.write 4, 1 : print pin.read(3)";
+    assert_eq!(output_of(text), " 0 \npin.write 4, 1\n 0 \n");
+    let with_stub = format!("'$stub: adc.read 999\n'$stub: pin.read -1\n{text}");
+    assert_eq!(output_of(&with_stub), " 999 \npin.write 4, 1\n-1 \n");
+}
+
+/// What stops a program elsewhere does not stop it here.
+#[test]
+fn nothing_stops_a_program() {
+    assert_eq!(output_of("print 5 \\ zero; 5 mod zero; 7"), " 0  0  7 \n");
+    let smallest = "x = -2147483647 - 1 : y = -1 : print x \\ y; x mod y; -x; abs(x)";
+    assert_eq!(output_of(smallest), "-2147483648  0 -2147483648 -2147483648 \n");
+    // Outside of an array: nothing is stored there, and 0 is read.
+    let outside = "dim list(3), other(3) : for i = -5 to 9 : list(i) = i + 1 : next
+                   for i = -5 to 9 : print list(i); : next : print other(0); other(3)";
+    assert_eq!(output_of(outside), " 0  0  0  0  0  1  2  3  4  0  0  0  0  0  0  0  0 \n");
+    // Behind the last `data` value there are only zeros, until `restore`.
+    let data = "for i = 1 to 30 : read x : print x; : next : restore : read x : print x\ndata 7, 8";
+    assert_eq!(output_of(data), format!(" 7  8 {} 7 \n", " 0 ".repeat(28)));
+    let labels = "data 7, 8\nhere: data 9\nread a, b, c : restore : read d : restore here : read e : print c; d; e";
+    assert_eq!(output_of(labels), " 9  7  9 \n");
+    // `return` without `gosub` does nothing.
+    assert_eq!(output_of("print 1 : return : print 2"), " 1 \n 2 \n");
+}
+
+/// More procedures inside each other than the memory holds: the innermost call gives 0.
+#[test]
+fn a_procedure_that_calls_itself_for_ever_comes_back() {
+    let endless = "print depth(1) : print \"on it goes\"
+                   function depth (n)
+                     depth = depth(n + 1) + 1
+                   end function";
+    let text = output_of(endless);
+    let (depth, rest) = text.split_once('\n').unwrap();
+    // 1024 cells, and every call takes a handful of them.
+    assert!((150..350).contains(&depth.trim().parse::<i32>().unwrap()), "{depth}");
+    assert_eq!(rest, "on it goes\n");
+}
+
+/// The same with numbers that can be counted: a call that finds no memory leaves everything else on the
+/// stack as it was.
+#[test]
+fn a_procedure_without_memory_is_passed_over() {
+    let output = |text: &str, cells: Option<usize>| {
+        let translation = translate("test.bas", text, &|_| None).unwrap();
+        let program = open(&translation.bytes);
+        let cells = cells.unwrap_or(program.cells() + program.stack());
+        output_with(&translation.bytes, &Limits { cells, ..Limits::default() }, &[]).0
+    };
+    // The first call needs 6 cells: the argument, two for the way back, and 3 to calculate
+    // `1 + deep(n + 1)`. Every further call begins 4 cells higher.
+    let deep = "print deep(0)\nfunction deep (n)\ndeep = 1 + deep(n + 1)\nend function";
+    assert_eq!(output(deep, Some(6 + 18 * 4)), " 19 \n");
+    assert_eq!(output(deep, Some(6 + 18 * 4 - 1)), " 18 \n");
+    // There is memory for one call, and the hundred others are passed over.
+    let show = "show 1\nsub show (n)\nfor i = 1 to 100 : show n + 1 : next\nprint n; i * 2 + 1\nend sub";
+    assert_eq!(output(show, None), " 1  203 \n");
+    // A `sub` that was passed over leaves nothing behind: the four cells of the call are free again.
+    let again = "show 1\nsub show (n)\nshow n + 1\nprint 1 + (2 + (3 + n))\nend sub";
+    assert_eq!(output(again, None), " 7 \n");
+}
+
+/// Files may include others, but not without end, and as many as they like one after the other.
+#[test]
+fn many_included_files() {
+    let text = format!("{}print x", "'$include: 'more.bas'\n".repeat(20));
+    let translation = translate("test.bas", &text, &|_| Some(String::from("x = x + 1"))).unwrap();
+    assert_eq!(output(&translation.bytes, &Limits::default()).0, " 20 \n");
+}
+
+/// The largest and the smallest answer that fits into the program file.
+#[test]
+fn the_limits_of_a_stub() {
+    assert_eq!(output_of("'$stub: adc.read 32767\nprint adc.read(1)"), " 32767 \n");
+    assert_eq!(output_of("'$stub: adc.read -32768\nprint adc.read(1)"), "-32768 \n");
+}
+
+/// Eight `gosub`s can wait. The ninth pushes the oldest one out, and nothing else happens.
+#[test]
+fn too_many_gosubs_lose_the_oldest() {
+    let text = |depth: i32| {
+        format!("gosub deeper : print \"back\"; n : end\ndeeper: n = n + 1 : if n < {depth} then gosub deeper\nreturn")
+    };
+    assert_eq!(output_of(&text(8)), "back 8 \n");
+    // The way back to the main program is lost, so the last `return` goes on behind itself, where
+    // the program is over.
+    assert_eq!(output_of(&text(9)), "");
+    // Subroutines left with `goto`, again and again.
+    let left = "again: n = n + 1 : gosub away\naway: if n < 1000 then goto again\nprint n";
+    assert_eq!(output_of(left), " 1000 \n");
+}
+
+/// Variables beyond the first 12 and slots beyond the first 4, which need a byte of their own, and all
+/// their instructions.
+#[test]
+fn many_variables() {
+    let mut text = String::new();
+    for number in 0..120 {
+        text.push_str(&format!("v{number} = {number} : v{number} = v{number} + 1\n"));
+    }
+    for number in 0..120 {
+        text.push_str(&format!("sum = sum * 3 + v{number}\n"));
+    }
+    // Loops with a variable and with limits that need the long way to their place.
+    text.push_str("v119 = 0 : v118 = 3 : for v117 = 1 to v118 : v119 = v119 * 10 + v117 : next : print sum; v119\n");
+    text.push_str("print many(1)\nfunction many (a)\n");
+    for number in 0..30 {
+        text.push_str(&format!("w{number} = a + {number}\n"));
+    }
+    text.push_str("w29 = 0 : for w28 = 1 to 3 : w29 = w29 * 10 + w28 : next\n");
+    for number in 0..30 {
+        text.push_str(&format!("total = total * 3 + w{number}\n"));
+    }
+    text.push_str("many = total\nend function\n");
+    let mut sum = 0_i32;
+    for number in 0..120 {
+        sum = sum.wrapping_mul(3).wrapping_add(number + 1);
+    }
+    let mut total = 0_i32;
+    for number in 0..30 {
+        let value = match number {
+            28 => 4,
+            29 => 123,
+            _ => 1 + number,
+        };
+        total = total.wrapping_mul(3).wrapping_add(value);
+    }
+    let sign = |value: i32| if value < 0 { "" } else { " " };
+    assert_eq!(output_of(&text), format!("{}{sum}  123 \n{}{total} \n", sign(sum), sign(total)));
+}
+
+/// Loops and conditions around more than 127 bytes of program.
+#[test]
+fn long_jumps() {
+    let filler = "x = x + 1000\n".repeat(60);
+    let text = format!(
+        "for i = 1 to 3\n{filler}if i = 2 then\n{filler}else\nprint i;\n{filler}end if\nnext\nprint x\n\
+         limit = 2 : for i = 1 to limit\n{filler}next\nprint i; x\n\
+         do\n{filler}n = n + 1\nif n = 2 then exit do\n{filler}loop while n < 5\nprint n; x\n\
+         gosub 100 : print x : end\n{filler}\n100 x = 1 : return"
+    );
+    assert_eq!(output_of(&text), " 1  3  360000 \n 3  480000 \n 2  660000 \n 1 \n");
+}
+
+#[test]
+fn a_run_ends() {
+    let outcome = |text: &str, limits: &Limits| match translate("test.bas", text, &|_| None) {
+        Ok(translation) => output_with(&translation.bytes, limits, &[]).1,
+        Err(complaint) => panic!("{complaint}"),
+    };
+    let limits = Limits { sleeps: 2, busy: 1000, ..Limits::default() };
+    assert_eq!(outcome("print 1", &limits).stop, Stop::Ended);
+    assert_eq!(outcome("do : sleep 1 : loop", &limits).stop, Stop::Sleeps);
+    assert_eq!(outcome("do : x = x + 1 : loop while x > 0", &limits).stop, Stop::Busy);
+    // Many instructions are fine as long as a `sleep` comes in between.
+    let limits = Limits { sleeps: 100, ..limits };
+    let working = outcome("do : for i = 1 to 100 : x = x + i : next : sleep 1 : loop", &limits);
+    assert_eq!(working.stop, Stop::Sleeps);
+    assert!(working.instructions > 10_000);
+}
+
+#[test]
+fn a_program_that_is_too_large_does_not_start() {
+    let bytes = match translate("test.bas", "dim list(99) : read list(i)", &|_| None) {
+        Ok(translation) => translation.bytes,
+        Err(complaint) => panic!("{complaint}"),
+    };
+    let mut output = Vec::new();
+    let mut board = Board::new(&mut output);
+    // 100 elements, the variable, and two cells to calculate: the value and the index.
+    let answer = |cells, board: &mut Board| run(&open(&bytes), board, &Limits { cells, ..Limits::default() }).err();
+    let complaint = "the program needs 412 bytes of memory, and there are 408";
+    assert_eq!(answer(102, &mut board).as_deref(), Some(complaint));
+    assert_eq!(answer(103, &mut board), None);
+}
+
+/// Readings are used in turn. Those for one channel come before those for all.
+#[test]
+fn readings() {
+    let bytes = match translate("test.bas", "for i = 1 to 3 : print adc.read(2); adc.read(3); : next", &|_| None) {
+        Ok(translation) => translation.bytes,
+        Err(complaint) => panic!("{complaint}"),
+    };
+    let limits = Limits::default();
+    assert_eq!(output_with(&bytes, &limits, &["adc.read.2=5,-6", "adc.read=1"]).0, " 5  1 -6  1  5  1 ");
+    assert_eq!(output_with(&bytes, &limits, &["adc.read=1,2,3,4"]).0, " 1  2  3  4  1  2 ");
+    let mut output = Vec::new();
+    let mut board = Board::new(&mut output);
+    for wrong in ["adc.read", "adc.read=", "adc.read=five", "adc=5", "pin.write=5", "--plan"] {
+        assert!(board.add_reading(wrong).is_err(), "{wrong}");
+    }
+}
+
+/// The clock moves only while the program sleeps or waits.
+#[test]
+fn time_passes_while_the_program_sleeps() {
+    let text = "print \"a\"; : time.pause 1500 : print \"b\" : print : sleep 3600 : print \"c\"; : radio.send \"d\", -5
+time.pause -5 : sleep 0 : sleep -5";
+    let bytes = match translate("test.bas", text, &|_| None) {
+        Ok(translation) => translation.bytes,
+        Err(complaint) => panic!("{complaint}"),
+    };
+    let mut output = Vec::new();
+    let mut board = Board::new(&mut output);
+    run(&open(&bytes), &mut board, &Limits::default()).unwrap();
+    assert_eq!(board.clock, 3_601_500);
+    let expected = "  0:00:00 | ab
+  0:00:01 | 
+  0:00:01   sleep 3600
+  1:00:01 | c
+  1:00:01   radio.send \"d\", -5
+  1:00:01   sleep 0
+  1:00:01   sleep -5
+";
+    assert_eq!(String::from_utf8(output).unwrap(), expected);
+    assert_eq!(time(((25 * 60 + 47) * 60 + 9) * 1000 + 999), "25:47:09");
+}
+
+/// `mote translate` writes a file that `mote run` and `mote list` take like the source.
+#[test]
+fn a_translated_file_is_the_same_program() {
+    let folder = std::env::temp_dir().join(format!("mote_basic_test_{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    let source = repository().join("examples/pump.bas").to_string_lossy().into_owned();
+    let file = folder.join("pump.mote").to_string_lossy().into_owned();
+    // `map` and `collect` turn the short texts into the `String`s that a command line consists of.
+    let command = |words: &[&str]| execute(&words.iter().map(|word| String::from(*word)).collect::<Vec<_>>());
+    command(&["translate", &source, &file]).unwrap();
+    let loaded = load(&file).unwrap();
+    assert_eq!(loaded.bytes, load(&source).unwrap().bytes);
+    // Exactly the memory that the program asks for, and one number less.
+    let program = open(&loaded.bytes);
+    let memory = 4 * (program.cells() + program.stack());
+    let run = |memory: usize| command(&["run", &file, "--sleeps", "1", "--memory", &memory.to_string()]);
+    assert!(run(memory).is_ok());
+    assert!(run(memory - 4).is_err());
+    // A folder cannot be written like a file.
+    assert!(command(&["translate", &source, &folder.to_string_lossy()]).is_err());
+    fs::remove_file(&file).unwrap();
+    fs::remove_dir(&folder).unwrap();
+
+    for wrong in [vec!["run"], vec!["fly", &source], vec!["run", "nowhere.bas"], vec!["run", &source, "--sleeps"]] {
+        assert!(command(&wrong).is_err(), "{wrong:?}");
+    }
+}

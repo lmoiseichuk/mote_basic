@@ -1,0 +1,6 @@
+radio.send "moisture", 520
+sleep 3600
+radio.send "moisture", 520
+sleep 3600
+radio.send "moisture", 520
+sleep 3600

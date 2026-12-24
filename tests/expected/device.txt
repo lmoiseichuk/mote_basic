@@ -1,0 +1,22 @@
+Hello, world
+
+ 5 -5  0 text 7 text
+no space-3 end
+short 1 
+pin.write 4, 1
+pin.write 4, 0
+pin.write 5, 1
+dac.write 1, 1040
+radio.send "sum", 1050
+radio.send "in brackets", -1
+three is on
+four is off
+ 5  6  7 
+a quote ' end
+{"moisture":  5 }
+"
+radio.send "a "b"", 1
+ 1  2 
+sleep 1
+sleep 60
+sleep 86400

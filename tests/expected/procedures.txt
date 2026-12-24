@@ -1,0 +1,37 @@
+ 120  1  479001600  610 
+ 1  2  3 
+show 1  2 
+show 3  4 
+show 5  6 
+show 7  8 
+show 2  38 
+ 9  3  0 
+its own 1 
+its own 1 
+ 12  7 
+kept 1 fresh 1 seen 10  0  0 
+kept 2 fresh 1 seen 10  20  0 
+kept 3 fresh 1 seen 10  20  30 
+all kept 1 
+all kept 2 
+ 50 
+not left 5 
+ 4  3  2  1  0  0  1  2  3  4 
+plain 1  5 
+plain 1  5 
+show 11  12 
+show 9  10 
+ 25  0  16  16 
+ 20  20 
+ 9  0  0  7  8 
+ 9 
+ 40  50 
+ 1  2 -3  40 
+ 60 
+ 100000 -2147483648 
+ 0  0 
+ 0  0  0  0  0  0  0  0  0 
+ 2  40 
+ 50 
+third 100000 500 60 
+ 70 

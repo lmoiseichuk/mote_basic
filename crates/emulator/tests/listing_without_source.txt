@@ -1,0 +1,45 @@
+88 bytes of flash, 52 bytes of memory
+     20  0a 49 00         read the data from 73 on
+     23  01               next data value
+     24  c2               store variable 2
+     25  91               number 1
+     26  c0               store variable 0
+     27  82               load variable 2
+     28  c1               store variable 1
+     29  80               load variable 0
+     30  81               load variable 1
+     31  2b               <=
+     32  da               if false, jump to 43
+     33  80               load variable 0
+     34  08 0d 00         call 50
+     37  80               load variable 0
+     38  e1               store element of array 0
+     39  0b 00 01 0a      next variable 0 up to variable 1, back to 33
+     43  0a 50 00         read the data from 80 on
+     46  08 0a 00         call 59
+     49  00               end
+
+procedure at 50
+     50  81 01 02         arguments: 1, own variables: 1, cells for calculations: 2, gives a value
+     53  83               load own 0
+     54  92               number 2
+     55  25               *
+     56  c7               store own 1
+     57  87               load own 1
+     58  1a               leave with the value
+
+procedure at 59
+     59  00 00 01         arguments: 0, own variables: 0, cells for calculations: 1
+     62  b4 6c 69 73 74   text "list"
+     67  f0               print text
+     68  91               number 1
+     69  e0               load element of array 0
+     70  f1               print number
+     71  f2               print line
+     72  09               leave
+
+data
+     73  92               number 2
+     74  a3               number 300
+     75  05 60 79 fe ff   number -100000
+     80  04 fb ff         number -5

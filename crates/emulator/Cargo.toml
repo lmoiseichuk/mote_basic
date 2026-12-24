@@ -1,0 +1,20 @@
+[package]
+name = "mote_emulator"
+version = "0.1.0"
+edition = "2021"
+authors = ["Leonid Moiseichuk"]
+license = "MIT"
+description = "The command `mote`: translates BASIC programs, lists them and runs them on the PC"
+
+[dependencies]
+mote_machine = { path = "../machine" }
+mote_modules = { path = "../modules" }
+mote_translator = { path = "../translator" }
+
+# The command is called `mote`, not `mote_emulator`.
+[[bin]]
+name = "mote"
+path = "src/main.rs"
+
+[lints]
+workspace = true

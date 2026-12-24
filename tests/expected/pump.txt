@@ -1,0 +1,15 @@
+pin.write 5, 0
+radio.send "moisture", 520
+radio.send "battery", 128
+radio.send "pump", 0
+sleep 1
+pin.write 5, 0
+radio.send "moisture", 520
+radio.send "battery", 128
+radio.send "pump", 0
+sleep 1
+pin.write 5, 0
+radio.send "moisture", 520
+radio.send "battery", 128
+radio.send "pump", 0
+sleep 1
