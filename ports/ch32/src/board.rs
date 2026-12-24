@@ -8,6 +8,8 @@
 //!
 //! A new module needs three things here: its place in the board, its start, and its turn in `call`.
 
+#[cfg(feature = "adc")]
+use crate::modules::adc::Adc;
 #[cfg(feature = "print")]
 use crate::modules::print::Print;
 use mote_machine::function::Function;
@@ -15,6 +17,8 @@ use mote_machine::interpreter::Device;
 use mote_machine::program::Program;
 
 pub struct Board {
+    #[cfg(feature = "adc")]
+    adc: Adc,
     #[cfg(feature = "print")]
     print: Print,
 }
@@ -23,6 +27,8 @@ impl Board {
     /// Start all modules.
     pub fn new() -> Board {
         Board {
+            #[cfg(feature = "adc")]
+            adc: Adc::new(),
             #[cfg(feature = "print")]
             print: Print::new(),
         }
@@ -33,6 +39,10 @@ impl Device for Board {
     // Without any module nobody looks at the arguments.
     #[allow(unused_variables)]
     fn call(&mut self, function: Function, arguments: &[i32], program: &Program) -> Option<i32> {
+        #[cfg(feature = "adc")]
+        if let Some(answer) = self.adc.call(function, arguments, program) {
+            return Some(answer);
+        }
         #[cfg(feature = "print")]
         if let Some(answer) = self.print.call(function, arguments, program) {
             return Some(answer);

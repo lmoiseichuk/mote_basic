@@ -19,10 +19,17 @@ So a module can be added, replaced or left out, and neither the core nor any pro
 
 | feature | in BASIC | bytes | what it does on a CH32V002 |
 |---|---|---|---|
+| `adc` | `adc.read` | 192 | channels 0 to 7 are PA2, PA1, PC4, PD2, PD3, PD5, PD6 and PD4, and channel 8 is a fixed voltage of 1.2 V |
 | `print_serial` | `print` | 472 | PD6 sends with 115,200 baud, 8 data bits, no parity, 1 stop bit |
 
 The core has 2,520 bytes, and the bytes in the table are what each module adds to it.
 [`sizes.sh`](../ports/ch32/sizes.sh) measures them.
+
+The supply voltage in millivolts, from the fixed voltage inside the chip:
+
+```basic
+print 1200 * 4096 \ adc.read(8); "mV"
+```
 
 ## Building and writing it
 
@@ -54,6 +61,7 @@ The first 8 KB of the flash belong to the firmware and the other 8 KB to the pro
 
 1. **A file in `ports/ch32/src/modules`** with a type that is a `Device`: it answers its own functions and
    gives `None` to all others.
+   [`adc.rs`](../ports/ch32/src/modules/adc.rs) is the shortest example.
 2. **Its name** in `modules.rs` and under `[features]` in `Cargo.toml`.
 3. **Three places in [`board.rs`](../ports/ch32/src/board.rs):** the module in the board, its start, and its
    turn.
