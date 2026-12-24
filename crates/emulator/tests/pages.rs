@@ -1,0 +1,218 @@
+//! mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
+//! The pages for people must say the same as the code.
+
+use mote_emulator::listing;
+use mote_emulator::load::Loaded;
+use mote_machine::function::{Argument, FUNCTIONS};
+use mote_machine::instruction as code;
+use mote_machine::program::{self, Program};
+use mote_translator::translate;
+use std::collections::BTreeMap;
+
+const BYTECODE: &str = include_str!("../../../doc/bytecode.md");
+const LANGUAGE: &str = include_str!("../../../doc/language.md");
+/// All pages, with their places in the repository.
+const PAGES: &[(&str, &str)] = &[("doc/bytecode.md", BYTECODE), ("doc/language.md", LANGUAGE)];
+const INSTRUCTIONS: &str = include_str!("../../machine/src/instruction.rs");
+const WORDS: &str = include_str!("../../translator/src/words.rs");
+const PLANT: &str = include_str!("../../../examples/plant.bas");
+
+/// The cells of all table rows of a page. Lines of other kinds are passed over.
+fn rows(page: &str) -> Vec<Vec<&str>> {
+    let mut rows = Vec::new();
+    for line in page.lines() {
+        if let Some(line) = line.strip_prefix('|') {
+            rows.push(line.trim_end_matches('|').split('|').map(|cell| cell.trim().trim_matches('`')).collect());
+        }
+    }
+    rows
+}
+
+/// The codes in a text such as `00 to 1f` or `48`.
+fn codes(text: &str) -> std::ops::RangeInclusive<u8> {
+    let number = |text: &str| match u8::from_str_radix(text.trim(), 16) {
+        Ok(number) => number,
+        Err(_) => panic!("`{text}` is no code"),
+    };
+    match text.split_once(" to ") {
+        Some((first, last)) => number(first)..=number(last),
+        None => number(text)..=number(text),
+    }
+}
+
+/// Every instruction has its row, and every other code is in the list of free ones.
+#[test]
+fn the_page_has_all_instructions() {
+    // The names and numbers from the source: `pub const LESS: u8 = 0x28 + 1;`
+    let mut wanted = BTreeMap::new();
+    for line in INSTRUCTIONS.lines() {
+        let Some(line) = line.strip_prefix("pub const ") else { continue };
+        let Some((name, value)) = line.trim_end_matches(';').split_once(": u8 = 0x") else { continue };
+        let (base, more) = value.split_once(" + ").unwrap_or((value, "0"));
+        let number = u8::from_str_radix(base, 16).unwrap() + more.parse::<u8>().unwrap();
+        wanted.insert(name, number);
+    }
+    // These are not instructions.
+    for other in ["SHORT", "GIVES_VALUE"] {
+        assert!(wanted.remove(other).is_some(), "{other}");
+    }
+
+    let mut owner = vec![None; 256];
+    let mut own = |code: u8, name| {
+        assert_eq!(owner[usize::from(code)], None, "{code:02x} is in two rows");
+        owner[usize::from(code)] = Some(name);
+    };
+    for row in rows(BYTECODE) {
+        // The first table has two columns more, for the short form and for the operand.
+        let (code, short, name, behind) = match row[..] {
+            [code, name, behind, _] => (code, None, name, behind),
+            [code, short, name, _, behind, _] => (code, Some(short), name, behind),
+            _ => continue,
+        };
+        let Some(number) = wanted.remove(name) else { continue };
+        assert_eq!(codes(code), number..=number, "{name}");
+        own(number, name);
+        assert_eq!(short.is_some(), (code::NEXT_PLACE..=code::DEVICE).contains(&number), "{name}");
+        if let Some(short) = short {
+            for operand in 0..=15 {
+                match code::to_short(number, operand) {
+                    Some(byte) => {
+                        assert_eq!(codes(short).nth(usize::from(operand)), Some(byte), "{name}");
+                        own(byte, name);
+                    }
+                    None => assert_eq!(short, "", "{name}"),
+                }
+            }
+        }
+        // What stands behind it has one byte each, or as many as the number in brackets says. `letters`
+        // come on top.
+        let mut length = 0;
+        for operand in behind.split(", ").filter(|operand| !operand.is_empty() && *operand != "letters") {
+            length += match operand.split_once(" (") {
+                Some((_, bytes)) => bytes.trim_end_matches(')').parse().unwrap(),
+                None => 1,
+            };
+        }
+        assert_eq!(code::bytes_behind(number), length, "{name}");
+    }
+    assert!(wanted.is_empty(), "not on the page: {wanted:?}");
+
+    let (_, free) = BYTECODE.split_once("the codes ").unwrap();
+    let (free, _) = free.split_once(" are free").unwrap();
+    for piece in free.replace(" and ", ", ").split(", ") {
+        for each in codes(piece) {
+            own(each, "free");
+        }
+    }
+    for (number, owner) in owner.iter().enumerate() {
+        assert!(owner.is_some(), "nothing is said about {number:02x}");
+    }
+}
+
+/// What one program may have, on the page and in the code.
+#[test]
+fn the_page_has_the_limits() {
+    let at_most = |count: usize, of: &str| assert!(BYTECODE.contains(&format!("\n| {count} | {of}")), "{of}");
+    at_most(code::VARIABLES, "variables outside");
+    at_most(code::SLOTS, "parameters and variables in one procedure");
+    at_most(program::LINES, "lines in the table");
+}
+
+#[test]
+fn the_page_has_all_device_functions() {
+    let mut on_page = Vec::new();
+    for row in rows(BYTECODE) {
+        // Only this table has five columns, and its head has no numbers.
+        if row.len() == 5 && row[0].parse::<u8>().is_ok() {
+            on_page.push(row.join(" | "));
+        }
+    }
+    let mut in_code = Vec::new();
+    for description in FUNCTIONS {
+        let mut arguments = Vec::new();
+        for argument in description.arguments {
+            arguments.push(if *argument == Argument::Text { "text" } else { "number" });
+        }
+        let (module, number) = (description.function.module, description.function.number);
+        let gives_value = if description.gives_value { "yes" } else { "no" };
+        let (name, arguments) = (description.name, arguments.join(", "));
+        in_code.push(format!("{module} | {number} | {name} | {arguments} | {gives_value}"));
+    }
+    assert_eq!(on_page, in_code);
+}
+
+#[test]
+fn the_page_shows_the_example_as_it_is() {
+    let translation = translate("plant.bas", PLANT, &|_| None).unwrap();
+    let loaded = Loaded {
+        bytes: translation.bytes,
+        files: translation.files,
+        lines: translation.lines,
+        variables: translation.variables,
+        ..Loaded::default()
+    };
+    let program = match Program::open(&loaded.bytes) {
+        Ok(program) => program,
+        Err(fault) => panic!("{fault:?}"),
+    };
+    let (_, example) = BYTECODE.split_once("\n## An example\n").unwrap();
+    let listing = example.split("```").nth(1).unwrap();
+    assert_eq!(listing.trim_start(), listing::list(&program, &loaded));
+
+    // The bytes in front of the instructions, in the rows below the listing.
+    let mut bytes = Vec::new();
+    for row in rows(example.split("```").nth(2).unwrap()) {
+        if let Ok(some) = row[0].split(' ').map(|byte| u8::from_str_radix(byte, 16)).collect::<Result<Vec<u8>, _>>() {
+            bytes.extend(some);
+        }
+    }
+    assert_eq!(bytes, loaded.bytes[..program.start()]);
+}
+
+/// The table of words on the language page has the lists of the translator, in the same order.
+#[test]
+fn the_language_page_has_all_words() {
+    let mut in_code: Vec<Vec<&str>> = Vec::new();
+    for list in WORDS.split(": &[&str] = &[").skip(1) {
+        // Between the quotes stand the words, so they are every second piece.
+        in_code.push(list.split("];").next().unwrap().split('"').skip(1).step_by(2).collect());
+    }
+    let (_, table) = LANGUAGE.split_once("\n## The words\n").unwrap();
+    let mut on_page: Vec<Vec<&str>> = Vec::new();
+    for line in table.lines().filter(|line| line.contains(" | `")) {
+        let (_, words) = line.split_once(" | `").unwrap();
+        on_page.push(words.trim_end_matches("` |").split("` `").collect());
+    }
+    assert_eq!(in_code.len(), 5);
+    assert_eq!(on_page, in_code);
+}
+
+/// Whoever writes a program finds every device function on the language page.
+#[test]
+fn the_language_page_has_all_device_functions() {
+    for description in FUNCTIONS {
+        // The three parts of `print` have no name of their own in BASIC.
+        if !description.name.starts_with("print") {
+            assert!(LANGUAGE.contains(&format!("\n| `{}", description.name)), "{}", description.name);
+        }
+    }
+}
+
+/// No page may show a program that the translator refuses, or about which it has something to say.
+#[test]
+fn the_programs_on_the_pages_can_be_translated() {
+    let mut count = 0;
+    for (name, page) in PAGES {
+        // Behind every "```basic" stands a program, up to the next "```".
+        for piece in page.split("```basic\n").skip(1) {
+            let program = piece.split("```").next().unwrap();
+            match translate(name, program, &|_| Some(String::new())) {
+                Ok(translation) => assert!(translation.warnings.is_empty(), "{:?}\n{program}", translation.warnings),
+                Err(complaint) => panic!("{complaint}\n{program}"),
+            }
+            count += 1;
+        }
+    }
+    assert!(count >= 5);
+}
