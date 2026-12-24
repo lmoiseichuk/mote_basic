@@ -15,6 +15,8 @@ description = "The firmware of mote_basic for CH32 chips"
 [features]
 # Every module is a file of its own in src/modules. What is not named here is not in the flash, and a program
 # that calls it gets the program's own answer.
+print = ["dep:mote_modules"] # comes with each of its forms, of which a firmware has one
+print_serial = ["print"]
 
 # The interpreter at about 1.5 times the speed. It needs the profile below as well:
 #   cargo build --profile fast --features fast,time,print_serial,adc

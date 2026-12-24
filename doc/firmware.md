@@ -19,6 +19,7 @@ So a module can be added, replaced or left out, and neither the core nor any pro
 
 | feature | in BASIC | bytes | what it does on a CH32V002 |
 |---|---|---|---|
+| `print_serial` | `print` | 472 | PD6 sends with 115,200 baud, 8 data bits, no parity, 1 stop bit |
 
 The core has 2,520 bytes, and the bytes in the table are what each module adds to it.
 [`sizes.sh`](../ports/ch32/sizes.sh) measures them.
