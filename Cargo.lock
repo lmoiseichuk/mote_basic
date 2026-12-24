@@ -7,6 +7,13 @@ name = "mote_machine"
 version = "0.1.0"
 
 [[package]]
+name = "mote_modules"
+version = "0.1.0"
+dependencies = [
+ "mote_machine",
+]
+
+[[package]]
 name = "mote_translator"
 version = "0.1.0"
 dependencies = [

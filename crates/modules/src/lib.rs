@@ -1,0 +1,22 @@
+//! mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
+//! The halves of the device modules that need no hardware.
+//!
+//! A firmware is the interpreter and some modules. Every module answers a few device functions, such as
+//! `print` or `adc.read`. What it does with the hardware differs from chip to chip and stands in `ports`.
+//! What is the same everywhere stands here, so that it exists once, and so that `cargo test` can check it
+//! on the PC.
+//!
+//! - [`print`] -- what printed texts and numbers look like, for any output
+//! - [`pin`] -- which pin `&hC4` is
+//! - [`sleep`] -- a long sleep, made of the short periods that a chip can count
+
+#![no_std]
+#![forbid(unsafe_code)]
+
+pub mod pin;
+pub mod print;
+pub mod sleep;
+
+#[cfg(test)]
+extern crate std;

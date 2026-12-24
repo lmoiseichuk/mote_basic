@@ -1,0 +1,13 @@
+[package]
+name = "mote_modules"
+version = "0.1.0"
+edition = "2021"
+authors = ["Leonid Moiseichuk"]
+license = "MIT"
+description = "The halves of mote_basic's device modules that need no hardware: the same for every chip and for the PC"
+
+[dependencies]
+mote_machine = { path = "../machine" }
+
+[lints]
+workspace = true
