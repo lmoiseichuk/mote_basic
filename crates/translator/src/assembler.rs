@@ -11,7 +11,7 @@ use crate::complaint::Place;
 use mote_machine::instruction as code;
 
 /// The limit of a `for` loop, as it stands in the instruction.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub enum LimitByte {
     Number(i8),
     /// The place of a variable.
@@ -19,8 +19,12 @@ pub enum LimitByte {
 }
 
 /// A piece of the program.
+#[derive(Clone, PartialEq)]
 enum Item {
+    /// An instruction with everything that belongs to it.
     Bytes(Vec<u8>),
+    /// Bytes that the program never runs through: the head of a procedure, or a `data` value.
+    Fixed(Vec<u8>),
     Label(usize),
     /// `size` is the number of bytes it has at the moment.
     Jump {
@@ -45,7 +49,7 @@ enum Item {
     Line(Place),
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Assembler {
     items: Vec<Item>,
 }
@@ -84,6 +88,17 @@ impl Assembler {
         self.items.push(Item::Bytes(bytes.to_vec()));
     }
 
+    /// Bytes that the program never runs through. Gives their number for [`Assembler::fill`].
+    pub fn fixed(&mut self, bytes: &[u8]) -> usize {
+        self.items.push(Item::Fixed(bytes.to_vec()));
+        self.items.len() - 1
+    }
+
+    /// Put in what was not known before.
+    pub fn fill(&mut self, fixed: usize, bytes: &[u8]) {
+        self.items[fixed] = Item::Fixed(bytes.to_vec());
+    }
+
     pub fn label(&mut self, label: usize) {
         self.items.push(Item::Label(label));
     }
@@ -110,16 +125,6 @@ impl Assembler {
         self.items.push(Item::Line(place));
     }
 
-    /// Leave room for bytes that are not known yet, and give their number for [`Assembler::fill`].
-    pub fn reserve(&mut self, count: usize) -> usize {
-        self.items.push(Item::Bytes(vec![0; count]));
-        self.items.len() - 1
-    }
-
-    pub fn fill(&mut self, reserved: usize, bytes: &[u8]) {
-        self.items[reserved] = Item::Bytes(bytes.to_vec());
-    }
-
     /// How many bytes there are so far, if every jump is as short as it can be.
     pub fn length(&self) -> usize {
         self.items.iter().map(size).sum()
@@ -138,7 +143,7 @@ impl Assembler {
             // Distances count from the end of the instruction.
             let end = start + bytes.len() + size(item);
             match item {
-                Item::Bytes(piece) => bytes.extend(piece),
+                Item::Bytes(piece) | Item::Fixed(piece) => bytes.extend(piece),
                 Item::Label(_) => {}
                 Item::Line(place) => lines.push((start + bytes.len(), *place)),
                 Item::Address(target) => match u16::try_from(labels.position(*target)) {
@@ -206,13 +211,149 @@ impl Assembler {
 
 fn size(item: &Item) -> usize {
     match item {
-        Item::Bytes(bytes) => bytes.len(),
+        Item::Bytes(bytes) | Item::Fixed(bytes) => bytes.len(),
         Item::Label(_) | Item::Line(_) => 0,
         Item::Jump { size, .. } => *size,
         Item::Address(_) => 2,
         Item::Far { .. } => 3,
         Item::Next { place, limit, long: false, .. } => short_next(*place, *limit).len() + 1,
         Item::Next { place, limit, long: true, .. } => long_next(*place, *limit).len() + 2,
+    }
+}
+
+// ---- Equal ends ----
+
+/// Where several ways through the program come together.
+#[derive(Clone, Copy, PartialEq)]
+enum Meeting {
+    Label(usize),
+    /// `end`, or one of the two ways to leave a procedure.
+    Way(u8),
+}
+
+impl Assembler {
+    /// Where two ways through the program do the same before they come together, keep that only once: the first one
+    /// jumps to the second one a little earlier. A `call`, a text or a whole branch can disappear like this.
+    pub fn share_ends(&mut self) {
+        while let Some((removed, last, kept)) = self.best_shared_end() {
+            let label = 1 + self.items.iter().map(highest_label).max().unwrap_or(0);
+            // The higher position first, so that the other one stays right.
+            if kept > last {
+                self.items.insert(kept, Item::Label(label));
+            }
+            let size = 2;
+            // `splice` replaces a piece of the list by another one.
+            self.items.splice(removed..=last, [Item::Jump { code: code::JUMP, target: label, size }]);
+            if kept < removed {
+                self.items.insert(kept, Item::Label(label));
+            }
+        }
+    }
+
+    /// The largest piece that stands twice in front of a meeting: its first item, the jump behind it, and where the
+    /// other copy begins.
+    fn best_shared_end(&self) -> Option<(usize, usize, usize)> {
+        let mut arrivals: Vec<(usize, Meeting)> = Vec::new();
+        for (index, item) in self.items.iter().enumerate() {
+            match item {
+                Item::Jump { code: code::JUMP, target, .. } => arrivals.push((index, self.meeting(*target))),
+                Item::Label(label) => arrivals.push((index, self.meeting(*label))),
+                Item::Bytes(bytes) => {
+                    if let [way @ (code::END | code::LEAVE | code::LEAVE_WITH_VALUE)] = bytes[..] {
+                        arrivals.push((index, Meeting::Way(way)));
+                    }
+                }
+                _ => {}
+            }
+        }
+        let mut best = None;
+        let mut most = 0;
+        for (removed, meeting) in &arrivals {
+            // A label only says that the program arrives here by itself. Nothing would be saved there.
+            if let Item::Label(_) = self.items[*removed] {
+                continue;
+            }
+            for (kept, other) in &arrivals {
+                if removed == kept || meeting != other {
+                    continue;
+                }
+                let (first, begin, bytes) = self.equal_items(*removed, *kept);
+                // The jump is there already, or it is new and stands for the instruction that leaves.
+                let saved = match meeting {
+                    Meeting::Label(_) => bytes,
+                    Meeting::Way(_) => (bytes + 1).saturating_sub(2),
+                };
+                if saved > most {
+                    most = saved;
+                    best = Some((first, *removed, begin));
+                }
+            }
+        }
+        best
+    }
+
+    /// How far the program is the same in front of two places, from the back to the front. Gives where the equal piece
+    /// begins in both of them, and how long it is.
+    fn equal_items(&self, removed: usize, kept: usize) -> (usize, usize, usize) {
+        let (mut one, mut other, mut bytes) = (removed, kept, 0);
+        let mut found = (removed, kept, 0);
+        loop {
+            // Something may jump into the middle of the copy that stays, but not of the one that goes.
+            let Some(left) = self.item_before(one, false) else { return found };
+            let Some(right) = self.item_before(other, true) else { return found };
+            if !self.are_equal(&self.items[left], &self.items[right]) {
+                return found;
+            }
+            (one, other) = (left, right);
+            bytes += size(&self.items[left]);
+            found = (left, right, bytes);
+        }
+    }
+
+    /// The next item towards the beginning that has bytes. Labels stop the search or not, as `through_labels` says.
+    fn item_before(&self, index: usize, through_labels: bool) -> Option<usize> {
+        for before in (0..index).rev() {
+            match self.items[before] {
+                Item::Line(_) => {}
+                Item::Label(_) if through_labels => {}
+                Item::Label(_) | Item::Fixed(_) => return None,
+                _ => return Some(before),
+            }
+        }
+        None
+    }
+
+    /// Whether two instructions do the same. Jumps do if they lead to the same place, however far it is.
+    fn are_equal(&self, one: &Item, other: &Item) -> bool {
+        match (one, other) {
+            (Item::Jump { code, target, .. }, Item::Jump { code: other, target: place, .. }) => {
+                code == other && self.meeting(*target) == self.meeting(*place)
+            }
+            _ => one == other,
+        }
+    }
+
+    /// Several labels can stand at the same place. The first one of them stands for all.
+    fn meeting(&self, label: usize) -> Meeting {
+        let mut first = label;
+        let position = self.items.iter().position(|item| *item == Item::Label(label)).unwrap_or(0);
+        for item in self.items[..position].iter().rev() {
+            match item {
+                Item::Label(label) => first = *label,
+                Item::Line(_) => {}
+                _ => break,
+            }
+        }
+        Meeting::Label(first)
+    }
+}
+
+fn highest_label(item: &Item) -> usize {
+    match item {
+        Item::Label(label) => *label,
+        Item::Jump { target, .. } | Item::Far { target, .. } | Item::Next { target, .. } => *target,
+        Item::Address(target) => *target,
+        _ => 0,
     }
 }
 

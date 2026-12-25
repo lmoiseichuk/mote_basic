@@ -279,10 +279,22 @@ impl Author {
                 self.line("end if");
             }
             35..=37 => {
-                // Loops inside each other have different variables, and nothing else sets these.
-                let name = format!("i{}", self.loops.len());
+                // Loops inside each other have different variables. Only a few use one that procedures know, too.
+                let name = match self.random.below(6) {
+                    0 => format!("s{}", self.random.below(2)),
+                    _ => format!("i{}", self.loops.len()),
+                };
                 let step = self.random.pick(&["", "", "", " step 2", " step -1"]);
-                let (first, last) = (self.value(1), self.random.pick(&["0", "2", "3", "8", "200", "s1", "v1 \\ 2"]));
+                let last = match self.random.below(4) {
+                    // The end must not depend on the variable of the loop itself, but a function there may read it.
+                    0 => self.callable(true).map(|called| {
+                        let arguments = vec!["2"; self.procedures[called].parameters].join(", ");
+                        format!("{}({arguments})", self.procedures[called].name)
+                    }),
+                    _ => None,
+                };
+                let last = last.unwrap_or(self.random.pick(&["0", "2", "3", "8", "200", "v1", "v1 \\ 2"]).to_string());
+                let first = self.value(1);
                 self.line(&format!("for {name} = {first} to {last}{step}"));
                 self.inside("for", depth);
                 self.line("next");

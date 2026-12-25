@@ -71,7 +71,7 @@ fn read(name: &str, text: &str, files: Files, source: &mut Source, optimize: boo
     if optimize {
         optimizer::optimize(&mut outline);
     }
-    let mut translation = generator::generate(&outline)?;
+    let mut translation = generator::generate(&outline, optimize)?;
     translation.warnings = warnings.iter().map(|warning| with_place(source, warning)).collect();
     Ok(translation)
 }

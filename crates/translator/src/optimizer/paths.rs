@@ -12,6 +12,7 @@ pub fn clean(steps: &[(Place, Step)]) -> Vec<(Place, Step)> {
     // One round can make more superfluous: without the jump, its label is not needed either.
     loop {
         let before = steps.len();
+        steps = straightened(steps);
         steps = without_unreachable(steps);
         steps = without_useless_jumps(steps);
         if steps.len() == before {
@@ -98,6 +99,51 @@ fn without_unreachable(steps: Vec<(Place, Step)>) -> Vec<(Place, Step)> {
         }
     }
     steps.into_iter().zip(reached).filter(|(_, reached)| *reached).map(|(step, _)| step).collect()
+}
+
+/// Let every jump lead to where the program really goes on. A jump to the end of the program or of a procedure becomes
+/// this end itself, which is not longer.
+fn straightened(steps: Vec<(Place, Step)>) -> Vec<(Place, Step)> {
+    let labels = labels(&steps);
+    // The first real step behind a label.
+    let behind = |label: Label| {
+        steps[labels[&label]..].iter().map(|(_, step)| step).find(|step| !matches!(step, Step::Label(_)))
+    };
+    // Follow jumps that lead to other jumps. An endless loop without anything in it leads back to itself.
+    let last = |first: Label| {
+        let mut label = first;
+        for _ in 0..labels.len() {
+            match behind(label) {
+                Some(Step::Jump(next)) => label = *next,
+                _ => return label,
+            }
+        }
+        first
+    };
+    // Whether the program also comes to a label from above.
+    let is_run_into = |label: Label| {
+        let above =
+            steps[..labels[&label]].iter().rev().map(|(_, step)| step).find(|step| !matches!(step, Step::Label(_)));
+        !matches!(above, Some(Step::Jump(_) | Step::Leave(_) | Step::End))
+    };
+    let mut better = Vec::with_capacity(steps.len());
+    for (place, step) in &steps {
+        let better_step = match step {
+            Step::Jump(label) => match behind(last(*label)) {
+                Some(end @ (Step::End | Step::Leave(None))) => end.clone(),
+                // A variable, or a small number, and the instruction to leave with it: as long as the jump.
+                Some(end @ Step::Leave(Some(Expression::Variable(_) | Expression::Number(0..=15)))) => end.clone(),
+                _ => Step::Jump(last(*label)),
+            },
+            // This jump can take a byte more if it goes further. It is worth it if the one between is not needed then.
+            Step::JumpIf(condition, wanted, label) if !is_run_into(*label) => {
+                Step::JumpIf(condition.clone(), *wanted, last(*label))
+            }
+            _ => step.clone(),
+        };
+        better.push((*place, better_step));
+    }
+    better
 }
 
 /// Leave out jumps that can be spared, and then the labels that no jump uses.

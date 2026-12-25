@@ -63,7 +63,8 @@ fn part_label(part: usize) -> usize {
     part
 }
 
-pub fn generate(outline: &Outline) -> Result<Translation, Complaint> {
+/// Write the program file. `share_ends` keeps equal ends of branches only once.
+pub fn generate(outline: &Outline, share_ends: bool) -> Result<Translation, Complaint> {
     let start = Place { file: 0, line: 1 };
     let used_parts = used_parts(outline);
     let mut generator = Generator::new(outline);
@@ -140,19 +141,26 @@ pub fn generate(outline: &Outline) -> Result<Translation, Complaint> {
     if generator.reads_data {
         for (index, value) in outline.data.iter().enumerate() {
             generator.assembler.label(first_value + index);
-            generator.assembler.bytes(&data_value(*value));
+            generator.assembler.fixed(&data_value(*value));
         }
         // `restore` may also lead behind the last value.
         generator.assembler.label(first_value + outline.data.len());
-        generator.assembler.bytes(&[code::END]);
+        generator.assembler.fixed(&[code::END]);
     }
 
     // Now the file, in the order described in `mote_machine::program`.
     let first_instruction = program::HEADER + table.len() * program::LINE;
     let too_large = complaint(start, "the program is too large");
-    let assembled = match generator.assembler.finish(first_instruction) {
-        Some(assembled) => assembled,
-        None => return Err(too_large),
+    let mut forms = vec![generator.assembler.clone()];
+    if share_ends {
+        generator.assembler.share_ends();
+        forms.push(generator.assembler);
+    }
+    // A jump that has to go further than before can take more bytes than were won. Then the first form stays.
+    let assembled =
+        forms.into_iter().filter_map(|form| form.finish(first_instruction)).min_by_key(|form| form.bytes.len());
+    let Some(assembled) = assembled else {
+        return Err(too_large);
     };
     let length = first_instruction + assembled.bytes.len() + program::CHECKSUM;
     if length > usize::from(u16::MAX) {
@@ -389,7 +397,7 @@ impl<'a> Generator<'a> {
         self.assembler.label(part_label(number));
         // A procedure begins with three bytes about its size. How deep its calculations go is only known
         // at the end.
-        let shape = if number > 0 { Some(self.assembler.reserve(3)) } else { None };
+        let head = if number > 0 { Some(self.assembler.fixed(&[0; 3])) } else { None };
         let mut current = None;
         let mut labels = 0;
         for (place, step) in steps {
@@ -403,11 +411,11 @@ impl<'a> Generator<'a> {
             self.step(step);
         }
         self.first_label += labels;
-        if let Some(reserved) = shape {
+        if let Some(head) = head {
             let arguments = part.arguments as u8 | if part.gives_value { code::GIVES_VALUE } else { 0 };
             // More than 255 cells are noticed when the whole stack is measured.
             let bytes = [arguments, self.measured.own as u8, self.measured.deepest as u8];
-            self.assembler.fill(reserved, &bytes);
+            self.assembler.fill(head, &bytes);
         }
         Ok(std::mem::take(&mut self.measured))
     }
@@ -465,8 +473,8 @@ impl<'a> Generator<'a> {
                     (Expression::Number(0), _) => self.instruction(code::CLEAR, place),
                     (_, Some(1)) => self.instruction(code::ADD_ONE, place),
                     (_, Some(amount)) => {
-                        self.instruction(code::INCREASE, place);
-                        self.assembler.bytes(&[amount as u8]);
+                        let instruction = with_operand(code::INCREASE, place);
+                        self.assembler.bytes(&[&instruction[..], &[amount as u8]].concat());
                     }
                     (_, None) => {
                         self.value(value);
@@ -522,8 +530,8 @@ impl<'a> Generator<'a> {
                 self.push();
             }
             Expression::Text(text) => {
-                self.instruction(code::TEXT, text.len() as u8);
-                self.assembler.bytes(text.as_bytes());
+                let instruction = with_operand(code::TEXT, text.len() as u8);
+                self.assembler.bytes(&[&instruction[..], text.as_bytes()].concat());
                 self.push();
             }
             Expression::Variable(variable) => {

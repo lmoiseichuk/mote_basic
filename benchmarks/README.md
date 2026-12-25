@@ -7,10 +7,10 @@ with the same programs.
 
 | program | what it does | instructions |
 |---|---|---|
-| [`fib`](fib.bas) | calculates the 24th Fibonacci number in the slowest way, five times | 9,378,072 |
+| [`fib`](fib.bas) | calculates the 24th Fibonacci number in the slowest way, five times | 7,502,457 |
 | [`list_build`](list_build.bas) | fills a list with 10,000 numbers and adds them up | 120,017 |
-| [`method_call`](method_call.bas) | calls small functions, 130,000 times | 1,250,037 |
-| [`binary_trees`](binary_trees.bas) | builds 1,346 trees and walks through them | 4,941,543 |
+| [`method_call`](method_call.bas) | calls small functions, 130,000 times | 1,180,037 |
+| [`binary_trees`](binary_trees.bas) | builds 1,346 trees and walks through them | 4,690,795 |
 
 The programs print a line before and after their work, and the PC that receives these lines takes the time. The short
 ones run many times in a row. `fib` was timed for one of its five equal rounds, except on the ESP32-C6 at 160 MHz.
@@ -76,26 +76,26 @@ the table.
 
 | in bytes | lines | as text | bytecode | native, CH32V003 | CH32V002 | CH32X035, ESP32-C6 |
 |---|---|---|---|---|---|---|
-| `fib` | 7 | 154 | 58 | 80 | 90 | 94 |
+| `fib` | 7 | 154 | 54 | 80 | 90 | 94 |
 | `list_build` | 8 | 222 | 65 | 62 | 62 | 62 |
-| `method_call` | 35 | 905 | 169 | 200 | 200 | 200 |
-| `binary_trees` | 39 | 1,213 | 317 | 505 | 501 | 513 |
-| `alarm` | 66 | 1,671 | 250 | 380 | 380 | 372 |
-| `button` | 69 | 1,596 | 284 | 498 | 502 | 498 |
-| `calibrate` | 45 | 1,234 | 351 | 619 | 615 | 623 |
+| `method_call` | 35 | 905 | 165 | 200 | 200 | 200 |
+| `binary_trees` | 39 | 1,213 | 313 | 505 | 501 | 513 |
+| `alarm` | 66 | 1,671 | 248 | 380 | 380 | 372 |
+| `button` | 69 | 1,596 | 277 | 498 | 502 | 498 |
+| `calibrate` | 45 | 1,234 | 347 | 619 | 615 | 623 |
 | `chart` | 22 | 609 | 161 | 320 | 320 | 260 |
 | `game` | 31 | 1,099 | 232 | 382 | 378 | 334 |
-| `garden_light` | 40 | 1,140 | 224 | 318 | 318 | 314 |
-| `greenhouse` | 55 | 1,633 | 328 | 558 | 546 | 510 |
+| `garden_light` | 40 | 1,140 | 223 | 318 | 318 | 314 |
+| `greenhouse` | 55 | 1,633 | 322 | 558 | 546 | 510 |
 | `irrigation` | 54 | 1,593 | 290 | 528 | 520 | 480 |
 | `plant` | 11 | 220 | 62 | 84 | 84 | 88 |
 | `pump` | 36 | 988 | 153 | 249 | 245 | 233 |
 | `rain` | 44 | 937 | 180 | 338 | 338 | 306 |
 | `solar` | 46 | 1,286 | 273 | 513 | 505 | 485 |
-| `tank` | 57 | 1,468 | 258 | 412 | 408 | 388 |
-| `thermostat` | 46 | 1,201 | 245 | 372 | 352 | 332 |
-| all | 711 | 19,169 | 3,900 | 6,418 | 6,364 | 6,092 |
-| times the bytecode | | | | 1.65 | 1.63 | 1.56 |
+| `tank` | 57 | 1,468 | 257 | 412 | 408 | 388 |
+| `thermostat` | 46 | 1,201 | 244 | 372 | 352 | 332 |
+| all | 711 | 19,169 | 3,866 | 6,418 | 6,364 | 6,092 |
+| times the bytecode | | | | 1.66 | 1.65 | 1.58 |
 
 - **A line of BASIC takes 5 to 6 bytes on average.** That is a fifth of its text, and what the radio has to carry.
 - **Native code takes more, except for `list_build`:** a loop over an array is as small in native code, and the bytecode
