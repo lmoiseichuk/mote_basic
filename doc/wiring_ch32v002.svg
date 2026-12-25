@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 670 390" width="670" height="390" font-family="Helvetica, Arial, sans-serif">
+<!-- made by tools/wiring.py from doc/pinmap.md: change the table there, not this file -->
+<rect width="670" height="390" fill="#f7f7f4"/>
+<rect x="220" y="105" width="20" height="10" rx="1" fill="#b9bdc4" opacity="1.0"/>
+<rect x="220" y="135" width="20" height="10" rx="1" fill="#b9bdc4" opacity="1.0"/>
+<rect x="220" y="165" width="20" height="10" rx="1" fill="#b9bdc4" opacity="0.45"/>
+<rect x="220" y="195" width="20" height="10" rx="1" fill="#b9bdc4" opacity="1.0"/>
+<rect x="360" y="105" width="20" height="10" rx="1" fill="#b9bdc4" opacity="1.0"/>
+<rect x="360" y="135" width="20" height="10" rx="1" fill="#b9bdc4" opacity="0.45"/>
+<rect x="360" y="165" width="20" height="10" rx="1" fill="#b9bdc4" opacity="0.45"/>
+<rect x="360" y="195" width="20" height="10" rx="1" fill="#b9bdc4" opacity="0.45"/>
+<rect x="240" y="90" width="120" height="130" rx="4" fill="#23262b" />
+<circle cx="253" cy="98" r="4" fill="#6b7078"/>
+<text x="248" y="114" font-size="11" fill="#ffffff" text-anchor="start" font-weight="bold" opacity="1.0">1 PD6</text>
+<text x="248" y="144" font-size="11" fill="#ffffff" text-anchor="start" font-weight="bold" opacity="1.0">2 VSS</text>
+<text x="248" y="174" font-size="11" fill="#ffffff" text-anchor="start" font-weight="bold" opacity="0.45">3 PA2</text>
+<text x="248" y="204" font-size="11" fill="#ffffff" text-anchor="start" font-weight="bold" opacity="1.0">4 VDD</text>
+<text x="352" y="114" font-size="11" fill="#ffffff" text-anchor="end" font-weight="bold" opacity="1.0">PD1 8</text>
+<text x="352" y="144" font-size="11" fill="#ffffff" text-anchor="end" font-weight="bold" opacity="0.45">PC4 7</text>
+<text x="352" y="174" font-size="11" fill="#ffffff" text-anchor="end" font-weight="bold" opacity="0.45">PC2 6</text>
+<text x="352" y="204" font-size="11" fill="#ffffff" text-anchor="end" font-weight="bold" opacity="0.45">PC1 5</text>
+<text x="300" y="80" font-size="13" fill="#1f1f1f" text-anchor="middle" font-weight="bold" opacity="1.0">CH32V002J4M6</text>
+<rect x="570" y="66" width="80" height="160" rx="6" fill="#46566a" />
+<text x="610.0" y="58" font-size="13" fill="#1f1f1f" text-anchor="middle" font-weight="bold" opacity="1.0">WCH-LinkE</text>
+<text x="580" y="88" font-size="12" fill="#ffffff" text-anchor="start" font-weight="bold" opacity="1.0">RX</text>
+<text x="580" y="114" font-size="12" fill="#ffffff" text-anchor="start" font-weight="bold" opacity="1.0">SWDIO</text>
+<text x="580" y="140" font-size="12" fill="#ffffff" text-anchor="start" font-weight="bold" opacity="1.0">3V3</text>
+<text x="580" y="166" font-size="12" fill="#ffffff" text-anchor="start" font-weight="bold" opacity="1.0">GND</text>
+<g><title>PROBE.3V3 to V002.4</title><polyline points="570,136 510,136 510,250 190,250 190,200 220,200" fill="none" stroke="#f7f7f4" stroke-width="6.5"/><polyline points="570,136 510,136 510,250 190,250 190,200 220,200" fill="none" stroke="#d62828" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="570" cy="136" r="4.5" fill="#d62828"/><circle cx="220" cy="200" r="4.5" fill="#d62828"/></g>
+<g><title>PROBE.GND to V002.2</title><polyline points="570,162 530,162 530,275 165,275 165,140 220,140" fill="none" stroke="#f7f7f4" stroke-width="6.5"/><polyline points="570,162 530,162 530,275 165,275 165,140 220,140" fill="none" stroke="#1f1f1f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="570" cy="162" r="4.5" fill="#1f1f1f"/><circle cx="220" cy="140" r="4.5" fill="#1f1f1f"/></g>
+<g><title>PROBE.SWDIO to V002.8</title><polyline points="570,110 380,110" fill="none" stroke="#f7f7f4" stroke-width="6.5"/><polyline points="570,110 380,110" fill="none" stroke="#2563eb" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="570" cy="110" r="4.5" fill="#2563eb"/><circle cx="380" cy="110" r="4.5" fill="#2563eb"/></g>
+<g><title>V002.1 to PROBE.RX</title><polyline points="220,110 190,110 190,45 530,45 530,84 570,84" fill="none" stroke="#f7f7f4" stroke-width="6.5"/><polyline points="220,110 190,110 190,45 530,45 530,84 570,84" fill="none" stroke="#8b3fc7" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="220" cy="110" r="4.5" fill="#8b3fc7"/><circle cx="570" cy="84" r="4.5" fill="#8b3fc7"/></g>
+</svg>

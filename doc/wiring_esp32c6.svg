@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 670 390" width="670" height="390" font-family="Helvetica, Arial, sans-serif">
+<!-- made by tools/wiring.py from doc/pinmap.md: change the table there, not this file -->
+<rect width="670" height="390" fill="#f7f7f4"/>
+<rect x="190" y="60" width="306" height="180" rx="6" fill="#23262b" />
+<rect x="180" y="122" width="62" height="56" rx="8" fill="#c9ccd1" />
+<rect x="316.0" y="124" width="34" height="34" fill="#0c0d0f" stroke="#6b7078" transform="rotate(45 333.0 141)"/>
+<text x="333.0" y="187" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="1.0">ESP32-C6</text>
+<circle cx="208" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="208" cy="76" r="3.5" fill="#23262b"/>
+<text x="208" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">5V</text>
+<circle cx="238" cy="76" r="8" fill="#e0b64c" opacity="1.0"/><circle cx="238" cy="76" r="3.5" fill="#23262b"/>
+<text x="238" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="1.0">GND</text>
+<circle cx="268" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="268" cy="76" r="3.5" fill="#23262b"/>
+<text x="268" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">3V3</text>
+<circle cx="298" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="298" cy="76" r="3.5" fill="#23262b"/>
+<text x="298" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">20</text>
+<circle cx="328" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="328" cy="76" r="3.5" fill="#23262b"/>
+<text x="328" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">19</text>
+<circle cx="358" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="358" cy="76" r="3.5" fill="#23262b"/>
+<text x="358" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">18</text>
+<circle cx="388" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="388" cy="76" r="3.5" fill="#23262b"/>
+<text x="388" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">15</text>
+<circle cx="418" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="418" cy="76" r="3.5" fill="#23262b"/>
+<text x="418" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">14</text>
+<circle cx="448" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="448" cy="76" r="3.5" fill="#23262b"/>
+<text x="448" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">9</text>
+<circle cx="478" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="478" cy="76" r="3.5" fill="#23262b"/>
+<text x="478" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">8</text>
+<circle cx="208" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="208" cy="224" r="3.5" fill="#23262b"/>
+<text x="208" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">TX</text>
+<circle cx="238" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="238" cy="224" r="3.5" fill="#23262b"/>
+<text x="238" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">RX</text>
+<circle cx="268" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="268" cy="224" r="3.5" fill="#23262b"/>
+<text x="268" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">0</text>
+<circle cx="298" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="298" cy="224" r="3.5" fill="#23262b"/>
+<text x="298" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">1</text>
+<circle cx="328" cy="224" r="8" fill="#e0b64c" opacity="1.0"/><circle cx="328" cy="224" r="3.5" fill="#23262b"/>
+<text x="328" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="1.0">2</text>
+<circle cx="358" cy="224" r="8" fill="#e0b64c" opacity="1.0"/><circle cx="358" cy="224" r="3.5" fill="#23262b"/>
+<text x="358" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="1.0">3</text>
+<circle cx="388" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="388" cy="224" r="3.5" fill="#23262b"/>
+<text x="388" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">4</text>
+<circle cx="418" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="418" cy="224" r="3.5" fill="#23262b"/>
+<text x="418" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">5</text>
+<circle cx="448" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="448" cy="224" r="3.5" fill="#23262b"/>
+<text x="448" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">6</text>
+<circle cx="478" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="478" cy="224" r="3.5" fill="#23262b"/>
+<text x="478" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">7</text>
+<rect x="20" y="110" width="90" height="80" rx="6" fill="#46566a" />
+<text x="65.0" y="102" font-size="13" fill="#1f1f1f" text-anchor="middle" font-weight="bold" opacity="1.0">a computer</text>
+<text x="100" y="154" font-size="12" fill="#ffffff" text-anchor="end" font-weight="bold" opacity="1.0">USB</text>
+<line x1="218" y1="320" x2="308" y2="320" stroke="#9aa0a8" stroke-width="3"/>
+<rect x="236" y="311" width="54" height="18" rx="7" fill="#e3c89b" stroke="#a98d5b"/>
+<rect x="244" y="311" width="5" height="18" rx="0" fill="#7a4a21" />
+<rect x="254" y="311" width="5" height="18" rx="0" fill="#111111" />
+<rect x="264" y="311" width="5" height="18" rx="0" fill="#ee7b1c" />
+<rect x="278" y="311" width="5" height="18" rx="0" fill="#c9a227" />
+<text x="263" y="349" font-size="12" fill="#1f1f1f" text-anchor="middle" font-weight="normal" opacity="1.0">R1, 10 kΩ</text>
+<line x1="358" y1="320" x2="438" y2="320" stroke="#9aa0a8" stroke-width="3"/>
+<rect x="375" y="306" width="46" height="28" rx="5" fill="#27408b" />
+<rect x="408" y="306" width="10" height="28" rx="0" fill="#c9d1e6" />
+<text x="413" y="325" font-size="13" fill="#27408b" text-anchor="middle" font-weight="bold" opacity="1.0">−</text>
+<text x="365" y="314" font-size="14" fill="#1f1f1f" text-anchor="middle" font-weight="bold" opacity="1.0">+</text>
+<text x="398" y="351" font-size="12" fill="#1f1f1f" text-anchor="middle" font-weight="normal" opacity="1.0">C1, 1–10 µF</text>
+<g><title>PC.USB to C6.USB</title><polyline points="110,150 180,150" fill="none" stroke="#f7f7f4" stroke-width="9"/><polyline points="110,150 180,150" fill="none" stroke="#7d838c" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="110" cy="150" r="4.5" fill="#7d838c"/><circle cx="180" cy="150" r="4.5" fill="#7d838c"/></g>
+<g><title>C6.2 to R1.1</title><polyline points="328,224 328,262 195,262 195,320 218,320" fill="none" stroke="#f7f7f4" stroke-width="6.5"/><polyline points="328,224 328,262 195,262 195,320 218,320" fill="none" stroke="#ee7b1c" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="328" cy="224" r="4.5" fill="#ee7b1c"/><circle cx="218" cy="320" r="4.5" fill="#ee7b1c"/></g>
+<g><title>R1.2 to C1.+</title><polyline points="308,320 358,320" fill="none" stroke="#f7f7f4" stroke-width="6.5"/><polyline points="308,320 358,320" fill="none" stroke="#2a9d4a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="308" cy="320" r="4.5" fill="#2a9d4a"/><circle cx="358" cy="320" r="4.5" fill="#2a9d4a"/></g>
+<g><title>C1.+ to C6.3</title><polyline points="358,320 358,224" fill="none" stroke="#f7f7f4" stroke-width="6.5"/><polyline points="358,320 358,224" fill="none" stroke="#2a9d4a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="358" cy="320" r="4.5" fill="#2a9d4a"/><circle cx="358" cy="224" r="4.5" fill="#2a9d4a"/></g>
+<g><title>C1.- to C6.GND</title><polyline points="438,320 530,320 530,35 238,35 238,76" fill="none" stroke="#f7f7f4" stroke-width="6.5"/><polyline points="438,320 530,320 530,35 238,35 238,76" fill="none" stroke="#1f1f1f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="438" cy="320" r="4.5" fill="#1f1f1f"/><circle cx="238" cy="76" r="4.5" fill="#1f1f1f"/></g>
+</svg>

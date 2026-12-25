@@ -16,12 +16,14 @@ const README: &str = include_str!("../../../README.md");
 const BYTECODE: &str = include_str!("../../../doc/bytecode.md");
 const FIRMWARE: &str = include_str!("../../../doc/firmware.md");
 const LANGUAGE: &str = include_str!("../../../doc/language.md");
+const PINMAP: &str = include_str!("../../../doc/pinmap.md");
 /// All pages, with their places in the repository.
 const PAGES: &[(&str, &str)] = &[
     ("README.md", README),
     ("doc/bytecode.md", BYTECODE),
     ("doc/firmware.md", FIRMWARE),
     ("doc/language.md", LANGUAGE),
+    ("doc/pinmap.md", PINMAP),
 ];
 const INSTRUCTIONS: &str = include_str!("../../machine/src/instruction.rs");
 const WORDS: &str = include_str!("../../translator/src/words.rs");
@@ -247,6 +249,39 @@ fn the_firmware_page_has_all_modules() {
     for module in on_page {
         assert!(settings.contains(&format!("\n{module} = [")), "{module} is no feature");
     }
+}
+
+/// The drawings are made from the tables. So every wire of a section is in its drawing, and no other one.
+#[test]
+fn the_drawings_have_the_wires_of_the_tables() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../doc");
+    let drawn = |file: &str| {
+        let text = std::fs::read_to_string(folder.join(file)).unwrap();
+        let mut wires: Vec<_> =
+            text.split("<title>").skip(1).map(|rest| rest[..rest.find('<').unwrap()].to_string()).collect();
+        wires.sort();
+        wires
+    };
+    let mut all = Vec::new();
+    for section in PINMAP.split("\n## ").skip(1) {
+        let mut wires = Vec::new();
+        for row in rows(section) {
+            // The ends of a wire are written as `PART.PIN`.
+            if row.len() == 4 && row[0].contains('.') && row[1].contains('.') {
+                wires.push(format!("{} to {}", row[0], row[1]));
+            }
+        }
+        if wires.is_empty() {
+            continue;
+        }
+        wires.sort();
+        let file = section.split("](").nth(1).unwrap().split(')').next().unwrap();
+        assert_eq!(drawn(file), wires, "{file}: run tools/wiring.py");
+        all.extend(wires);
+    }
+    all.sort();
+    assert!(all.len() > 20);
+    assert_eq!(drawn("wiring.svg"), all, "wiring.svg: run tools/wiring.py");
 }
 
 /// No page may show a program that the translator refuses, or about which it has something to say.
