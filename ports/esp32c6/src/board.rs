@@ -14,6 +14,8 @@ use crate::modules::dac::Dac;
 use crate::modules::pin::Pin;
 #[cfg(feature = "print")]
 use crate::modules::print::Print;
+#[cfg(feature = "time")]
+use crate::modules::time::Time;
 use mote_machine::interpreter::{Device, NoDevice};
 
 /// Start all modules, and put them together one by one.
@@ -33,5 +35,7 @@ pub fn new() -> impl Device {
     let board = (Pin::new(), board);
     #[cfg(feature = "print")]
     let board = (Print::new(), board);
+    #[cfg(feature = "time")]
+    let board = (Time::new(), board);
     board
 }

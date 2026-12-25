@@ -1,7 +1,7 @@
 # The firmware for the ESP32-C6: the core and the modules that are named when it is built.
 #
 #   cargo build --release                                       the core alone: every program runs, nothing happens
-#   cargo build --release --features print_usb,adc              with these modules
+#   cargo build --release --features time,print_usb,adc         with these modules
 #
 # doc/firmware.md describes it all, and how to write a new module.
 [package]
@@ -21,6 +21,7 @@ dac = []
 pin = []
 print = [] # comes with its form, of which there is only one so far
 print_usb = ["print"]
+time = []
 
 [dependencies]
 # This chip has more than enough flash, so it always gets the faster interpreter.
