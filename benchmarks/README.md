@@ -77,7 +77,7 @@ the table.
 | in bytes | lines | as text | bytecode | native, CH32V003 | CH32V002 | CH32X035, ESP32-C6 |
 |---|---|---|---|---|---|---|
 | `fib` | 7 | 154 | 58 | 80 | 90 | 94 |
-| `list_build` | 8 | 222 | 66 | 62 | 62 | 62 |
+| `list_build` | 8 | 222 | 65 | 62 | 62 | 62 |
 | `method_call` | 35 | 905 | 169 | 200 | 200 | 200 |
 | `binary_trees` | 39 | 1,213 | 317 | 505 | 501 | 513 |
 | `alarm` | 66 | 1,671 | 250 | 380 | 380 | 372 |
@@ -86,7 +86,7 @@ the table.
 | `chart` | 22 | 609 | 161 | 320 | 320 | 260 |
 | `game` | 31 | 1,099 | 232 | 382 | 378 | 334 |
 | `garden_light` | 40 | 1,140 | 224 | 318 | 318 | 314 |
-| `greenhouse` | 55 | 1,633 | 330 | 558 | 546 | 510 |
+| `greenhouse` | 55 | 1,633 | 328 | 558 | 546 | 510 |
 | `irrigation` | 54 | 1,593 | 290 | 528 | 520 | 480 |
 | `plant` | 11 | 220 | 62 | 84 | 84 | 88 |
 | `pump` | 36 | 988 | 153 | 249 | 245 | 233 |
@@ -94,8 +94,8 @@ the table.
 | `solar` | 46 | 1,286 | 273 | 513 | 505 | 485 |
 | `tank` | 57 | 1,468 | 258 | 412 | 408 | 388 |
 | `thermostat` | 46 | 1,201 | 245 | 372 | 352 | 332 |
-| all | 711 | 19,169 | 3,903 | 6,418 | 6,364 | 6,092 |
-| times the bytecode | | | | 1.64 | 1.63 | 1.56 |
+| all | 711 | 19,169 | 3,900 | 6,418 | 6,364 | 6,092 |
+| times the bytecode | | | | 1.65 | 1.63 | 1.56 |
 
 - **A line of BASIC takes 5 to 6 bytes on average.** That is a fifth of its text, and what the radio has to carry.
 - **Native code takes more, except for `list_build`:** a loop over an array is as small in native code, and the bytecode

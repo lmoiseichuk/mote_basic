@@ -271,7 +271,8 @@ fn a_procedure_that_calls_itself_for_ever_comes_back() {
 #[test]
 fn a_procedure_without_memory_is_passed_over() {
     let output = |text: &str, cells: Option<usize>| {
-        let translation = translate("test.bas", text, &|_| None).unwrap();
+        // The optimizer calculates `deep(n + 1) + 1`, and that needs one cell less.
+        let translation = translate_as_written("test.bas", text, &|_| None).unwrap();
         let program = open(&translation.bytes);
         let cells = cells.unwrap_or(program.cells() + program.stack());
         output_with(&translation.bytes, &Limits { cells, ..Limits::default() }, &[]).0

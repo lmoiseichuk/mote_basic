@@ -446,28 +446,45 @@ fn compare(name: &str, source: &str) -> (usize, usize) {
     (plain.bytes.len(), short.bytes.len())
 }
 
+/// Write one program and compare its two forms.
+fn try_program(seed: u32) -> (usize, usize) {
+    let author = Author {
+        random: Random(u32::wrapping_mul(seed, 2_654_435_761) | 1),
+        text: String::new(),
+        current: None,
+        procedures: Vec::new(),
+        loops: Vec::new(),
+        parts: 0,
+        part: None,
+        labels: 0,
+        once: None,
+    };
+    compare(&format!("program {seed}"), &author.program())
+}
+
 #[test]
 fn the_optimizer_changes_nothing_but_the_size() {
     // `RANDOM_PROGRAMS=1000000 cargo test --release` tries more of them.
-    let count = std::env::var("RANDOM_PROGRAMS").map_or(1_000, |count| count.parse().unwrap());
-    let first = std::env::var("RANDOM_FIRST").map_or(1, |first| first.parse().unwrap());
-    let (mut before, mut after) = (0, 0);
-    for seed in first..first + count {
-        let random = Random(u32::wrapping_mul(seed, 2_654_435_761) | 1);
-        let author = Author {
-            random,
-            text: String::new(),
-            current: None,
-            procedures: Vec::new(),
-            loops: Vec::new(),
-            parts: 0,
-            part: None,
-            labels: 0,
-            once: None,
-        };
-        let (plain, short) = compare(&format!("program {seed}"), &author.program());
-        before += plain;
-        after += short;
-    }
+    let count: u32 = std::env::var("RANDOM_PROGRAMS").map_or(1_000, |count| count.parse().unwrap());
+    let first: u32 = std::env::var("RANDOM_FIRST").map_or(1, |first| first.parse().unwrap());
+    let threads = std::thread::available_parallelism().map_or(1, |threads| threads.get());
+    // Everything inside `scope` is finished when it returns, and a thread that fails lets the test fail.
+    let sums: Vec<(usize, usize)> = std::thread::scope(|scope| {
+        let mut running = Vec::new();
+        for thread in 0..threads {
+            // Each thread takes the next program that is not taken by the others: 0, 16, 32 ... and 1, 17, 33 ...
+            running.push(scope.spawn(move || {
+                let mut sum = (0, 0);
+                for seed in (first..first + count).skip(thread).step_by(threads) {
+                    let (plain, short) = try_program(seed);
+                    sum = (sum.0 + plain, sum.1 + short);
+                }
+                sum
+            }));
+        }
+        running.into_iter().map(|thread| thread.join().unwrap()).collect()
+    });
+    let before: usize = sums.iter().map(|sum| sum.0).sum();
+    let after: usize = sums.iter().map(|sum| sum.1).sum();
     println!("{count} programs: {before} bytes as written, {after} optimized");
 }

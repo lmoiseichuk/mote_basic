@@ -7,8 +7,10 @@
 //!
 //! - [`paths`] -- what never runs, and jumps that can be spared
 //! - [`values`] -- what variables hold, and variables that can be spared
-//! - [`effects`] -- what calculations and steps read and change, for the other two
+//! - [`calculations`] -- shorter ways to calculate the same
+//! - [`effects`] -- what calculations and steps read and change, for the others
 
+mod calculations;
 mod effects;
 mod paths;
 mod values;
@@ -22,6 +24,7 @@ pub fn optimize(outline: &mut Outline) {
         let before: Vec<_> = outline.parts.iter().map(|part| part.steps.clone()).collect();
         let effects = effects::of_parts(outline);
         values::use_known(outline, &effects);
+        calculations::simplify(outline);
         values::use_directly(outline, &effects);
         values::spare_unread(outline, &effects);
         clean(outline);
