@@ -1,0 +1,101 @@
+dac.write 0, 0
+pin.write 197, 1
+off inside 1885 outside 80 humidity 50 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 1889 outside 81 humidity 97 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 1899 outside 82 humidity 144 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 1912 outside 85 humidity 191 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 1928 outside 89 humidity 238 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 1948 outside 92 humidity 285 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 1969 outside 97 humidity 332 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 1994 outside 102 humidity 378 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 2020 outside 107 humidity 425 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 2047 outside 113 humidity 472 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 2077 outside 119 humidity 519 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 2107 outside 125 humidity 566 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 2139 outside 132 humidity 613 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 2172 outside 138 humidity 660 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 2205 outside 145 humidity 707 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 2240 outside 152 humidity 753 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 2275 outside 159 humidity 800 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 2305 outside 167 humidity 772 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 2331 outside 174 humidity 743 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 2354 outside 181 humidity 715 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 2373 outside 189 humidity 686 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 2390 outside 196 humidity 657 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 2404 outside 204 humidity 629 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 2416 outside 211 humidity 600 
+sleep 5
+dac.write 0, 0
+pin.write 197, 1
+off inside 2426 outside 219 humidity 572 
+sleep 5
+and so on: 26561 lines, checksum 3339068141

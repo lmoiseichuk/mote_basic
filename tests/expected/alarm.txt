@@ -1,0 +1,101 @@
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 196, 1
+sleep 1
+pin.write 196, 0
+sleep 1
+pin.write 196, 1
+sleep 1
+pin.write 196, 0
+sleep 1
+pin.write 196, 1
+sleep 1
+pin.write 196, 0
+sleep 1
+pin.write 196, 1
+sleep 1
+radio.send "off", 0
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+pin.write 196, 0
+sleep 1
+pin.write 212, 0
+and so on: 20000 lines, checksum 3308002515

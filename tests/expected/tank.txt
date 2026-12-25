@@ -1,0 +1,101 @@
+radio.send "litres", 0
+radio.send "spread", 60
+pin.write 196, 1
+sleep 60
+pin.write 196, 1
+sleep 60
+pin.write 196, 1
+sleep 60
+pin.write 196, 1
+sleep 60
+radio.send "litres", 37
+radio.send "spread", 60
+pin.write 196, 1
+sleep 60
+radio.send "litres", 75
+radio.send "spread", 61
+pin.write 196, 0
+sleep 60
+radio.send "litres", 112
+radio.send "spread", 60
+pin.write 196, 0
+sleep 60
+radio.send "litres", 170
+radio.send "spread", 61
+pin.write 196, 0
+sleep 60
+radio.send "litres", 234
+radio.send "spread", 60
+pin.write 196, 0
+sleep 60
+radio.send "litres", 297
+radio.send "spread", 60
+pin.write 196, 0
+sleep 60
+radio.send "litres", 360
+radio.send "spread", 61
+pin.write 196, 0
+sleep 60
+radio.send "litres", 429
+radio.send "spread", 60
+pin.write 196, 0
+sleep 60
+radio.send "litres", 506
+radio.send "spread", 60
+pin.write 196, 0
+sleep 60
+radio.send "litres", 584
+radio.send "spread", 60
+pin.write 196, 0
+sleep 60
+radio.send "litres", 661
+radio.send "spread", 60
+pin.write 196, 0
+sleep 60
+radio.send "litres", 738
+radio.send "spread", 61
+pin.write 196, 0
+sleep 60
+radio.send "litres", 816
+radio.send "spread", 60
+pin.write 196, 0
+sleep 60
+radio.send "litres", 893
+radio.send "spread", 60
+pin.write 196, 0
+sleep 60
+radio.send "litres", 971
+radio.send "spread", 60
+pin.write 196, 0
+sleep 60
+radio.send "litres", 1046
+radio.send "spread", 60
+pin.write 196, 0
+sleep 60
+radio.send "litres", 1119
+radio.send "spread", 61
+pin.write 196, 0
+sleep 60
+radio.send "litres", 1193
+radio.send "spread", 60
+pin.write 196, 0
+sleep 60
+radio.send "litres", 1266
+radio.send "spread", 60
+pin.write 196, 0
+sleep 60
+radio.send "litres", 1340
+radio.send "spread", 61
+pin.write 196, 0
+sleep 60
+radio.send "litres", 1413
+radio.send "spread", 60
+pin.write 196, 0
+sleep 60
+radio.send "litres", 1486
+radio.send "spread", 60
+pin.write 196, 0
+sleep 60
+radio.send "litres", 1560
+radio.send "spread", 60
+and so on: 20000 lines, checksum 995283281

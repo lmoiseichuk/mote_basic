@@ -1,0 +1,101 @@
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+radio.send "temperature", -30
+radio.send "target", 159
+radio.send "heating", 100
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+pin.write 210, 1
+sleep 10
+pin.write 196, 1
+and so on: 20000 lines, checksum 4221881670

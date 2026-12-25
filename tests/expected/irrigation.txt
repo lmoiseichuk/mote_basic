@@ -1,0 +1,101 @@
+pin.write 193, 0
+pin.write 194, 0
+pin.write 195, 0
+pin.write 197, 0
+pin.write 192, 0
+radio.send "bed", 0
+radio.send "moisture", 1554
+radio.send "bed", 1
+radio.send "moisture", 2512
+radio.send "bed", 2
+radio.send "moisture", 135
+radio.send "bed", 3
+radio.send "moisture", 2366
+radio.send "battery", 631
+sleep 600
+radio.send "bed", 0
+radio.send "moisture", 1563
+radio.send "bed", 1
+radio.send "moisture", 2906
+radio.send "bed", 2
+radio.send "moisture", 215
+radio.send "bed", 3
+radio.send "moisture", 2995
+radio.send "battery", 623
+sleep 600
+radio.send "bed", 0
+radio.send "moisture", 1572
+radio.send "bed", 1
+radio.send "moisture", 3116
+radio.send "bed", 2
+radio.send "moisture", 295
+radio.send "bed", 3
+radio.send "moisture", 3439
+radio.send "battery", 614
+sleep 600
+radio.send "bed", 0
+radio.send "moisture", 1581
+radio.send "bed", 1
+radio.send "moisture", 3086
+radio.send "bed", 2
+radio.send "moisture", 376
+radio.send "bed", 3
+radio.send "moisture", 3644
+radio.send "battery", 606
+sleep 600
+radio.send "bed", 0
+radio.send "moisture", 1590
+radio.send "bed", 1
+radio.send "moisture", 3150
+radio.send "bed", 2
+radio.send "moisture", 456
+radio.send "bed", 3
+radio.send "moisture", 3664
+radio.send "battery", 597
+sleep 600
+radio.send "bed", 0
+radio.send "moisture", 1599
+radio.send "bed", 1
+radio.send "moisture", 3336
+radio.send "bed", 2
+radio.send "moisture", 536
+radio.send "bed", 3
+radio.send "moisture", 3445
+radio.send "battery", 589
+sleep 600
+radio.send "bed", 0
+radio.send "moisture", 1608
+radio.send "bed", 1
+radio.send "moisture", 3337
+radio.send "bed", 2
+radio.send "moisture", 617
+radio.send "bed", 3
+radio.send "moisture", 3319
+radio.send "battery", 581
+sleep 600
+radio.send "bed", 0
+radio.send "moisture", 1617
+radio.send "bed", 1
+radio.send "moisture", 3098
+radio.send "bed", 2
+radio.send "moisture", 697
+radio.send "bed", 3
+radio.send "moisture", 3316
+radio.send "battery", 572
+sleep 600
+radio.send "bed", 0
+radio.send "moisture", 1626
+radio.send "bed", 1
+radio.send "moisture", 2674
+radio.send "bed", 2
+radio.send "moisture", 777
+radio.send "bed", 3
+radio.send "moisture", 2847
+radio.send "battery", 564
+sleep 600
+radio.send "bed", 0
+radio.send "moisture", 1635
+radio.send "bed", 1
+radio.send "moisture", 2011
+radio.send "bed", 2
+and so on: 20000 lines, checksum 46923738

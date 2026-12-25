@@ -1,0 +1,101 @@
+pin.write 197, 0
+dac.write 0, 255
+level 1 
+radio.send "level", 1
+radio.send "press", 1
+pin.write 197, 0
+pin.write 197, 1
+pin.write 197, 0
+timer 15 
+radio.send "timer", 15
+pin.write 197, 0
+dac.write 0, 1020
+level 2 
+radio.send "level", 2
+radio.send "press", 1
+pin.write 197, 0
+pin.write 197, 1
+pin.write 197, 0
+pin.write 197, 1
+pin.write 197, 0
+timer 30 
+radio.send "timer", 30
+pin.write 197, 0
+dac.write 0, 2295
+level 3 
+radio.send "level", 3
+radio.send "press", 1
+pin.write 197, 0
+pin.write 197, 1
+pin.write 197, 0
+pin.write 197, 1
+pin.write 197, 0
+pin.write 197, 1
+pin.write 197, 0
+timer 45 
+radio.send "timer", 45
+pin.write 197, 0
+pin.write 197, 1
+pin.write 197, 0
+pin.write 197, 1
+pin.write 197, 0
+pin.write 197, 1
+pin.write 197, 0
+pin.write 197, 1
+pin.write 197, 0
+timer 60 
+radio.send "timer", 60
+pin.write 197, 0
+dac.write 0, 4080
+level 4 
+radio.send "level", 4
+radio.send "press", 1
+pin.write 197, 1
+pin.write 197, 0
+dac.write 0, 0
+level 0 
+radio.send "level", 0
+radio.send "press", 2
+pin.write 197, 0
+timer 0 
+radio.send "timer", 0
+pin.write 197, 0
+pin.write 197, 1
+pin.write 197, 0
+timer 15 
+radio.send "timer", 15
+pin.write 197, 1
+pin.write 197, 0
+dac.write 0, 4080
+level 4 
+radio.send "level", 4
+radio.send "press", 2
+pin.write 197, 0
+dac.write 0, 0
+level 0 
+radio.send "level", 0
+radio.send "press", 1
+pin.write 197, 0
+dac.write 0, 255
+level 1 
+radio.send "level", 1
+radio.send "press", 1
+pin.write 197, 1
+pin.write 197, 0
+dac.write 0, 0
+level 0 
+radio.send "level", 0
+radio.send "press", 2
+pin.write 197, 1
+pin.write 197, 0
+dac.write 0, 4080
+level 4 
+radio.send "level", 4
+radio.send "press", 2
+pin.write 197, 0
+pin.write 197, 1
+pin.write 197, 0
+pin.write 197, 1
+pin.write 197, 0
+timer 30 
+and so on: 14464 lines, checksum 758906780

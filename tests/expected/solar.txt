@@ -1,0 +1,101 @@
+pin.write 196, 0
+radio.send "load off", 1754
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+radio.send "panel", 5878
+radio.send "cell", 1644
+radio.send "current", -13340
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+radio.send "panel", 6268
+radio.send "cell", 595
+radio.send "current", -10200
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+radio.send "panel", 6385
+radio.send "cell", 1727
+radio.send "current", -8540
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+radio.send "panel", 5638
+radio.send "cell", 585
+radio.send "current", -11420
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+radio.send "panel", 4892
+radio.send "cell", 2187
+radio.send "current", -14320
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+radio.send "panel", 6662
+radio.send "cell", 1482
+radio.send "current", -14930
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+sleep 600
+pin.write 196, 0
+and so on: 18285 lines, checksum 4107544842

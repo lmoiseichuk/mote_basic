@@ -1,0 +1,38 @@
+channel, average, smallest, largest, deviation in tenths
+ 0  1662  1551  1774  1105 noisy
+radio.send "channel", 0
+radio.send "average", 1662
+radio.send "deviation", 1105
+ 1  2494  593  3975  1938 noisy
+radio.send "channel", 1
+radio.send "average", 2494
+radio.send "deviation", 1938
+ 2  1098  100  2098  3172 noisy
+radio.send "channel", 2
+radio.send "average", 1098
+radio.send "deviation", 3172
+ 3  2063  208  4062  0 
+radio.send "channel", 3
+radio.send "average", 2063
+radio.send "deviation", 0
+ 4  2461  2258  2664  3243 noisy
+radio.send "channel", 4
+radio.send "average", 2461
+radio.send "deviation", 3243
+ 5  1944  173  3760  0 
+radio.send "channel", 5
+radio.send "average", 1944
+radio.send "deviation", 0
+ 6  2958  2051  3866  0 
+radio.send "channel", 6
+radio.send "average", 2958
+radio.send "deviation", 0
+ 7  1990  12  3494  0 
+radio.send "channel", 7
+radio.send "average", 1990
+radio.send "deviation", 0
+ 8  3685  3665  3706  2710 noisy
+radio.send "channel", 8
+radio.send "average", 3685
+radio.send "deviation", 2710
+supply 1333 mV
