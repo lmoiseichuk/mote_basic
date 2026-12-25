@@ -8,13 +8,21 @@
 set -eu
 shopt -s nullglob # without any module the loops below have no round
 cd "$(dirname "$0")"
+errors=$(mktemp)
+trap 'rm "$errors"' EXIT
 
 # Build with these modules and give the bytes of flash. `size` calls code and fixed values "text", and "data" is
 # what the start-up code copies from the flash into the RAM.
 bytes() { # chip, modules, profile
   local target
   target=$(sed -n 's/^target = "\(.*\)"$/\1/p' "chips/$1.toml")
-  cargo build --quiet --config "chips/$1.toml" --profile "${3:-release}" --features "$2"
+  # Without this, a firmware that does not fit would get the size of the last one that did.
+  rm -f "${CARGO_TARGET_DIR:-target}/$target/${3:-release}/mote_ch32"
+  if ! cargo build --quiet --config "chips/$1.toml" --profile "${3:-release}" --features "$2" 2>"$errors"; then
+    grep -q "grown into the place" "$errors" || cat "$errors" >&2
+    echo "too large"
+    return
+  fi
   size "${CARGO_TARGET_DIR:-target}/$target/${3:-release}/mote_ch32" | awk 'END { print $1 + $2 }'
 }
 
