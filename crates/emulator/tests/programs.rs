@@ -5,16 +5,17 @@
 //! `tests/expected` holds what FreeBASIC prints for the examples, the tests and the benchmarks; see
 //! `tools/compare_with_freebasic.sh`. The emulator has to print the same.
 
+mod bench;
+
+use bench::Bench;
 use mote_emulator::board::{time, Board, Style};
 use mote_emulator::command::execute;
 use mote_emulator::listing;
 use mote_emulator::load::{load, Loaded};
 use mote_emulator::run::{run, Limits, Outcome, Stop};
-use mote_machine::function::{self, Function};
-use mote_machine::interpreter::{Device, Machine};
+use mote_machine::interpreter::Machine;
 use mote_machine::program::{Program, CHECKSUM};
 use mote_translator::translate;
-use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -42,60 +43,6 @@ fn open(bytes: &[u8]) -> Program<'_> {
     match Program::open(bytes) {
         Ok(program) => program,
         Err(fault) => panic!("{fault:?}"),
-    }
-}
-
-/// The board that runs the programs of the repository. Its readings go up and down by themselves, and it ends the
-/// program. `freebasic/mote_pc.bas` does the same.
-struct Bench<'output> {
-    board: Board<'output>,
-    /// How many readings each channel and each pin has given: the module, and the number there.
-    taken: HashMap<(u8, i32), i32>,
-    calls: u32,
-    lines: u32,
-}
-
-impl Bench<'_> {
-    fn is_over(&self) -> bool {
-        self.calls >= 400_000 || self.lines >= 20_000
-    }
-}
-
-/// A number from 0 to 4095. It looks like chance, but for the same two numbers it is always the same.
-fn by_chance(number: i32, channel: i32) -> i32 {
-    let x = (number * 7919 + channel * 3571 + 4321) % 46337;
-    (x * x + x) % 46337 % 4096
-}
-
-impl Device for Bench<'_> {
-    fn call(&mut self, function: Function, arguments: &[i32], program: &Program) -> Option<i32> {
-        // The three functions of `print` do not count: FreeBASIC prints without asking anybody.
-        if function.module == function::PRINT_LINE.module {
-            return self.board.call(function, arguments, program);
-        }
-        self.calls += 1;
-        match (function, arguments) {
-            (function::ADC_READ | function::PIN_READ, [channel]) => {
-                let taken = self.taken.entry((function.module, *channel)).or_insert(0);
-                let number = *taken;
-                *taken += 1;
-                if function == function::PIN_READ {
-                    // Every pin stays as it is for 8 or for 64 readings.
-                    let steps = if by_chance(number / 64, channel + 256) % 2 == 1 { 8 } else { 64 };
-                    return Some(by_chance(number / steps, *channel) % 2);
-                }
-                // Every channel goes from one number to the next, the odd ones in 16 steps and the even ones in 256.
-                let steps = if channel % 2 == 0 { 256 } else { 16 };
-                let (first, second) = (by_chance(number / steps, *channel), by_chance(number / steps + 1, *channel));
-                Some(first + (second - first) * (number % steps) / steps)
-            }
-            _ => {
-                if function != function::TIME_PAUSE {
-                    self.lines += 1;
-                }
-                self.board.call(function, arguments, program)
-            }
-        }
     }
 }
 
@@ -127,9 +74,7 @@ fn shortened(output: &str) -> String {
 /// What a translated program prints on that board, with so much memory.
 fn output(bytes: &[u8], cells: usize) -> String {
     let mut output = Vec::new();
-    let mut board = Board::new(&mut output);
-    board.style = Style::Plain;
-    let mut bench = Bench { board, taken: HashMap::new(), calls: 0, lines: 0 };
+    let mut bench = Bench::new(&mut output);
     let mut cells = vec![0; cells];
     let mut machine = Machine::new(open(bytes), &mut cells).ok().unwrap();
     while !bench.is_over() && machine.step(&mut bench) {}

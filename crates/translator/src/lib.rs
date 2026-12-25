@@ -6,6 +6,7 @@
 //!
 //! - [`lexer`] -- text to tokens
 //! - [`parser`] -- tokens to steps and calculations ([`tree`])
+//! - [`optimizer`] -- fewer steps that do the same
 //! - [`generator`] -- steps to instructions
 //! - [`assembler`] -- instructions to bytes, with all jump distances
 //!
@@ -15,6 +16,7 @@ mod assembler;
 mod complaint;
 mod generator;
 pub mod lexer;
+mod optimizer;
 mod parser;
 mod tree;
 mod words;
@@ -46,16 +48,29 @@ pub struct Translation {
 /// Translate a program. `name` appears in complaints, `text` is the program, and `files` reads what
 /// it includes. An error is a line such as `plant.bas:12: here should be ...`.
 pub fn translate(name: &str, text: &str, files: Files) -> Result<Translation, String> {
+    translate_with(name, text, files, true)
+}
+
+/// The same without the optimizer: every statement becomes instructions as it is written. Such a program is longer
+/// and has to do the same, which the tests compare.
+pub fn translate_as_written(name: &str, text: &str, files: Files) -> Result<Translation, String> {
+    translate_with(name, text, files, false)
+}
+
+fn translate_with(name: &str, text: &str, files: Files, optimize: bool) -> Result<Translation, String> {
     let mut source = Source::default();
-    match read(name, text, files, &mut source) {
+    match read(name, text, files, &mut source, optimize) {
         Ok(translation) => Ok(Translation { files: source.files, ..translation }),
         Err(complaint) => Err(with_place(&source, &complaint)),
     }
 }
 
-fn read(name: &str, text: &str, files: Files, source: &mut Source) -> Result<Translation, Complaint> {
+fn read(name: &str, text: &str, files: Files, source: &mut Source, optimize: bool) -> Result<Translation, Complaint> {
     source.add(name, text, files)?;
-    let (outline, warnings) = parser::parse(source)?;
+    let (mut outline, warnings) = parser::parse(source)?;
+    if optimize {
+        optimizer::optimize(&mut outline);
+    }
     let mut translation = generator::generate(&outline)?;
     translation.warnings = warnings.iter().map(|warning| with_place(source, warning)).collect();
     Ok(translation)

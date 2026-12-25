@@ -3,8 +3,9 @@
 //! The generator turns the steps of a program into instructions, and builds the program file.
 //!
 //! What a program does not use is left out: procedures that nobody calls, such as those of an included
-//! file, and variables, arrays and `data` that nothing touches. What is used most gets the first number,
-//! because the instructions with small numbers are shorter: variables, arrays and device functions.
+//! file, and variables, arrays and `data` that nothing touches. What never runs has already gone, see
+//! [`crate::optimizer`]. What is used most gets the first number, because the instructions with small numbers are
+//! shorter: variables, arrays and device functions.
 
 use crate::assembler::{data_value, number, with_operand, Assembler, LimitByte};
 use crate::complaint::{complaint, Complaint, Place};
@@ -13,7 +14,7 @@ use crate::Translation;
 use mote_machine::function::Description;
 use mote_machine::instruction as code;
 use mote_machine::program;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 /// How often something is used, and which number it gets in the program file.
 #[derive(Clone, Default)]
@@ -64,8 +65,7 @@ fn part_label(part: usize) -> usize {
 
 pub fn generate(outline: &Outline) -> Result<Translation, Complaint> {
     let start = Place { file: 0, line: 1 };
-    let steps: Vec<Vec<(Place, Step)>> = outline.parts.iter().map(|part| clean(&part.steps)).collect();
-    let used_parts = used_parts(&steps);
+    let used_parts = used_parts(outline);
 
     let mut generator = Generator {
         outline,
@@ -84,7 +84,7 @@ pub fn generate(outline: &Outline) -> Result<Translation, Complaint> {
     // The device functions, each with the number of its uses.
     let mut functions: Vec<(&'static Description, usize)> = Vec::new();
     for part in &used_parts {
-        for (_, step) in &steps[*part] {
+        for (_, step) in &outline.parts[*part].steps {
             each_value(step, &mut |expression| match expression {
                 Expression::Variable(Variable::Program(number)) => generator.variables[*number].count += 1,
                 Expression::Element(number, _) => generator.arrays[*number].count += 1,
@@ -140,7 +140,7 @@ pub fn generate(outline: &Outline) -> Result<Translation, Complaint> {
 
     let mut measured = vec![Measured::default(); outline.parts.len()];
     for part in &used_parts {
-        measured[*part] = generator.part(*part, &steps[*part])?;
+        measured[*part] = generator.part(*part)?;
     }
     let mut recursive = false;
     let mut known = vec![None; outline.parts.len()];
@@ -242,122 +242,16 @@ fn give_numbers(uses: &mut [Use], first: usize) -> Vec<usize> {
     order
 }
 
-// ---- Leaving out what never runs ----
-
-/// Leave out steps that no path leads to, labels that no jump uses, and jumps that go nowhere.
-fn clean(steps: &[(Place, Step)]) -> Vec<(Place, Step)> {
-    let mut steps: Vec<(Place, Step)> = steps.iter().filter_map(settle).collect();
-    // One round can make more superfluous: without the jump, its label is not needed either.
-    loop {
-        let before = steps.len();
-        steps = without_unreachable(steps);
-        steps = without_useless_jumps(steps);
-        if steps.len() == before {
-            return steps;
-        }
-    }
-}
-
-/// A condition that is a fixed number decides now: the jump always happens, or never.
-fn settle(step: &(Place, Step)) -> Option<(Place, Step)> {
-    match step {
-        (place, Step::JumpIf(Expression::Number(number), wanted, label)) => {
-            if (*number != 0) == *wanted {
-                Some((*place, Step::Jump(*label)))
-            } else {
-                None
-            }
-        }
-        _ => Some(step.clone()),
-    }
-}
-
-/// The label a step can jump to.
-fn target(step: &Step) -> Option<Label> {
-    match step {
-        Step::Jump(label) | Step::JumpIf(_, _, label) | Step::Next(_, _, label) | Step::Gosub(label) => Some(*label),
-        _ => None,
-    }
-}
-
-/// Follow all paths from the first step on, and keep only what lies on them.
-fn without_unreachable(steps: Vec<(Place, Step)>) -> Vec<(Place, Step)> {
-    let mut labels: HashMap<Label, usize> = HashMap::new();
-    for (index, (_, step)) in steps.iter().enumerate() {
-        if let Step::Label(label) = step {
-            labels.insert(*label, index);
-        }
-    }
-    let mut reached = vec![false; steps.len()];
-    let mut waiting = vec![0];
-    while let Some(index) = waiting.pop() {
-        match steps.get(index) {
-            Some(_) if reached[index] => continue,
-            Some((_, step)) => {
-                reached[index] = true;
-                waiting.extend(target(step).and_then(|label| labels.get(&label)));
-                // `return` is not in this list: without a `gosub` the program goes on behind it.
-                if !matches!(step, Step::Jump(_) | Step::Leave(_) | Step::End) {
-                    waiting.push(index + 1);
-                }
-            }
-            None => {}
-        }
-    }
-    steps.into_iter().zip(reached).filter(|(_, reached)| *reached).map(|(step, _)| step).collect()
-}
-
-/// Leave out jumps that can be spared, and then the labels that no jump uses.
-fn without_useless_jumps(steps: Vec<(Place, Step)>) -> Vec<(Place, Step)> {
-    let mut kept: Vec<(Place, Step)> = Vec::new();
-    for (place, step) in steps {
-        if let Step::Label(label) = step {
-            spare_jump(&mut kept, label);
-        }
-        kept.push((place, step));
-    }
-    let wanted: HashSet<Label> = kept.iter().filter_map(|(_, step)| target(step)).collect();
-    kept.retain(|(_, step)| !matches!(step, Step::Label(label) if !wanted.contains(label)));
-    kept
-}
-
-/// See whether a jump right in front of this label can be spared. Other labels may stand between them.
-fn spare_jump(kept: &mut Vec<(Place, Step)>, label: Label) {
-    let mut end = kept.len();
-    while end > 0 && matches!(kept[end - 1].1, Step::Label(_)) {
-        end -= 1;
-    }
-    let far = match kept[..end].last() {
-        // A jump to the place right behind it does nothing.
-        Some((_, Step::Jump(target))) if *target == label => {
-            kept.remove(end - 1);
-            return;
-        }
-        Some((_, Step::Jump(target))) => *target,
-        _ => return,
-    };
-    // `if x then exit do` is "if not x, jump over the next step" and "jump to the end of the loop". One
-    // jump does the same: "if x, jump to the end of the loop".
-    if end < 2 {
-        return;
-    }
-    if let (_, Step::JumpIf(_, wanted, near)) = &mut kept[end - 2] {
-        if *near == label {
-            *wanted = !*wanted;
-            *near = far;
-            kept.remove(end - 1);
-        }
-    }
-}
+// ---- What is used ----
 
 /// The main program, and every procedure that is called from there, directly or through others.
-fn used_parts(steps: &[Vec<(Place, Step)>]) -> Vec<usize> {
+fn used_parts(outline: &Outline) -> Vec<usize> {
     let mut used = vec![0];
     let mut next = 0;
     // The list grows while the loop walks through it.
     while next < used.len() {
         let part = used[next];
-        for (_, step) in &steps[part] {
+        for (_, step) in &outline.parts[part].steps {
             let mut called = Vec::new();
             if let Step::Call(number, _) = step {
                 called.push(*number);
@@ -472,10 +366,11 @@ fn stack_of(
 
 impl Generator<'_> {
     /// Write one part of the program.
-    fn part(&mut self, number: usize, steps: &[(Place, Step)]) -> Result<Measured, Complaint> {
+    fn part(&mut self, number: usize) -> Result<Measured, Complaint> {
         // `outline` is only borrowed, so this does not keep `self` busy.
         let outline = self.outline;
         let part: &Part = &outline.parts[number];
+        let steps = &part.steps;
         self.depth = 0;
         self.measured = Measured::default();
         self.passed.clear();
