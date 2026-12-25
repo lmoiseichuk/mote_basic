@@ -10,6 +10,7 @@
 #![no_main]
 
 mod board;
+mod modules;
 mod program;
 
 use esp_hal::clock::CpuClock;

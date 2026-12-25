@@ -1,6 +1,7 @@
 # The firmware for the ESP32-C6: the core and the modules that are named when it is built.
 #
 #   cargo build --release                                       the core alone: every program runs, nothing happens
+#   cargo build --release --features print_usb                  with these modules
 #
 # doc/firmware.md describes it all, and how to write a new module.
 [package]
@@ -15,10 +16,13 @@ description = "The firmware of mote_basic for the ESP32-C6"
 [features]
 # Every module is a file of its own in src/modules. What is not named here is not in the flash, and a program
 # that calls it gets the program's own answer.
+print = [] # comes with its form, of which there is only one so far
+print_usb = ["print"]
 
 [dependencies]
 # This chip has more than enough flash, so it always gets the faster interpreter.
 mote_machine = { path = "../../crates/machine", features = ["fast"] }
+mote_modules = { path = "../../crates/modules" }
 # The chip's hardware. `unstable` stands for the parts that may still change with a later version, and most of
 # the ones that are needed here belong to them.
 esp-hal = { version = "1.2", features = ["esp32c6", "unstable"] }
