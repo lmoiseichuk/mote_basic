@@ -80,22 +80,22 @@ the table.
 | `list_build` | 8 | 222 | 65 | 62 | 62 | 62 |
 | `method_call` | 35 | 905 | 135 | 200 | 200 | 200 |
 | `binary_trees` | 39 | 1,213 | 313 | 505 | 501 | 513 |
-| `alarm` | 66 | 1,671 | 248 | 380 | 380 | 372 |
-| `button` | 69 | 1,596 | 275 | 498 | 502 | 498 |
+| `alarm` | 66 | 1,671 | 246 | 380 | 380 | 372 |
+| `button` | 69 | 1,596 | 273 | 498 | 502 | 498 |
 | `calibrate` | 45 | 1,234 | 343 | 619 | 615 | 623 |
 | `chart` | 22 | 609 | 161 | 320 | 320 | 260 |
 | `game` | 31 | 1,099 | 232 | 382 | 378 | 334 |
 | `garden_light` | 40 | 1,140 | 223 | 318 | 318 | 314 |
-| `greenhouse` | 55 | 1,633 | 318 | 558 | 546 | 510 |
-| `irrigation` | 54 | 1,593 | 290 | 528 | 520 | 480 |
+| `greenhouse` | 55 | 1,633 | 320 | 558 | 546 | 510 |
+| `irrigation` | 54 | 1,593 | 286 | 528 | 520 | 480 |
 | `plant` | 11 | 220 | 62 | 84 | 84 | 88 |
-| `pump` | 36 | 988 | 148 | 249 | 245 | 233 |
+| `pump` | 36 | 988 | 144 | 249 | 245 | 233 |
 | `rain` | 44 | 937 | 180 | 338 | 338 | 306 |
 | `solar` | 46 | 1,286 | 273 | 513 | 505 | 485 |
-| `tank` | 57 | 1,468 | 252 | 412 | 408 | 388 |
-| `thermostat` | 46 | 1,201 | 239 | 372 | 352 | 332 |
-| all | 711 | 19,169 | 3,811 | 6,418 | 6,364 | 6,092 |
-| times the bytecode | | | | 1.68 | 1.67 | 1.60 |
+| `tank` | 57 | 1,468 | 253 | 412 | 408 | 388 |
+| `thermostat` | 46 | 1,201 | 240 | 372 | 352 | 332 |
+| all | 711 | 19,169 | 3,803 | 6,418 | 6,364 | 6,092 |
+| times the bytecode | | | | 1.69 | 1.67 | 1.60 |
 
 - **A line of BASIC takes 5 to 6 bytes on average.** That is a fifth of its text, and what the radio has to carry.
 - **Native code takes more, except for `list_build`:** a loop over an array is as small in native code, and the bytecode

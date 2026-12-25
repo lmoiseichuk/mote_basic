@@ -203,6 +203,8 @@ from the stack and whether a value has to come back, and the stub is that value.
 | 1 | 2 | `print line` | | no |
 | 2 | 0 | `pin.read` | number | yes |
 | 2 | 1 | `pin.write` | number, number | no |
+| 2 | 2 | `pin.high` | number | no |
+| 2 | 3 | `pin.low` | number | no |
 | 3 | 0 | `adc.read` | number | yes |
 | 4 | 0 | `dac.write` | number, number | no |
 | 5 | 0 | `radio.send` | text, number | no |

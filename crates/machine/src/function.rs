@@ -36,9 +36,11 @@ pub const PRINT_TEXT: Function = Function { module: 1, number: 0 };
 pub const PRINT_NUMBER: Function = Function { module: 1, number: 1 };
 pub const PRINT_LINE: Function = Function { module: 1, number: 2 };
 
-/// Digital pins: 0 or 1.
+/// Digital pins: 0 or 1. `pin.high 4` is a shorter `pin.write 4, 1`, and `pin.low 4` a shorter `pin.write 4, 0`.
 pub const PIN_READ: Function = Function { module: 2, number: 0 };
 pub const PIN_WRITE: Function = Function { module: 2, number: 1 };
+pub const PIN_HIGH: Function = Function { module: 2, number: 2 };
+pub const PIN_LOW: Function = Function { module: 2, number: 3 };
 
 /// Analogue input.
 pub const ADC_READ: Function = Function { module: 3, number: 0 };
@@ -91,6 +93,8 @@ pub static FUNCTIONS: &[Description] = &[
     Description { name: "print line", function: PRINT_LINE, arguments: &[], gives_value: false },
     Description { name: "pin.read", function: PIN_READ, arguments: &[Number], gives_value: true },
     Description { name: "pin.write", function: PIN_WRITE, arguments: &[Number, Number], gives_value: false },
+    Description { name: "pin.high", function: PIN_HIGH, arguments: &[Number], gives_value: false },
+    Description { name: "pin.low", function: PIN_LOW, arguments: &[Number], gives_value: false },
     Description { name: "adc.read", function: ADC_READ, arguments: &[Number], gives_value: true },
     Description { name: "dac.write", function: DAC_WRITE, arguments: &[Number, Number], gives_value: false },
     Description { name: "radio.send", function: RADIO_SEND, arguments: &[Text, Number], gives_value: false },

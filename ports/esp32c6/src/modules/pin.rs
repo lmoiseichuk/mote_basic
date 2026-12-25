@@ -1,6 +1,6 @@
 //! mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
 //!
-//! The module `pin`: `pin.write 8, 1` sets GPIO8 high, and `pin.read(9)` gives 0 or 1.
+//! The module `pin`: `pin.write 8, 1` or `pin.high 8` sets GPIO8 high, and `pin.read(9)` gives 0 or 1.
 //!
 //! A pin that is read is connected to the supply through a weak resistor inside the chip for this moment. So a
 //! button between the pin and ground needs no other part: it gives 0 while it is pressed. A pin that was
@@ -13,6 +13,7 @@ use esp_hal::time::{Duration, Instant};
 use mote_machine::function::{self, Function};
 use mote_machine::interpreter::Device;
 use mote_machine::program::Program;
+use mote_modules::pin::written;
 
 pub struct Pin;
 
@@ -26,11 +27,12 @@ impl Device for Pin {
     fn call(&mut self, function: Function, arguments: &[i32], _: &Program) -> Option<i32> {
         match (function, arguments) {
             (function::PIN_READ, [number]) => Some(read(find(*number)?)),
-            (function::PIN_WRITE, [number, level]) => {
-                write(find(*number)?, *level != 0);
+            _ => {
+                // `?` leaves with `None` if this is no function for setting a pin.
+                let (number, high) = written(function, arguments)?;
+                write(find(number)?, high);
                 Some(0)
             }
-            _ => None,
         }
     }
 }

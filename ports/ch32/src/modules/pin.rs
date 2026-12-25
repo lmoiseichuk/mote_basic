@@ -1,6 +1,6 @@
 //! mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
 //!
-//! The module `pin`: `pin.write &hC4, 1` sets PC4 high, and `pin.read(&hC4)` gives 0 or 1.
+//! The module `pin`: `pin.write &hC4, 1` or `pin.high &hC4` sets PC4 high, and `pin.read(&hC4)` gives 0 or 1.
 //!
 //! A pin that is read is connected to the supply through a weak resistor inside the chip for this moment. So a
 //! button between the pin and ground needs no other part: it gives 0 while it is pressed. A pin that was
@@ -14,7 +14,7 @@ use ch32_metapac::gpio::Gpio;
 use mote_machine::function::{self, Function};
 use mote_machine::interpreter::Device;
 use mote_machine::program::Program;
-use mote_modules::pin::port_and_pin;
+use mote_modules::pin::{port_and_pin, written};
 
 pub struct Pin;
 
@@ -31,13 +31,14 @@ impl Device for Pin {
                 let (port, pin) = find(*number)?;
                 Some(read(port, pin))
             }
-            (function::PIN_WRITE, [number, level]) => {
-                let (port, pin) = find(*number)?;
-                port.outdr().modify(|w| w.set_odr(pin, *level != 0));
+            _ => {
+                // `?` leaves with `None` if this is no function for setting a pin.
+                let (number, high) = written(function, arguments)?;
+                let (port, pin) = find(number)?;
+                port.outdr().modify(|w| w.set_odr(pin, high));
                 pins::set(port, pin, OUTPUT, Cnf::ANALOG_IN__PUSH_PULL_OUT);
                 Some(0)
             }
-            _ => None,
         }
     }
 }

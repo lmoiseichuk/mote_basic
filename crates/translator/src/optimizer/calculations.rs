@@ -5,7 +5,8 @@
 //! Every calculation cuts off what does not fit into 32 bits, so a sum may be put together in any order.
 
 use crate::assembler::number;
-use crate::tree::{is_comparison, one, opposite, two, Expression, Outline};
+use crate::tree::{is_comparison, one, opposite, two, Expression, Outline, Step};
+use mote_machine::function::{self, by_number};
 use mote_machine::instruction as code;
 use Expression::{Number, One, Two};
 
@@ -15,6 +16,21 @@ pub fn simplify(outline: &mut Outline, part: usize) {
         for value in step.values_mut() {
             *value = simplified(value.clone());
         }
+        shorter_function(step);
+    }
+}
+
+/// `pin.write 4, 1` is `pin.high 4`, and `pin.write 4, 0` is `pin.low 4`. Both have one number less.
+fn shorter_function(step: &mut Step) {
+    let Step::Device(description, arguments) = step else { return };
+    let function = match (description.function, arguments.as_slice()) {
+        (function::PIN_WRITE, [_, Number(1)]) => function::PIN_HIGH,
+        (function::PIN_WRITE, [_, Number(0)]) => function::PIN_LOW,
+        _ => return,
+    };
+    if let Some(shorter) = by_number(function) {
+        *description = shorter;
+        arguments.truncate(1);
     }
 }
 

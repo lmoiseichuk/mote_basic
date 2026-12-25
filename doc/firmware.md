@@ -33,7 +33,7 @@ What each chip has for a program:
 |---|---|---|
 | `adc` | `adc.read` | measures a voltage |
 | `dac` | `dac.write` | makes a voltage: a pin goes on and off, 2,000 times a second on the CH32 chips and 19,500 times on the ESP32-C6. In deep sleep it stands still |
-| `pin` | `pin.read`, `pin.write` | sets a pin, or reads it. A pin that is read gets a weak resistor to the supply |
+| `pin` | `pin.read`, `pin.write`, `pin.high`, `pin.low` | sets a pin, or reads it. A pin that is read gets a weak resistor to the supply |
 | `print_memory` | `print` | on the CH32 chips: keeps the newest letters in the RAM, where the probe reads them |
 | `print_serial` | `print` | on the CH32 chips: sends with 115,200 baud, 8 data bits, no parity, 1 stop bit |
 | `print_usb` | `print` | on the ESP32-C6: a serial port for the computer at the USB cable |
@@ -52,11 +52,11 @@ measures: the core, what a single module adds to it, and a firmware with all of 
 | the core | 2,560 | 2,520 | 2,440 |
 | `adc` | 320 | 232 | 230 |
 | `dac` | 188 | 204 | 172 |
-| `pin` | 490 | 490 | 526 |
+| `pin` | 524 | 524 | 560 |
 | `print_memory` | 448 | 430 | 410 |
 | `print_serial` | 540 | 524 | 474 |
 | `time` | 570 | 594 | 382 |
-| all but `print_memory` | 4,312 | 4,216 | 4,024 |
+| all but `print_memory` | 4,344 | 4,246 | 4,054 |
 | the same, built for speed | 4,924 | 4,904 | 4,634 |
 
 Together the modules need less than each for itself, because they share some code. On the ESP32-C6 the core has

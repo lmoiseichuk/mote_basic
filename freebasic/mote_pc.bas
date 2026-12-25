@@ -58,6 +58,14 @@ sub pin.write (number, level)
   called 1
 end sub
 
+sub pin.high (number)
+  pin.write number, 1
+end sub
+
+sub pin.low (number)
+  pin.write number, 0
+end sub
+
 sub dac.write (channel, value)
   print "dac.write "; digits(channel); ", "; digits(value)
   called 1

@@ -184,6 +184,8 @@ There are no text variables: a text stands in `print` or in the call of a device
 | `dac.write channel, value` | sets an analogue value |
 | `pin.read(pin)` | gives 0 or 1 |
 | `pin.write pin, level` | sets a pin to 0 or 1 |
+| `pin.high pin` | the same as `pin.write pin, 1` |
+| `pin.low pin` | the same as `pin.write pin, 0` |
 | `radio.send "name", value` | sends a named value |
 | `screen.clear` | clears the picture |
 | `screen.text x, y, "text"` | writes a text into it, with its upper left corner there |

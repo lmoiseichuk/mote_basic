@@ -154,6 +154,9 @@ impl Device for Board<'_> {
                 self.clock += u64::from(seconds.max(&0).unsigned_abs()) * 1000;
                 self.sleeps += 1;
             }
+            // The translator uses these two wherever it can, whichever way the program is written. So all look alike here.
+            (function::PIN_HIGH, [pin]) => self.report(&format!("pin.write {pin}, 1")),
+            (function::PIN_LOW, [pin]) => self.report(&format!("pin.write {pin}, 0")),
             _ => {
                 // A function without a name comes from a newer version. This hardware lacks it.
                 let description = function::by_number(function)?;
