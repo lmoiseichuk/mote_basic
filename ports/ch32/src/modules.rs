@@ -6,6 +6,8 @@
 pub mod adc;
 #[cfg(feature = "dac")]
 pub mod dac;
+#[cfg(feature = "files")]
+pub mod files;
 #[cfg(feature = "pin")]
 pub mod pin;
 #[cfg(feature = "time")]

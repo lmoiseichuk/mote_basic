@@ -13,6 +13,10 @@ use ch32_metapac::RCC;
 /// The memory for the program's numbers: its variables, arrays and calculations. Four bytes each.
 pub const NUMBERS: usize = 704;
 
+/// How many bytes of the flash are erased and written at once.
+#[cfg(feature = "files")]
+pub const PAGE_SIZE: usize = 256;
+
 /// How many of the last letters the module print_memory keeps.
 #[cfg(feature = "print_memory")]
 pub const LETTERS: usize = 512;

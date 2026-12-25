@@ -459,3 +459,36 @@ fn boot_and_main() {
         assert_eq!(stop, Stop::Busy);
     }
 }
+
+/// The firmware of each chip has its files in the same place, and pages of the same size.
+#[test]
+fn the_chips_are_as_in_their_firmware() {
+    let ports = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ports");
+    let read = |file: String| std::fs::read_to_string(ports.join(file)).unwrap();
+    // The number behind `name: usize = `, as Rust writes it.
+    let constant = |text: &str, name: &str| {
+        let (_, rest) = text.split_once(&format!("const {name}: usize = ")).unwrap();
+        let number = rest.split_once(';').unwrap().0.replace('_', "");
+        match number.strip_prefix("0x") {
+            Some(digits) => usize::from_str_radix(digits, 16).unwrap(),
+            None => number.parse().unwrap(),
+        }
+    };
+    for chip in CHIPS {
+        if chip.name == "esp32c6" {
+            let row = format!("program,  data, undefined, {:#x},  {:#x}\n", chip.files_at, chip.size);
+            assert!(read(String::from("esp32c6/partitions.csv")).contains(&row), "{row}");
+            continue;
+        }
+        let mut text = read(format!("ch32/src/chips/{}.rs", chip.name));
+        // Two of them have a file in common.
+        if text.contains("mod ch32v00x;") {
+            text.push_str(&read(String::from("ch32/src/chips/ch32v00x.rs")));
+        }
+        assert_eq!(constant(&text, "PAGE_SIZE"), chip.page_size, "{}", chip.name);
+        assert_eq!(constant(&text, "PROGRAM_LENGTH"), chip.size, "{}", chip.name);
+        let place = constant(&read(String::from("ch32/src/program.rs")), "PLACE");
+        assert_eq!(place, 0x0800_0000 + chip.files_at, "{}", chip.name);
+    }
+    assert_eq!(std::fs::read_dir(ports.join("ch32/chips")).unwrap().count() + 1, CHIPS.len());
+}

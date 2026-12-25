@@ -18,6 +18,7 @@ description = "The firmware of mote_basic for the ESP32-C6"
 # that calls it gets the program's own answer.
 adc = []
 dac = []
+files = []
 pin = []
 print = [] # comes with its form, of which there is only one so far
 print_usb = ["print"]

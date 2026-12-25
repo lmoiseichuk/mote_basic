@@ -8,6 +8,8 @@ pub use ch32v00x::*;
 use ch32_metapac::RCC;
 
 pub const NUMBERS: usize = 320;
+#[cfg(feature = "files")]
+pub const PAGE_SIZE: usize = 64;
 
 #[cfg(feature = "print_memory")]
 pub const LETTERS: usize = 128;

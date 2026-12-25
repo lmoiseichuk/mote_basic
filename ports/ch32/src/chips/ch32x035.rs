@@ -14,6 +14,8 @@ use ch32_metapac::{GPIOA, GPIOB, GPIOC, RCC};
 
 pub const NUMBERS: usize = 4096;
 pub const PROGRAM_LENGTH: usize = 0xd800;
+#[cfg(feature = "files")]
+pub const PAGE_SIZE: usize = 256;
 
 #[cfg(feature = "print_memory")]
 pub const LETTERS: usize = 512;
