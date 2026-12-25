@@ -4,7 +4,7 @@
 
 use mote_emulator::board::{Board, Style};
 use mote_emulator::change::change;
-use mote_emulator::files::{list, recognise};
+use mote_emulator::files::{empty, list, most, recognise, with_wishes};
 use mote_emulator::flash::{Chip, Memory, CHIPS};
 use mote_emulator::image::{together, used, with_chip};
 use mote_emulator::run::{run_files, Limits, Stop};
@@ -581,7 +581,7 @@ fn the_first_flash_with_partitions() {
     }
 }
 
-/// The firmware of each chip has as much flash as this list says, and pages of the same size.
+/// The firmware of each chip has as much flash and memory as this list says, and pages of the same size.
 #[test]
 fn the_chips_are_as_in_their_firmware() {
     let ports = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ports");
@@ -599,6 +599,7 @@ fn the_chips_are_as_in_their_firmware() {
         if chip.name == "esp32c6" {
             let row = format!("program,  data, undefined, {:#x},  {:#x}\n", chip.files_at, chip.size);
             assert!(read(String::from("esp32c6/partitions.csv")).contains(&row), "{row}");
+            assert_eq!(constant(&read(String::from("esp32c6/src/main.rs")), "NUMBERS"), chip.numbers);
             continue;
         }
         let mut text = read(format!("ch32/src/chips/{}.rs", chip.name));
@@ -606,8 +607,48 @@ fn the_chips_are_as_in_their_firmware() {
         if text.contains("mod ch32v00x;") {
             text.push_str(&read(String::from("ch32/src/chips/ch32v00x.rs")));
         }
+        assert_eq!(constant(&text, "NUMBERS"), chip.numbers, "{}", chip.name);
         assert_eq!(constant(&text, "PAGE_SIZE"), chip.page_size, "{}", chip.name);
         assert_eq!(constant(&text, "FLASH_LENGTH"), chip.end(), "{}", chip.name);
     }
     assert_eq!(std::fs::read_dir(ports.join("ch32/chips")).unwrap().count() + 1, CHIPS.len());
+}
+
+/// `mote chips` tells how many files there can be. So many can really be put there, and not one more.
+#[test]
+fn so_many_files_and_not_more() {
+    for chip in CHIPS {
+        let names: Vec<String> = (0..=most(*chip)).map(|number| format!("f{number}")).collect();
+        let wishes: Vec<_> = names.iter().map(|name| (name.as_str(), "1")).collect();
+        let (last, others) = wishes.split_last().unwrap();
+        let files = with_wishes(empty(*chip), others).unwrap();
+        assert!(with_wishes(files, &[*last]).is_err(), "{}", chip.name);
+    }
+}
+
+/// With `--chip` a program has the memory of this chip, and the flash of a sensor brings its own chip with it.
+#[test]
+fn a_program_has_the_memory_of_its_chip() {
+    let folder = std::env::temp_dir().join(format!("mote_basic_chip_{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = |name: &str| folder.join(name).to_string_lossy().into_owned();
+    let mote = |words: &[&str]| {
+        let result = std::process::Command::new(env!("CARGO_BIN_EXE_mote")).args(words).output().unwrap();
+        // Everything that it says, wherever it says it.
+        (result.status.success(), String::from_utf8([result.stdout, result.stderr].concat()).unwrap())
+    };
+    // 500 numbers are more than a CH32V003 has, and less than a CH32V002 has.
+    std::fs::write(path("large.bas"), "dim list(499) : list(499) = 7 : print list(499)").unwrap();
+    std::fs::write(path("boot.bas"), "sleep 1 : run \"main\"").unwrap();
+    assert!(mote(&["run", &path("large.bas"), "--chip", "ch32v002"]).0);
+    let (is_good, text) = mote(&["run", &path("large.bas"), "--chip", "ch32v003"]);
+    assert!(!is_good && text.contains("and there are 1280"), "{text}");
+    assert!(!mote(&["run", &path("large.bas"), "--chip", "ch32v001"]).0);
+    for (chip, prints_it) in [("ch32v002", true), ("ch32v003", false)] {
+        let (boot, main) = (format!("boot={}", path("boot.bas")), format!("main={}", path("large.bas")));
+        assert!(mote(&["files", &path(chip), "--chip", chip, &boot, &main]).0);
+        let (is_good, text) = mote(&["run", &path(chip)]);
+        assert!(is_good && text.contains("|  7") == prints_it, "{chip}: {text}");
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
 }

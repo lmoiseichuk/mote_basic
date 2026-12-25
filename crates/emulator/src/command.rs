@@ -29,6 +29,7 @@ mote translates BASIC programs for small sensors and tries them on the PC.
                                             the files alone, to try them on the PC
   mote run sensor.files [options]           run that sensor: boot, and what it starts
   mote change old.bas new.bas main.change   write only what is different, for an update
+  mote chips                                show the chips and what each of them has
 
 Everything works with a translated file (.mote) as well.
 
@@ -41,7 +42,8 @@ Without readings a function is missing, and the program gets its stub.
 Options for run:
   --sleeps 10            stop after so many `sleep`s; 10 is the usual number
   --seconds 3600         stop after so many seconds on its clock instead
-  --memory 4096          bytes of memory for the program
+  --chip ch32v003        only as much memory as this chip has; a sensor.files knows its chip
+  --memory 4096          or so many bytes of memory for the program
   --plain                no times, only what the program does
   --names names.txt      the names that go over the radio, for a file that does not have them
   --power 7              the power fails when the flash is erased or written for the 7th time, and comes back
@@ -59,6 +61,10 @@ pub fn execute(arguments: &[String]) -> Result<(), String> {
         ["run", file, options @ ..] => run_command(file, options),
         ["files", file, words @ ..] => files::command(file, words),
         ["image", firmware, output, words @ ..] => image::command(firmware, output, words),
+        ["chips"] => {
+            print!("{}", files::chips());
+            Ok(())
+        }
         ["change", old, new, output] => change_command(old, new, output),
         ["list", file] => list_command(file),
         ["translate", file] => translate_command(file, &with_ending(file, "mote"), None),
@@ -84,6 +90,9 @@ fn run_command(file: &str, options: &[&str]) -> Result<(), String> {
     let mut board = Board::new(&mut output);
     board.radio_names = loaded.radio_names.clone();
     let mut limits = Limits::default();
+    if let Some(flash) = &flash {
+        limits.cells = flash.chip.numbers;
+    }
     let mut power = None;
     let mut rest = options.iter();
     // `while let` and not `for`, because an option may take the word behind it from the list too.
@@ -95,6 +104,7 @@ fn run_command(file: &str, options: &[&str]) -> Result<(), String> {
                 limits.clock = u64::from(number_behind(option, rest.next())?) * 1000;
                 limits.sleeps = u32::MAX;
             }
+            "--chip" => limits.cells = files::chip_by_name(rest.next().unwrap_or(&""))?.numbers,
             "--memory" => limits.cells = number_behind(option, rest.next())? as usize / 4,
             "--power" => power = Some(number_behind(option, rest.next())?.max(1)),
             "--names" => board.radio_names = names(rest.next().unwrap_or(&""))?,

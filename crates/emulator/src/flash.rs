@@ -4,7 +4,7 @@
 
 use mote_modules::files::Flash;
 
-/// What a chip gives to the files.
+/// What a chip gives to the programs and their files: what `--chip` chooses, and what `mote chips` shows.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Chip {
     pub name: &'static str,
@@ -16,14 +16,23 @@ pub struct Chip {
     /// Whether they begin with the next page behind the firmware. Then the two numbers above are only an example, for a
     /// firmware of 8 KB. Otherwise the files always have the same place.
     pub is_behind_firmware: bool,
+    /// The memory for the numbers of a program, four bytes each.
+    pub numbers: usize,
 }
 
 /// The chips that have a firmware. A test compares this list with `ports`.
 pub const CHIPS: &[Chip] = &[
-    Chip { name: "ch32v002", page_size: 256, size: 0x2000, files_at: 0x2000, is_behind_firmware: true },
-    Chip { name: "ch32v003", page_size: 64, size: 0x2000, files_at: 0x2000, is_behind_firmware: true },
-    Chip { name: "ch32x035", page_size: 256, size: 0xd800, files_at: 0x2000, is_behind_firmware: true },
-    Chip { name: "esp32c6", page_size: 4096, size: 0x1_0000, files_at: 0x9000, is_behind_firmware: false },
+    Chip { name: "ch32v002", page_size: 256, size: 0x2000, files_at: 0x2000, is_behind_firmware: true, numbers: 704 },
+    Chip { name: "ch32v003", page_size: 64, size: 0x2000, files_at: 0x2000, is_behind_firmware: true, numbers: 320 },
+    Chip { name: "ch32x035", page_size: 256, size: 0xd800, files_at: 0x2000, is_behind_firmware: true, numbers: 4096 },
+    Chip {
+        name: "esp32c6",
+        page_size: 4096,
+        size: 0x1_0000,
+        files_at: 0x9000,
+        is_behind_firmware: false,
+        numbers: 32_768,
+    },
 ];
 
 /// A firmware has to leave so much for a program. The linker refuses it otherwise.

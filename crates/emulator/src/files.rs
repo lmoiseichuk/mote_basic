@@ -82,14 +82,32 @@ pub fn save(file: &str, flash: &Memory) -> Result<(), String> {
     }
 }
 
-fn chip_by_name(name: &str) -> Result<Chip, String> {
+/// How many files there can be: as many as the list has places, or as there are pages. Every file has at least one page,
+/// and the list and its backup have two.
+pub fn most(chip: Chip) -> usize {
+    empty(chip).entries().count().min(chip.size / chip.page_size - SUPERBLOCKS)
+}
+
+/// `mote chips`: what `--chip` stands for.
+pub fn chips() -> String {
+    let mut text = String::from("chip      bytes for a program  bytes of flash  in a page  files at most\n");
+    for chip in CHIPS {
+        // The firmware of most chips has a part of this flash.
+        let flash = if chip.is_behind_firmware { chip.end() } else { chip.size };
+        let (memory, page, files) = (chip.numbers * 4, chip.page_size, most(*chip));
+        text.push_str(&format!("{:8}  {memory:19}  {flash:14}  {page:9}  {files:13}\n", chip.name));
+    }
+    text
+}
+
+pub fn chip_by_name(name: &str) -> Result<Chip, String> {
     for chip in CHIPS {
         if chip.name == name {
             return Ok(*chip);
         }
     }
     let names: Vec<&str> = CHIPS.iter().map(|chip| chip.name).collect();
-    Err(format!("--chip needs one of these: {}", names.join(", ")))
+    Err(format!("--chip needs one of these: {}. `mote chips` shows what they have", names.join(", ")))
 }
 
 /// Put one file there: a program, room for numbers, or nothing.

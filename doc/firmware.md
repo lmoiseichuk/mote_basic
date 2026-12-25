@@ -161,13 +161,15 @@ Whatever does not touch the hardware belongs into `crates/modules`, where `cargo
 
 ## A new chip
 
-**Another CH32** needs two files and its name in two more. The modules stay as they are, and if something is missing the
+**Another CH32** needs two files and its name in three more. The modules stay as they are, and if something is missing the
 compiler says what:
 
 1. **`chips/<name>.toml`** says what kind of processor it is.
 2. **`src/chips/<name>.rs`** says what the chip has, and where. [`ch32v002.rs`](../ports/ch32/src/chips/ch32v002.rs)
    explains the names in it.
 3. **`Cargo.toml` and `main.rs`** get the chip's name where the others stand.
+4. **[`flash.rs`](../crates/emulator/src/flash.rs)** of the PC's command gets a line with its flash, its pages and its memory.
+   That is what `--chip` chooses.
 
 **A chip of another family** gets a folder of its own, with a `main` that finds the program and runs it, and with its
 own modules. [`ports/esp32c6`](../ports/esp32c6) is such a one. The interpreter in `crates/machine` is the same
