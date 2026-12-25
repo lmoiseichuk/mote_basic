@@ -1,6 +1,101 @@
-radio.send "moisture", 520
+radio.send "moisture", 135
 sleep 3600
-radio.send "moisture", 520
+radio.send "moisture", 215
 sleep 3600
-radio.send "moisture", 520
+radio.send "moisture", 295
 sleep 3600
+radio.send "moisture", 376
+sleep 3600
+radio.send "moisture", 456
+sleep 3600
+radio.send "moisture", 536
+sleep 3600
+radio.send "moisture", 617
+sleep 3600
+radio.send "moisture", 697
+sleep 3600
+radio.send "moisture", 777
+sleep 3600
+radio.send "moisture", 858
+sleep 3600
+radio.send "moisture", 938
+sleep 3600
+radio.send "moisture", 1018
+sleep 3600
+radio.send "moisture", 1099
+sleep 3600
+radio.send "moisture", 1179
+sleep 3600
+radio.send "moisture", 1259
+sleep 3600
+radio.send "moisture", 1340
+sleep 3600
+radio.send "moisture", 1420
+sleep 3600
+radio.send "moisture", 1500
+sleep 3600
+radio.send "moisture", 1581
+sleep 3600
+radio.send "moisture", 1661
+sleep 3600
+radio.send "moisture", 1741
+sleep 3600
+radio.send "moisture", 1822
+sleep 3600
+radio.send "moisture", 1902
+sleep 3600
+radio.send "moisture", 1982
+sleep 3600
+radio.send "moisture", 2063
+sleep 3600
+radio.send "moisture", 2143
+sleep 3600
+radio.send "moisture", 2223
+sleep 3600
+radio.send "moisture", 2304
+sleep 3600
+radio.send "moisture", 2384
+sleep 3600
+radio.send "moisture", 2464
+sleep 3600
+radio.send "moisture", 2545
+sleep 3600
+radio.send "moisture", 2625
+sleep 3600
+radio.send "moisture", 2639
+sleep 3600
+radio.send "moisture", 2564
+sleep 3600
+radio.send "moisture", 2490
+sleep 3600
+radio.send "moisture", 2416
+sleep 3600
+radio.send "moisture", 2342
+sleep 3600
+radio.send "moisture", 2268
+sleep 3600
+radio.send "moisture", 2193
+sleep 3600
+radio.send "moisture", 2119
+sleep 3600
+radio.send "moisture", 2045
+sleep 3600
+radio.send "moisture", 1971
+sleep 3600
+radio.send "moisture", 1897
+sleep 3600
+radio.send "moisture", 1823
+sleep 3600
+radio.send "moisture", 1748
+sleep 3600
+radio.send "moisture", 1674
+sleep 3600
+radio.send "moisture", 1600
+sleep 3600
+radio.send "moisture", 1526
+sleep 3600
+radio.send "moisture", 1452
+sleep 3600
+radio.send "moisture", 1377
+sleep 3600
+and so on: 20000 lines, checksum 1373957224

@@ -5,11 +5,11 @@ no space-3 end
 short 1 
 pin.write 4, 1
 pin.write 4, 0
-pin.write 5, 1
-dac.write 1, 1040
-radio.send "sum", 1050
+pin.write 5, 0
+dac.write 1, 200
+radio.send "sum", 318
 radio.send "in brackets", -1
-three is on
+three is off
 four is off
  5  6  7 
 a quote ' end

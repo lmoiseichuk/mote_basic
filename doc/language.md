@@ -253,8 +253,8 @@ device functions there:
 fbc -lang qb -include mote.bi plant.bas mote_pc.bas
 ```
 
-They answer `adc.read(2)` with 520, for example, and end the program at the third `sleep`. With the same
-readings, `mote run --plain` prints the same, except in these cases:
+Their readings go up and down by themselves, and they end the program after 20,000 lines. With the same readings,
+`mote run --plain` prints the same, except in these cases:
 
 - Nothing stops a program here, and [the bytecode](bytecode.md#the-machine) says what happens instead.
   FreeBASIC ends when it divides by zero, and an index outside an array changes other variables.

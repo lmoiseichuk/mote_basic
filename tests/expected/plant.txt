@@ -1,9 +1,101 @@
-radio.send "moisture", 520
-radio.send "battery", 530
+radio.send "moisture", 135
+radio.send "battery", 208
 sleep 3600
-radio.send "moisture", 520
-radio.send "battery", 530
+radio.send "moisture", 215
+radio.send "battery", 400
 sleep 3600
-radio.send "moisture", 520
-radio.send "battery", 530
+radio.send "moisture", 295
+radio.send "battery", 592
 sleep 3600
+radio.send "moisture", 376
+radio.send "battery", 784
+sleep 3600
+radio.send "moisture", 456
+radio.send "battery", 976
+sleep 3600
+radio.send "moisture", 536
+radio.send "battery", 1168
+sleep 3600
+radio.send "moisture", 617
+radio.send "battery", 1360
+sleep 3600
+radio.send "moisture", 697
+radio.send "battery", 1552
+sleep 3600
+radio.send "moisture", 777
+radio.send "battery", 1744
+sleep 3600
+radio.send "moisture", 858
+radio.send "battery", 1936
+sleep 3600
+radio.send "moisture", 938
+radio.send "battery", 2128
+sleep 3600
+radio.send "moisture", 1018
+radio.send "battery", 2320
+sleep 3600
+radio.send "moisture", 1099
+radio.send "battery", 2512
+sleep 3600
+radio.send "moisture", 1179
+radio.send "battery", 2704
+sleep 3600
+radio.send "moisture", 1259
+radio.send "battery", 2896
+sleep 3600
+radio.send "moisture", 1340
+radio.send "battery", 3088
+sleep 3600
+radio.send "moisture", 1420
+radio.send "battery", 3280
+sleep 3600
+radio.send "moisture", 1500
+radio.send "battery", 3163
+sleep 3600
+radio.send "moisture", 1581
+radio.send "battery", 3046
+sleep 3600
+radio.send "moisture", 1661
+radio.send "battery", 2929
+sleep 3600
+radio.send "moisture", 1741
+radio.send "battery", 2812
+sleep 3600
+radio.send "moisture", 1822
+radio.send "battery", 2695
+sleep 3600
+radio.send "moisture", 1902
+radio.send "battery", 2578
+sleep 3600
+radio.send "moisture", 1982
+radio.send "battery", 2461
+sleep 3600
+radio.send "moisture", 2063
+radio.send "battery", 2344
+sleep 3600
+radio.send "moisture", 2143
+radio.send "battery", 2227
+sleep 3600
+radio.send "moisture", 2223
+radio.send "battery", 2110
+sleep 3600
+radio.send "moisture", 2304
+radio.send "battery", 1993
+sleep 3600
+radio.send "moisture", 2384
+radio.send "battery", 1876
+sleep 3600
+radio.send "moisture", 2464
+radio.send "battery", 1759
+sleep 3600
+radio.send "moisture", 2545
+radio.send "battery", 1642
+sleep 3600
+radio.send "moisture", 2625
+radio.send "battery", 1525
+sleep 3600
+radio.send "moisture", 2639
+radio.send "battery", 1407
+sleep 3600
+radio.send "moisture", 2564
+and so on: 20000 lines, checksum 3310504187

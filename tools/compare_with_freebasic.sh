@@ -25,7 +25,14 @@ run() {
     echo "$name: FreeBASIC does not accept it"; cat compiler.log
     return 1
   fi
-  timeout 20 ./program </dev/null | tr -d '\r' >output
+  timeout 20 ./program </dev/null | tr -d '\r' >whole
+  # Of a long output, only the first 100 lines are kept, and the checksum of the whole.
+  local lines
+  lines=$(wc -l <whole)
+  head -n 100 whole >output
+  if [ "$lines" -gt 100 ]; then
+    echo "and so on: $lines lines, checksum $(cksum <whole | cut -d ' ' -f 1)" >>output
+  fi
 }
 
 for file in "${programs[@]}"; do

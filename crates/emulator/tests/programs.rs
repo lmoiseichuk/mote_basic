@@ -10,9 +10,11 @@ use mote_emulator::command::execute;
 use mote_emulator::listing;
 use mote_emulator::load::{load, Loaded};
 use mote_emulator::run::{run, Limits, Outcome, Stop};
-use mote_machine::interpreter::Machine;
+use mote_machine::function::{self, Function};
+use mote_machine::interpreter::{Device, Machine};
 use mote_machine::program::{Program, CHECKSUM};
 use mote_translator::translate;
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -43,9 +45,95 @@ fn open(bytes: &[u8]) -> Program<'_> {
     }
 }
 
-/// Run a translated program with the readings that `freebasic/mote_pc.bas` gives.
-fn output(bytes: &[u8], limits: &Limits) -> (String, Outcome) {
-    output_with(bytes, limits, &["adc.read.2=520", "adc.read.3=530", "pin.read.3=1", "pin.read.4=0"])
+/// The board that runs the programs of the repository. Its readings go up and down by themselves, and it ends the
+/// program. `freebasic/mote_pc.bas` does the same.
+struct Bench<'output> {
+    board: Board<'output>,
+    /// How many readings each channel and each pin has given: the module, and the number there.
+    taken: HashMap<(u8, i32), i32>,
+    calls: u32,
+    lines: u32,
+}
+
+impl Bench<'_> {
+    fn is_over(&self) -> bool {
+        self.calls >= 400_000 || self.lines >= 20_000
+    }
+}
+
+/// A number from 0 to 4095. It looks like chance, but for the same two numbers it is always the same.
+fn by_chance(number: i32, channel: i32) -> i32 {
+    let x = (number * 7919 + channel * 3571 + 4321) % 46337;
+    (x * x + x) % 46337 % 4096
+}
+
+impl Device for Bench<'_> {
+    fn call(&mut self, function: Function, arguments: &[i32], program: &Program) -> Option<i32> {
+        // The three functions of `print` do not count: FreeBASIC prints without asking anybody.
+        if function.module == function::PRINT_LINE.module {
+            return self.board.call(function, arguments, program);
+        }
+        self.calls += 1;
+        match (function, arguments) {
+            (function::ADC_READ | function::PIN_READ, [channel]) => {
+                let taken = self.taken.entry((function.module, *channel)).or_insert(0);
+                let number = *taken;
+                *taken += 1;
+                if function == function::PIN_READ {
+                    // Every pin stays as it is for 8 or for 64 readings.
+                    let steps = if by_chance(number / 64, channel + 256) % 2 == 1 { 8 } else { 64 };
+                    return Some(by_chance(number / steps, *channel) % 2);
+                }
+                // Every channel goes from one number to the next, the odd ones in 16 steps and the even ones in 256.
+                let steps = if channel % 2 == 0 { 256 } else { 16 };
+                let (first, second) = (by_chance(number / steps, *channel), by_chance(number / steps + 1, *channel));
+                Some(first + (second - first) * (number % steps) / steps)
+            }
+            _ => {
+                if function != function::TIME_PAUSE {
+                    self.lines += 1;
+                }
+                self.board.call(function, arguments, program)
+            }
+        }
+    }
+}
+
+/// The form in which the expected output is kept: the first 100 lines, and for a longer one the checksum of the whole.
+/// It is the one of the command `cksum`, because `tools/compare_with_freebasic.sh` writes these files.
+fn shortened(output: &str) -> String {
+    let lines = output.matches('\n').count();
+    if lines <= 100 {
+        return String::from(output);
+    }
+    let mut sum = 0_u32;
+    // Behind the text itself, `cksum` also counts its length, the low byte first, up to the last byte that is not 0.
+    let length = output.len().to_le_bytes();
+    let used = length.iter().rposition(|byte| *byte != 0).map_or(0, |last| last + 1);
+    for byte in output.bytes().chain(length[..used].iter().copied()) {
+        sum ^= u32::from(byte) << 24;
+        for _ in 0..8 {
+            let highest = sum >> 31;
+            sum <<= 1;
+            if highest != 0 {
+                sum ^= 0x04c1_1db7;
+            }
+        }
+    }
+    let first: String = output.split_inclusive('\n').take(100).collect();
+    format!("{first}and so on: {lines} lines, checksum {}\n", !sum)
+}
+
+/// What a translated program prints on that board, with so much memory.
+fn output(bytes: &[u8], cells: usize) -> String {
+    let mut output = Vec::new();
+    let mut board = Board::new(&mut output);
+    board.style = Style::Plain;
+    let mut bench = Bench { board, taken: HashMap::new(), calls: 0, lines: 0 };
+    let mut cells = vec![0; cells];
+    let mut machine = Machine::new(open(bytes), &mut cells).ok().unwrap();
+    while !bench.is_over() && machine.step(&mut bench) {}
+    String::from_utf8(output).unwrap()
 }
 
 fn output_with(bytes: &[u8], limits: &Limits, readings: &[&str]) -> (String, Outcome) {
@@ -69,19 +157,17 @@ fn output_of(text: &str) -> String {
 
 #[test]
 fn every_program_prints_what_freebasic_prints() {
-    // The benchmarks need the memory of a large chip, and this is what the ESP32-C6 gives a program.
-    let limits = Limits { sleeps: 3, cells: 32_768, ..Limits::default() };
     for path in programs() {
         let name = path.file_stem().unwrap().to_string_lossy().into_owned();
         let expected = fs::read_to_string(repository().join(format!("tests/expected/{name}.txt"))).unwrap();
         let loaded = load(&path.to_string_lossy()).unwrap();
-        assert_eq!(output(&loaded.bytes, &limits).0, expected, "{name}");
+        // The benchmarks need the memory of a large chip, and this is what the ESP32-C6 gives a program.
+        assert_eq!(shortened(&output(&loaded.bytes, 32_768)), expected, "{name}");
         // The memory that the program asks for is enough, unless a procedure calls itself. Nothing may
         // pile up on the stack either.
         let program = open(&loaded.bytes);
         if !loaded.recursive {
-            let exactly = Limits { cells: program.cells() + program.stack(), ..limits };
-            assert_eq!(output(&loaded.bytes, &exactly).0, expected, "{name}");
+            assert_eq!(shortened(&output(&loaded.bytes, program.cells() + program.stack())), expected, "{name}");
         }
     }
 }
@@ -262,10 +348,10 @@ fn a_procedure_without_memory_is_passed_over() {
 fn many_included_files() {
     let text = format!("{}print x", "'$include: 'more.bas'\n".repeat(20));
     let translation = translate("test.bas", &text, &|_| Some(String::from("x = x + 1"))).unwrap();
-    assert_eq!(output(&translation.bytes, &Limits::default()).0, " 20 \n");
+    assert_eq!(output(&translation.bytes, 1024), " 20 \n");
     // The end of a file is the end of a line, even if `_` says that the line goes on.
     let half = translate("test.bas", "'$include: 'half.bas'\nprint x", &|_| Some(String::from("x = 5 _"))).unwrap();
-    assert_eq!(output(&half.bytes, &Limits::default()).0, " 5 \n");
+    assert_eq!(output(&half.bytes, 1024), " 5 \n");
     // Eight files inside each other are the limit, and the program itself is the first.
     let chain = |last: usize| {
         translate("1", "'$include: '2'", &|name| match name.parse::<usize>() {
@@ -273,7 +359,7 @@ fn many_included_files() {
             _ => Some(String::from("print 5")),
         })
     };
-    assert_eq!(output(&chain(8).unwrap().bytes, &Limits::default()).0, " 5 \n");
+    assert_eq!(output(&chain(8).unwrap().bytes, 1024), " 5 \n");
     assert_eq!(chain(9).err().unwrap(), "8:1: `9` is included by itself, over and over");
 }
 

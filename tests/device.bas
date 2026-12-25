@@ -17,4 +17,3 @@ y = 1 : _
 z = 2 : print y; z
 sleep 1 : sleep(60)
 sleep 24& * 60 * 60
-print "never"
