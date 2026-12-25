@@ -11,8 +11,9 @@ cd "$(dirname "$0")"
 errors=$(mktemp)
 trap 'rm "$errors"' EXIT
 
-# Build with these modules and give the bytes of flash. `size` calls code and fixed values "text", and "data" is
-# what the start-up code copies from the flash into the RAM.
+# Build with these modules and give the bytes of flash, up to the place where the firmware ends. A few bytes between its
+# parts stay unused, and they count too, because `mote image` puts the files behind this place. A part that goes into the
+# flash has a length in the file (column 5), and column 4 is its address there.
 bytes() { # chip, modules, profile
   local target
   target=$(sed -n 's/^target = "\(.*\)"$/\1/p' "chips/$1.toml")
@@ -23,7 +24,11 @@ bytes() { # chip, modules, profile
     echo "too large"
     return
   fi
-  size "${CARGO_TARGET_DIR:-target}/$target/${3:-release}/mote_ch32" | awk 'END { print $1 + $2 }'
+  local type place virtual address length rest end=0
+  while read -r type place virtual address length rest; do
+    if [ "$type" = LOAD ] && ((length > 0 && address + length > end)); then end=$((address + length)); fi
+  done < <(readelf --segments --wide "${CARGO_TARGET_DIR:-target}/$target/${3:-release}/mote_ch32")
+  echo "$end"
 }
 
 # One line of the table: a name, and one number for each chip.
