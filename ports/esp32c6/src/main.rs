@@ -11,6 +11,8 @@
 
 mod board;
 mod modules;
+#[cfg(feature = "pin")]
+mod pins;
 mod program;
 
 use esp_hal::clock::CpuClock;
