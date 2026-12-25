@@ -1,0 +1,5 @@
+# What lies where in the flash. The boot loader reads this table at 0x8000. The tools put it right in front of the
+# first partition, so that one has to begin at 0x9000. src/program.rs has to fit to this table.
+# name,   type, subtype,   offset,  size
+program,  data, undefined, 0x9000,  0x10000
+firmware, app,  factory,   0x20000, 0x100000

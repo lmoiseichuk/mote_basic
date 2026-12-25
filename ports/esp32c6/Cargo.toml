@@ -1,0 +1,39 @@
+# The firmware for the ESP32-C6: the core and the modules that are named when it is built.
+#
+#   cargo build --release                                       the core alone: every program runs, nothing happens
+#
+# doc/firmware.md describes it all, and how to write a new module.
+[package]
+name = "mote_esp32c6"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95" # what esp-hal 1.2 needs
+authors = ["Leonid Moiseichuk"]
+license = "MIT"
+description = "The firmware of mote_basic for the ESP32-C6"
+
+[features]
+# Every module is a file of its own in src/modules. What is not named here is not in the flash, and a program
+# that calls it gets the program's own answer.
+
+[dependencies]
+# This chip has more than enough flash, so it always gets the faster interpreter.
+mote_machine = { path = "../../crates/machine", features = ["fast"] }
+# The chip's hardware. `unstable` stands for the parts that may still change with a later version, and most of
+# the ones that are needed here belong to them.
+esp-hal = { version = "1.2", features = ["esp32c6", "unstable"] }
+# Reading the flash.
+esp-storage = { version = "0.10", features = ["esp32c6"] }
+# What the boot loader wants to know about a firmware.
+esp-bootloader-esp-idf = { version = "0.6", features = ["esp32c6"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+# This folder is a workspace of its own, see the Cargo.toml at the top of the repository. With this resolver Cargo
+# takes no version of a crate that needs a newer Rust than the one named above.
+[workspace]
+resolver = "3"

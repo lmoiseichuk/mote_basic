@@ -1,0 +1,3 @@
+# What the program espflash has to know when it writes the firmware from this folder.
+[idf_format_args]
+partition_table = "partitions.csv"
