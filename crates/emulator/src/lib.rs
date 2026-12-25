@@ -11,6 +11,7 @@ pub mod change;
 pub mod command;
 pub mod files;
 pub mod flash;
+pub mod image;
 pub mod listing;
 pub mod load;
 pub mod run;

@@ -266,6 +266,7 @@ If there is no program for `run`, or not a good one, the program goes on in its 
 the sensor starts again with `boot`, or with `main` if there is no boot.
 
 A name has 1 to 8 letters. All else is as with arrays: what does not fit changes nothing, and what is not there reads as 0.
+**[The files](files.md)** says how they lie in the flash, and how long it lives when a program saves often.
 
 ## Several files of BASIC
 

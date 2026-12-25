@@ -11,7 +11,7 @@ There is one firmware for each family of chips:
 ## The core
 
 The core finds the BASIC program in the flash, checks it and runs it. With the module `files` there are several, and
-boot and main are two of them. It is a complete firmware without any
+[boot and main](files.md#boot-main-and-the-others) are two of them. It is a complete firmware without any
 module: every program runs on it, also one that needs an ADC, a radio and a display. All of these then give
 the program's own answers, as [a program always runs](../README.md#a-program-always-runs).
 
@@ -34,7 +34,7 @@ What each chip has for a program:
 |---|---|---|
 | `adc` | `adc.read` | measures a voltage |
 | `dac` | `dac.write` | makes a voltage: a pin goes on and off, 2,000 times a second on the CH32 chips and 19,500 times on the ESP32-C6. In deep sleep it stands still |
-| `files` | `run`, `file.create`, `file.read` and others | keeps programs and numbers in [files](language.md#files), and changes them safely |
+| `files` | `run`, `file.create`, `file.read` and others | keeps [programs and numbers in files](files.md), and changes them safely |
 | `pin` | `pin.read`, `pin.write`, `pin.high`, `pin.low` | sets a pin, or reads it. A pin that is read gets a weak resistor to the supply |
 | `print_memory` | `print` | on the CH32 chips: keeps the newest letters in the RAM, where the probe reads them |
 | `print_serial` | `print` | on the CH32 chips: sends with 115,200 baud, 8 data bits, no parity, 1 stop bit |
@@ -98,7 +98,9 @@ wlink flash target/riscv32e-unknown-none-elf/release/mote_ch32
 The CH32X035 has another kind of processor, and its firmware is in `target/riscv32imc-unknown-none-elf`.
 `--profile fast --features fast,...` builds an interpreter with about 1.5 times the speed.
 
-The BASIC program is written separately, behind the firmware, and can be changed without it:
+With the module `files`, put the firmware, boot and main into [one file](files.md#the-first-flash) and write that instead.
+
+Without it there is one BASIC program. It is written separately, behind the firmware, and can be changed without it:
 
 ```
 mote translate plant.bas plant.mote
@@ -126,7 +128,8 @@ espflash save-image --chip esp32c6 --merge --skip-padding --flash-size 4mb targe
 esptool --chip esp32c6 write-flash 0x0 firmware.bin
 ```
 
-This also erases the BASIC program, so that is written afterwards:
+With the module `files` this is `sensor.bin`, as [the page about them](files.md#the-first-flash) says. Without it the BASIC
+program is written afterwards, because the firmware has erased it:
 
 ```
 mote translate plant.bas plant.mote

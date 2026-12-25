@@ -7,7 +7,7 @@ use crate::change::change;
 use crate::flash::Memory;
 use crate::load::{load, Loaded};
 use crate::run::{run, run_files, Limits, Outcome, Stop};
-use crate::{board, files, listing};
+use crate::{board, files, image, listing};
 use mote_machine::program::Program;
 use mote_modules::files::Files;
 use mote_translator::{read_radio_names, RadioName};
@@ -19,6 +19,10 @@ mote translates BASIC programs for small sensors and tries them on the PC.
   mote list plant.bas                       show its bytecode
   mote translate plant.bas [plant.mote]     write the file for a sensor
 
+  mote image firmware sensor.bin --chip ch32v003 boot=boot.bas [main=plant.bas] [data=40]
+                                            put the firmware and these files together, for the first flash of a sensor
+  mote image firmware sensor.bin --chip ch32v003 plant.bas
+                                            the same for a firmware without files, which has this one program
   mote files sensor.files [boot=boot.bas] [main=plant.bas] [data=40]
                                             the files alone, to try them on the PC
   mote run sensor.files [options]           run that sensor: boot, and what it starts
@@ -38,8 +42,8 @@ Options for run:
   --names names.txt      the names that go over the radio, for a file that does not have them
   --power 7              the power fails when the flash is erased or written for the 7th time, and comes back
 
-Options for files:
-  --chip ch32v003        begin with the empty flash of this chip; without it this is a ch32v002
+Options for files and image:
+  --chip ch32v003        begin with the empty flash of this chip; without it, `files` takes a ch32v002
   main=plant.bas:1024    allocate so many bytes, for longer programs that may come later
   data=                  delete this file";
 
@@ -50,6 +54,7 @@ pub fn execute(arguments: &[String]) -> Result<(), String> {
     match words.as_slice() {
         ["run", file, options @ ..] => run_command(file, options),
         ["files", file, words @ ..] => files::command(file, words),
+        ["image", firmware, output, words @ ..] => image::command(firmware, output, words),
         ["change", old, new, output] => change_command(old, new, output),
         ["list", file] => list_command(file),
         ["translate", file] => translate_command(file, &with_ending(file, "mote")),

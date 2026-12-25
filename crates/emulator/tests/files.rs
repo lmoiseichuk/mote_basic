@@ -6,6 +6,7 @@ use mote_emulator::board::{Board, Style};
 use mote_emulator::change::change;
 use mote_emulator::files::{list, recognise};
 use mote_emulator::flash::{Chip, Memory, CHIPS};
+use mote_emulator::image::{together, with_program};
 use mote_emulator::run::{run_files, Limits, Stop};
 use mote_machine::program::{checksum, Program};
 use mote_modules::files::{name, Files, Flash, Name, CHANGE, SUPERBLOCKS};
@@ -457,6 +458,64 @@ fn boot_and_main() {
         let forever = program("do : run \"main\" : sleep 1 : loop");
         let (_, _, stop) = output(save(with_boot(*chip, &forever), name(b"main"), &bad), 1);
         assert_eq!(stop, Stop::Busy);
+    }
+}
+
+/// These bytes, and empty flash up to this length.
+fn with_nothing(bytes: &[u8], length: usize) -> Vec<u8> {
+    let mut all = bytes.to_vec();
+    all.resize(length, 0xff);
+    all
+}
+
+/// The first flash: the firmware as it is, and the files in their place behind it or in the middle of it.
+#[test]
+fn the_first_flash() {
+    for chip in CHIPS {
+        let mut files = Files::new(with_boot(*chip, &program("run \"main\"")), CELLS);
+        let main = program("print 5");
+        assert!(files.save(name(b"main"), 0, &main));
+        let firmware: Vec<u8> = (0..200).collect();
+        let image = together(&firmware, files.flash()).unwrap();
+        // Two superblocks, one page for boot and one for main.
+        assert_eq!(image.len(), chip.files_at + 4 * chip.page_size);
+        assert_eq!(image[..chip.files_at], with_nothing(&firmware, chip.files_at));
+        assert_eq!(image[chip.files_at..], files.flash().bytes()[..4 * chip.page_size]);
+        // An image for an ESP32 has more behind the files, and there it stays.
+        let mut whole = vec![0xff; chip.files_at + chip.size + 100];
+        whole[..200].copy_from_slice(&firmware);
+        whole[chip.files_at + chip.size..].fill(7);
+        let image = together(&whole, files.flash()).unwrap();
+        assert_eq!(image.len(), whole.len());
+        assert_eq!(image[chip.files_at + chip.size..], [7; 100]);
+        assert_eq!(recognise(&image[chip.files_at..][..chip.size]).unwrap().bytes(), files.flash().bytes());
+        // But nothing may be where the files go.
+        whole[chip.files_at + chip.size - 1] = 0;
+        assert!(together(&whole, files.flash()).is_err());
+        // A firmware without files has one program, and nothing else is there.
+        let image = with_program(&firmware, *chip, &main).unwrap();
+        assert_eq!(image[..chip.files_at], with_nothing(&firmware, chip.files_at));
+        assert_eq!(image[chip.files_at..], main);
+        assert!(with_program(&firmware, *chip, &vec![0; chip.size + 1]).is_err());
+        // The same firmware as a compiler writes it: the head, a list of two pieces, and their bytes.
+        let word = |number: usize| (number as u32).to_le_bytes();
+        let mut elf = b"\x7fELF".to_vec();
+        elf.resize(28, 0);
+        elf.extend(word(52));
+        elf.resize(42, 0);
+        elf.extend([32, 0, 3, 0]);
+        elf.resize(52, 0);
+        // The third one is for the RAM and has no bytes in the file.
+        let pieces = [(148, 0x0800_0000, 150), (298, 150, 50), (0, 0x2000_0000, 0)];
+        for (from, place, size) in pieces {
+            elf.extend([1, from, 0, place, size, size, 0, 0].iter().flat_map(|number| word(*number)));
+        }
+        elf.extend(&firmware);
+        assert_eq!(together(&elf, files.flash()).unwrap()[..200], firmware);
+        assert!(together(&elf[..340], files.flash()).is_err(), "the end is missing");
+        assert!(together(&elf[..60], files.flash()).is_err(), "nothing is there");
+        elf[52 + 12..52 + 16].copy_from_slice(&word(0x4200_0000));
+        assert!(together(&elf, files.flash()).is_err(), "this is no place in the flash");
     }
 }
 

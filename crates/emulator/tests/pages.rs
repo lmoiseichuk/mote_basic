@@ -3,12 +3,15 @@
 //! The pages for people must say the same as the code.
 
 use mote_emulator::board::{Board, Style};
+use mote_emulator::files::{empty, list, with_wishes};
+use mote_emulator::flash::CHIPS;
 use mote_emulator::listing;
 use mote_emulator::load::Loaded;
 use mote_emulator::run::{run, Limits};
 use mote_machine::function::{Argument, FUNCTIONS};
 use mote_machine::instruction as code;
 use mote_machine::program::{self, Program};
+use mote_modules::files::Flash;
 use mote_translator::translate;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -17,6 +20,7 @@ use std::process::Command;
 const README: &str = include_str!("../../../README.md");
 const BENCHMARKS: &str = include_str!("../../../benchmarks/README.md");
 const BYTECODE: &str = include_str!("../../../doc/bytecode.md");
+const FILES: &str = include_str!("../../../doc/files.md");
 const FIRMWARE: &str = include_str!("../../../doc/firmware.md");
 const LANGUAGE: &str = include_str!("../../../doc/language.md");
 const PINMAP: &str = include_str!("../../../doc/pinmap.md");
@@ -25,6 +29,7 @@ const PAGES: &[(&str, &str)] = &[
     ("README.md", README),
     ("benchmarks/README.md", BENCHMARKS),
     ("doc/bytecode.md", BYTECODE),
+    ("doc/files.md", FILES),
     ("doc/firmware.md", FIRMWARE),
     ("doc/language.md", LANGUAGE),
     ("doc/pinmap.md", PINMAP),
@@ -505,4 +510,36 @@ fn the_links_between_the_pages_are_right() {
         }
     }
     assert!(count >= 5);
+}
+
+/// The page about the files shows a real sensor, and what each chip has for files.
+#[test]
+fn the_page_about_the_files_is_right() {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let example = |name: &str| repository.join("examples").join(name).to_string_lossy().into_owned();
+    let (boot, main) = (example("boot.bas"), example("meter.bas"));
+    let chip = CHIPS.iter().find(|chip| chip.name == "ch32v003").unwrap();
+    let wishes = [("boot", boot.as_str()), ("main", main.as_str()), ("data", "15")];
+    let files = with_wishes(empty(*chip), &wishes).unwrap();
+    let listing = list(&files);
+    assert!(FILES.contains(&format!("data=15\n{listing}sensor.bin: ")), "{listing}");
+    let in_letters = |bytes: &[u8]| bytes.iter().map(|byte| format!("{byte:02x}")).collect::<Vec<_>>().join(" ");
+    // Four bytes, and then twelve in each line.
+    let (head, entries) = files.flash().bytes()[..chip.page_size].split_at(4);
+    let mut lines = vec![in_letters(head)];
+    lines.extend(entries.chunks(12).map(in_letters));
+    // Behind the bytes of an entry stands its name.
+    let begin = FILES.find("```\nf1 01").unwrap() + 4;
+    let shown = FILES[begin..].split_once("```").unwrap().0.lines().map(|line| line.split("    ").next().unwrap());
+    assert_eq!(shown.collect::<Vec<_>>(), lines);
+
+    let mut wanted = Vec::new();
+    for chip in ["ch32v003", "ch32v002", "ch32x035", "esp32c6"] {
+        let chip = CHIPS.iter().find(|known| known.name == chip).unwrap();
+        let name = if chip.name == "esp32c6" { String::from("ESP32-C6") } else { chip.name.to_uppercase() };
+        let page_size = if chip.page_size == 4096 { String::from("4,096") } else { chip.page_size.to_string() };
+        let (pages, count) = (chip.size / chip.page_size, empty(*chip).entries().count());
+        wanted.push(vec![name, page_size, pages.to_string(), count.to_string()]);
+    }
+    assert_eq!(table(FILES, "chip")[1..], wanted);
 }

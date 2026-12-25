@@ -6,8 +6,8 @@ and up, modular and updatable over the air.
 
 **Status, December 2026:** the translator works, and so does the emulator, which runs programs on the PC.
 There is [firmware](doc/firmware.md) for the CH32V003, the CH32V002, the CH32X035 and the ESP32-C6, with modules for
-`print`, `sleep`, the ADC, pins and an analogue output. The tests of the language print the same on all four chips as
-with FreeBASIC. The radio, the files and boot are still to be written.
+`print`, `sleep`, the ADC, pins, an analogue output and files, so boot can start main and replace it. The tests of the
+language print the same on all four chips as with FreeBASIC. The radio is still to be written.
 
 ## What it is for
 
@@ -92,12 +92,12 @@ only reach its own variables and the device functions.
 | in flash | changed |
 |---|---|
 | the native part: interpreter, device modules, radio, files | by cable only |
-| the file **boot**, a small BASIC program | by cable only |
+| the file **boot**, a small BASIC program | by cable |
 | the file **main**, the BASIC program that does the work | over the air |
 | other files: more programs, saved values | over the air, or by a program |
 
-Boot reports, receives a new main and starts it, nothing else. It cannot be repaired over the air, so
-it is short and the best tested part. It takes over when
+Boot reports, receives a new main and starts it, nothing else. A broken one can be repaired only by
+cable, so it is short and the best tested part. It takes over when
 
 - **main is missing or damaged:** its checksum tells;
 - **main hangs or crashes:** the watchdog restarts the chip, and after three failed starts boot stays
@@ -114,10 +114,12 @@ kept in the saved values.
 Boot starts main with `run "main"`, which is QuickBASIC too. If there is no good main, `run` does nothing,
 and boot goes on in its next line. FreeBASIC also goes on if it cannot find the program.
 
-**The files** are kept as simply as possible: one flat list with the name, position and size of each, and
-every file in one piece, so that a program can run where it lies. The list exists twice, each copy with a
-checksum and the time of its last change, and the copies are written one after the other. So one of them is
-good at every moment, even if the power fails in the middle of a change.
+**[The files](doc/files.md)** are kept as simply as possible: one flat list with the name, position and size of each,
+and every file in one piece, so that a program can run where it lies. The list exists twice, and the power can fail at
+any moment without harm. `mote image` puts the firmware, boot and main into one file for the first flash.
+
+**Boot can also be left out.** Then main starts by itself: a device that nobody updates, with BASIC only because its code
+is small.
 
 ## A program always runs
 
@@ -231,7 +233,7 @@ milliseconds on a CH32V002 at 8 MHz.
 | `crates/emulator` | the command `mote` |
 | `ports/ch32` | the firmware for CH32 chips |
 | `ports/esp32c6` | the firmware for the ESP32-C6 |
-| `doc` | [the language](doc/language.md), [the firmware](doc/firmware.md), [pins and wires](doc/pinmap.md) and [the bytecode](doc/bytecode.md) |
+| `doc` | [the language](doc/language.md), [the files](doc/files.md), [the firmware](doc/firmware.md), [pins and wires](doc/pinmap.md) and [the bytecode](doc/bytecode.md) |
 | `examples` | programs for sensors |
 | `benchmarks` | programs to compare the speed and the size with other languages, and [the results](benchmarks/README.md) |
 | `tests` | programs that try every part of the language, what each has to print, and what the translator refuses |
@@ -263,10 +265,6 @@ What is different here: the language, programs of several hundred bytes in flash
 
 ## Open questions
 
-- **The files in detail:** where the two copies of the list lie, how large the pieces are in which space is
-  given out, and what else a sensor should know about itself.
-- **Saved values:** written by a call, or simply every variable named in `common`, the word with which
-  QuickBASIC hands values from one program to the next?
 - **A loop with a fixed period.** The 2009 study had to add one, because people placed their pauses
   wrongly.
 - **Who may send a program.** Anyone nearby can transmit on these bands, so boot must accept only
