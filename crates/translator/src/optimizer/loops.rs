@@ -3,7 +3,7 @@
 //! The beginning of `for` loops.
 
 use super::effects::{of_step, Effects};
-use super::simplified;
+use super::{new_label, simplified};
 use crate::complaint::Place;
 use crate::generator::length;
 use crate::tree::{two, Expression, Label, Limit, Outline, Step, Variable};
@@ -94,15 +94,4 @@ fn labels_at(steps: &[(Place, Step)], from: usize) -> impl Iterator<Item = Label
         Step::Label(label) => Some(*label),
         _ => None,
     })
-}
-
-/// A number that no label of this part has yet.
-fn new_label(steps: &[(Place, Step)]) -> Label {
-    let mut new = 0;
-    for (_, step) in steps {
-        if let Step::Label(label) = step {
-            new = new.max(label + 1);
-        }
-    }
-    new
 }

@@ -9,45 +9,67 @@
 //! - [`values`] -- what variables hold, and variables that can be spared
 //! - [`calculations`] -- shorter ways to calculate the same
 //! - [`loops`] -- how a `for` loop begins
+//! - [`attempts`] -- procedures in the place of their calls, where that is shorter
 //! - [`effects`] -- what calculations and steps read and change, for the others
 
+mod attempts;
 mod calculations;
 mod effects;
 mod loops;
 mod paths;
 mod values;
 
-use crate::tree::Outline;
+use crate::complaint::Place;
+use crate::tree::{Label, Outline, Step};
 use calculations::simplified;
 
 pub fn optimize(outline: &mut Outline) {
-    clean(outline);
-    shorten(outline);
+    let all: Vec<usize> = (0..outline.parts.len()).collect();
+    shorten(outline, &all);
     // This comes behind the first questions that are not needed at all: `for i = 1 to 8` always has a first round.
     let effects = effects::of_parts(outline);
     loops::begin_with_next(outline, &effects);
-    shorten(outline);
+    shorten(outline, &all);
+    attempts::put_procedures_in_place(outline);
 }
 
 /// Go through all passes until nothing changes any more: every one can make something new superfluous for the others.
-fn shorten(outline: &mut Outline) {
+fn shorten(outline: &mut Outline, parts: &[usize]) {
+    for part in parts {
+        clean(outline, *part);
+    }
+    let mut parts = parts.to_vec();
     // The number is only there to be sure of an end.
     for _ in 0..20 {
-        let before: Vec<_> = outline.parts.iter().map(|part| part.steps.clone()).collect();
         let effects = effects::of_parts(outline);
-        values::use_known(outline, &effects);
-        calculations::simplify(outline);
-        values::use_directly(outline, &effects);
-        values::spare_unread(outline, &effects);
-        clean(outline);
-        if outline.parts.iter().map(|part| &part.steps).eq(&before) {
+        // Parts that are finished need no further round.
+        parts.retain(|part| {
+            let before = outline.parts[*part].steps.clone();
+            values::use_known(outline, *part, &effects);
+            calculations::simplify(outline, *part);
+            values::use_directly(outline, *part, &effects);
+            values::spare_unread(outline, *part, &effects);
+            clean(outline, *part);
+            outline.parts[*part].steps != before
+        });
+        if parts.is_empty() {
             return;
         }
     }
 }
 
-fn clean(outline: &mut Outline) {
-    for part in &mut outline.parts {
-        part.steps = paths::clean(&part.steps);
+fn clean(outline: &mut Outline, part: usize) {
+    let part = &mut outline.parts[part];
+    part.steps = paths::clean(&part.steps);
+}
+
+/// A number that no label of this part has yet.
+fn new_label(steps: &[(Place, Step)]) -> Label {
+    let mut new = 0;
+    for (_, step) in steps {
+        if let Step::Label(label) = step {
+            new = new.max(label + 1);
+        }
     }
+    new
 }

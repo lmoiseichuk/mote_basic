@@ -63,6 +63,16 @@ impl Expression {
             Expression::Call(_, arguments) | Expression::Device(_, arguments) => arguments.iter_mut().collect(),
         }
     }
+
+    /// Put another calculation in the place of the first one that is like `what`. Gives whether there was one.
+    pub fn replace(&mut self, what: &Expression, by: &Expression) -> bool {
+        if self == what {
+            *self = by.clone();
+            return true;
+        }
+        // `any` stops at the first one that says yes.
+        self.inner_mut().into_iter().any(|inner| inner.replace(what, by))
+    }
 }
 
 /// A calculation with one value, worked out at once if the value is a fixed number.

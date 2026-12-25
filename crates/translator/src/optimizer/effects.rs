@@ -141,7 +141,7 @@ pub fn of_value(expression: &Expression, parts: &[Effects]) -> Effects {
 }
 
 /// What happens once the calculations inside this one are done.
-pub fn without_inner(expression: &Expression, parts: &[Effects]) -> Effects {
+fn without_inner(expression: &Expression, parts: &[Effects]) -> Effects {
     let mut effects = Effects::default();
     match expression {
         Expression::Variable(variable) => {
@@ -155,4 +155,19 @@ pub fn without_inner(expression: &Expression, parts: &[Effects]) -> Effects {
         Expression::Number(_) | Expression::Text(_) | Expression::One(..) | Expression::Two(..) => {}
     }
     effects
+}
+
+/// Collect what happens in a calculation before the machine comes to `wanted`, one of the calculations inside it. Gives
+/// whether it does come there.
+pub fn comes_before(value: &Expression, wanted: &Expression, parts: &[Effects], before: &mut Effects) -> bool {
+    if value == wanted {
+        return true;
+    }
+    for inner in value.inner() {
+        if comes_before(inner, wanted, parts, before) {
+            return true;
+        }
+    }
+    before.add(&without_inner(value, parts));
+    false
 }

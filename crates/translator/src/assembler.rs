@@ -9,9 +9,10 @@
 
 use crate::complaint::Place;
 use mote_machine::instruction as code;
+use std::collections::HashMap;
 
 /// The limit of a `for` loop, as it stands in the instruction.
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum LimitByte {
     Number(i8),
     /// The place of a variable.
@@ -19,7 +20,7 @@ pub enum LimitByte {
 }
 
 /// A piece of the program.
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 enum Item {
     /// An instruction with everything that belongs to it.
     Bytes(Vec<u8>),
@@ -224,40 +225,48 @@ fn size(item: &Item) -> usize {
 // ---- Equal ends ----
 
 /// Where several ways through the program come together.
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Meeting {
     Label(usize),
     /// `end`, or one of the two ways to leave a procedure.
     Way(u8),
 }
 
+/// A piece that stands twice in front of a meeting.
+struct Twice {
+    /// The first item of the copy that can go, and the jump or the way out behind it.
+    first: usize,
+    last: usize,
+    /// Where the other copy begins.
+    kept: usize,
+    saved: usize,
+}
+
 impl Assembler {
     /// Where two ways through the program do the same before they come together, keep that only once: the first one
     /// jumps to the second one a little earlier. A `call`, a text or a whole branch can disappear like this.
     pub fn share_ends(&mut self) {
-        while let Some((removed, last, kept)) = self.best_shared_end() {
+        while let Some(Twice { first, last, kept, .. }) = self.largest_shared_end() {
             let label = 1 + self.items.iter().map(highest_label).max().unwrap_or(0);
             // The higher position first, so that the other one stays right.
             if kept > last {
                 self.items.insert(kept, Item::Label(label));
             }
-            let size = 2;
             // `splice` replaces a piece of the list by another one.
-            self.items.splice(removed..=last, [Item::Jump { code: code::JUMP, target: label, size }]);
-            if kept < removed {
+            self.items.splice(first..=last, [Item::Jump { code: code::JUMP, target: label, size: 2 }]);
+            if kept < first {
                 self.items.insert(kept, Item::Label(label));
             }
         }
     }
 
-    /// The largest piece that stands twice in front of a meeting: its first item, the jump behind it, and where the
-    /// other copy begins.
-    fn best_shared_end(&self) -> Option<(usize, usize, usize)> {
+    fn largest_shared_end(&self) -> Option<Twice> {
+        let items = self.comparable();
         let mut arrivals: Vec<(usize, Meeting)> = Vec::new();
-        for (index, item) in self.items.iter().enumerate() {
+        for (index, item) in items.iter().enumerate() {
             match item {
-                Item::Jump { code: code::JUMP, target, .. } => arrivals.push((index, self.meeting(*target))),
-                Item::Label(label) => arrivals.push((index, self.meeting(*label))),
+                Item::Jump { code: code::JUMP, target, .. } => arrivals.push((index, Meeting::Label(*target))),
+                Item::Label(label) => arrivals.push((index, Meeting::Label(*label))),
                 Item::Bytes(bytes) => {
                     if let [way @ (code::END | code::LEAVE | code::LEAVE_WITH_VALUE)] = bytes[..] {
                         arrivals.push((index, Meeting::Way(way)));
@@ -266,86 +275,97 @@ impl Assembler {
                 _ => {}
             }
         }
-        let mut best = None;
-        let mut most = 0;
-        for (removed, meeting) in &arrivals {
+        // Only those that end with the same instruction can have more in common.
+        let mut groups: HashMap<(Meeting, &Item), Vec<usize>> = HashMap::new();
+        for (index, meeting) in &arrivals {
+            if let Some(before) = item_before(&items, *index, true) {
+                groups.entry((*meeting, &items[before])).or_default().push(*index);
+            }
+        }
+        let mut best: Option<Twice> = None;
+        for (removed, meeting) in arrivals {
             // A label only says that the program arrives here by itself. Nothing would be saved there.
-            if let Item::Label(_) = self.items[*removed] {
+            if let Item::Label(_) = items[removed] {
                 continue;
             }
-            for (kept, other) in &arrivals {
-                if removed == kept || meeting != other {
+            let Some(before) = item_before(&items, removed, false) else { continue };
+            for other in &groups[&(meeting, &items[before])] {
+                if *other == removed {
                     continue;
                 }
-                let (first, begin, bytes) = self.equal_items(*removed, *kept);
-                // The jump is there already, or it is new and stands for the instruction that leaves.
-                let saved = match meeting {
-                    Meeting::Label(_) => bytes,
-                    Meeting::Way(_) => (bytes + 1).saturating_sub(2),
-                };
-                if saved > most {
-                    most = saved;
-                    best = Some((first, *removed, begin));
+                let twice = equal_items(&items, removed, *other, meeting);
+                // The first one of the largest, so that the same program always gives the same bytes.
+                if twice.saved > best.as_ref().map_or(0, |best| best.saved) {
+                    best = Some(twice);
                 }
             }
         }
         best
     }
 
-    /// How far the program is the same in front of two places, from the back to the front. Gives where the equal piece
-    /// begins in both of them, and how long it is.
-    fn equal_items(&self, removed: usize, kept: usize) -> (usize, usize, usize) {
-        let (mut one, mut other, mut bytes) = (removed, kept, 0);
-        let mut found = (removed, kept, 0);
-        loop {
-            // Something may jump into the middle of the copy that stays, but not of the one that goes.
-            let Some(left) = self.item_before(one, false) else { return found };
-            let Some(right) = self.item_before(other, true) else { return found };
-            if !self.are_equal(&self.items[left], &self.items[right]) {
-                return found;
-            }
-            (one, other) = (left, right);
-            bytes += size(&self.items[left]);
-            found = (left, right, bytes);
-        }
-    }
-
-    /// The next item towards the beginning that has bytes. Labels stop the search or not, as `through_labels` says.
-    fn item_before(&self, index: usize, through_labels: bool) -> Option<usize> {
-        for before in (0..index).rev() {
-            match self.items[before] {
-                Item::Line(_) => {}
-                Item::Label(_) if through_labels => {}
-                Item::Label(_) | Item::Fixed(_) => return None,
-                _ => return Some(before),
-            }
-        }
-        None
-    }
-
-    /// Whether two instructions do the same. Jumps do if they lead to the same place, however far it is.
-    fn are_equal(&self, one: &Item, other: &Item) -> bool {
-        match (one, other) {
-            (Item::Jump { code, target, .. }, Item::Jump { code: other, target: place, .. }) => {
-                code == other && self.meeting(*target) == self.meeting(*place)
-            }
-            _ => one == other,
-        }
-    }
-
-    /// Several labels can stand at the same place. The first one of them stands for all.
-    fn meeting(&self, label: usize) -> Meeting {
-        let mut first = label;
-        let position = self.items.iter().position(|item| *item == Item::Label(label)).unwrap_or(0);
-        for item in self.items[..position].iter().rev() {
+    /// All items in a form in which those that do the same are equal: a jump does the same if it leads to the same
+    /// place, however long it is. Several labels can stand at one place, and then the first one stands for all.
+    fn comparable(&self) -> Vec<Item> {
+        let mut first_labels: HashMap<usize, usize> = HashMap::new();
+        let mut first = None;
+        for item in &self.items {
             match item {
-                Item::Label(label) => first = *label,
+                Item::Label(label) => {
+                    first_labels.insert(*label, *first.get_or_insert(*label));
+                }
                 Item::Line(_) => {}
-                _ => break,
+                _ => first = None,
             }
         }
-        Meeting::Label(first)
+        let first = |label: &usize| first_labels.get(label).copied().unwrap_or(*label);
+        let mut items = self.items.clone();
+        for item in &mut items {
+            match item {
+                Item::Label(label) => *label = first(label),
+                Item::Jump { target, size, .. } => (*target, *size) = (first(target), 0),
+                Item::Far { target, .. } | Item::Next { target, .. } | Item::Address(target) => *target = first(target),
+                Item::Bytes(_) | Item::Fixed(_) | Item::Line(_) => {}
+            }
+        }
+        items
     }
+}
+
+/// How far the program is the same in front of two places, from the back to the front.
+fn equal_items(items: &[Item], removed: usize, kept: usize, meeting: Meeting) -> Twice {
+    let mut twice = Twice { first: removed, last: removed, kept, saved: 0 };
+    let mut bytes = 0;
+    loop {
+        // Something may jump into the middle of the copy that stays, but not of the one that goes.
+        let one = item_before(items, twice.first, false);
+        let other = item_before(items, twice.kept, true);
+        let (Some(one), Some(other)) = (one, other) else { return twice };
+        if items[one] != items[other] {
+            return twice;
+        }
+        (twice.first, twice.kept) = (one, other);
+        // Every jump counts as the shortest one here. How long it is comes out later.
+        bytes += size(&items[one]).max(1);
+        twice.saved = match meeting {
+            // The jump is there already.
+            Meeting::Label(_) => bytes,
+            // Two bytes for a new one, which stands for the instruction that leaves.
+            Meeting::Way(_) => (bytes + 1).saturating_sub(2),
+        };
+    }
+}
+
+/// The next instruction towards the beginning. Labels stop the search or not, as `through_labels` says.
+fn item_before(items: &[Item], index: usize, through_labels: bool) -> Option<usize> {
+    for before in (0..index).rev() {
+        match items[before] {
+            Item::Line(_) => {}
+            Item::Label(_) if through_labels => {}
+            Item::Label(_) | Item::Fixed(_) => return None,
+            _ => return Some(before),
+        }
+    }
+    None
 }
 
 fn highest_label(item: &Item) -> usize {

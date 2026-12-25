@@ -9,13 +9,11 @@ use crate::tree::{is_comparison, one, opposite, two, Expression, Outline};
 use mote_machine::instruction as code;
 use Expression::{Number, One, Two};
 
-/// Simplify all calculations of a program.
-pub fn simplify(outline: &mut Outline) {
-    for part in &mut outline.parts {
-        for (_, step) in &mut part.steps {
-            for value in step.values_mut() {
-                *value = simplified(value.clone());
-            }
+/// Simplify all calculations of a part.
+pub fn simplify(outline: &mut Outline, part: usize) {
+    for (_, step) in &mut outline.parts[part].steps {
+        for value in step.values_mut() {
+            *value = simplified(value.clone());
         }
     }
 }

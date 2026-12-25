@@ -2,7 +2,7 @@
 //!
 //! What variables hold, and variables that can be spared.
 
-use super::effects::{of_step, of_value, without_inner, Effects};
+use super::effects::{comes_before, of_step, of_value, Effects};
 use super::paths::ways;
 use crate::assembler::number;
 use crate::complaint::Place;
@@ -18,35 +18,33 @@ use std::collections::{HashMap, HashSet};
 type Known = HashMap<Variable, Expression>;
 
 /// Put in what is known about a variable instead of reading it, and leave out steps that change nothing.
-pub fn use_known(outline: &mut Outline, effects: &[Effects]) {
-    for part in 0..outline.parts.len() {
-        let before = known_before(outline, part, effects);
-        let mut kept = Vec::new();
-        for ((place, step), known) in outline.parts[part].steps.iter().zip(before) {
-            let mut step = step.clone();
-            // `None`: nothing leads here.
-            if let Some(known) = known {
-                let known = known_inside(&step, known, effects);
-                let mut better = step.clone();
-                for value in better.values_mut() {
-                    *value = put_in(outline, value, &known);
-                }
-                // `x = x + 1` is a single instruction, and `x = 5` is two.
-                if length(outline, &better) <= length(outline, &step) {
-                    step = better;
-                }
-                if let Step::Set(variable, value) = &step {
-                    let already = known.get(variable);
-                    let same = fixed(value, &known).is_some_and(|number| already == Some(&Expression::Number(number)));
-                    if same || already == Some(value) || *value == Expression::Variable(*variable) {
-                        continue;
-                    }
+pub fn use_known(outline: &mut Outline, part: usize, effects: &[Effects]) {
+    let before = known_before(outline, part, effects);
+    let mut kept = Vec::new();
+    for ((place, step), known) in outline.parts[part].steps.iter().zip(before) {
+        let mut step = step.clone();
+        // `None`: nothing leads here.
+        if let Some(known) = known {
+            let known = known_inside(&step, known, effects);
+            let mut better = step.clone();
+            for value in better.values_mut() {
+                *value = put_in(outline, value, &known);
+            }
+            // `x = x + 1` is a single instruction, and `x = 5` is two.
+            if length(outline, &better) <= length(outline, &step) {
+                step = better;
+            }
+            if let Step::Set(variable, value) = &step {
+                let already = known.get(variable);
+                let same = fixed(value, &known).is_some_and(|number| already == Some(&Expression::Number(number)));
+                if same || already == Some(value) || *value == Expression::Variable(*variable) {
+                    continue;
                 }
             }
-            kept.push((*place, step));
         }
-        outline.parts[part].steps = kept;
+        kept.push((*place, step));
     }
+    outline.parts[part].steps = kept;
 }
 
 /// What is known in front of every step of a part. `None` for a step to which nothing leads.
@@ -254,48 +252,44 @@ fn needed_after(outline: &Outline, part: usize, effects: &[Effects]) -> Vec<Need
 }
 
 /// Leave out steps that set a variable nobody reads any more.
-pub fn spare_unread(outline: &mut Outline, effects: &[Effects]) {
-    for part in 0..outline.parts.len() {
-        let needed = needed_after(outline, part, effects);
-        let mut needed = needed.iter();
-        outline.parts[part].steps.retain(|(_, step)| {
-            let needed = needed.next();
-            match (step, needed) {
-                (Step::Set(variable, value), Some(needed)) => {
-                    needed.contains(variable) || !of_value(value, effects).changes_nothing()
-                }
-                _ => true,
+pub fn spare_unread(outline: &mut Outline, part: usize, effects: &[Effects]) {
+    let needed = needed_after(outline, part, effects);
+    let mut needed = needed.iter();
+    outline.parts[part].steps.retain(|(_, step)| {
+        let needed = needed.next();
+        match (step, needed) {
+            (Step::Set(variable, value), Some(needed)) => {
+                needed.contains(variable) || !of_value(value, effects).changes_nothing()
             }
-        });
-    }
+            _ => true,
+        }
+    });
 }
 
 /// Where a variable gets a value that is read only once, calculate it right there: `t = adc.read(2) : print t` becomes
 /// `print adc.read(2)`. Nothing has to be stored then.
-pub fn use_directly(outline: &mut Outline, effects: &[Effects]) {
-    for part in 0..outline.parts.len() {
-        let needed = needed_after(outline, part, effects);
-        let mut steps = outline.parts[part].steps.clone();
-        let mut gone = vec![false; steps.len()];
-        for index in 0..steps.len() {
-            let Step::Set(variable, value) = steps[index].1.clone() else { continue };
-            let Some(reader) = only_reader(&steps, &gone, index, variable, &value, &needed, effects) else { continue };
-            let mut better = steps[reader].1.clone();
-            for place in better.values_mut() {
-                replace(place, variable, &value);
-            }
-            let before = length(outline, &steps[index].1) + length(outline, &steps[reader].1);
-            let cells = better.values().iter().map(|value| cells(value)).max().unwrap_or(0);
-            // `x = x + 1` is a short instruction, and `print x + 1` can be longer than the two.
-            if length(outline, &better) < before && cells <= MOST_CELLS {
-                steps[reader].1 = better;
-                gone[index] = true;
-            }
+pub fn use_directly(outline: &mut Outline, part: usize, effects: &[Effects]) {
+    let needed = needed_after(outline, part, effects);
+    let mut steps = outline.parts[part].steps.clone();
+    let mut gone = vec![false; steps.len()];
+    for index in 0..steps.len() {
+        let Step::Set(variable, value) = steps[index].1.clone() else { continue };
+        let Some(reader) = only_reader(&steps, &gone, index, variable, &value, &needed, effects) else { continue };
+        let mut better = steps[reader].1.clone();
+        for place in better.values_mut() {
+            place.replace(&Expression::Variable(variable), &value);
         }
-        let mut gone = gone.iter();
-        steps.retain(|_| gone.next() == Some(&false));
-        outline.parts[part].steps = steps;
+        let before = length(outline, &steps[index].1) + length(outline, &steps[reader].1);
+        let cells = better.values().iter().map(|value| cells(value)).max().unwrap_or(0);
+        // `x = x + 1` is a short instruction, and `print x + 1` can be longer than the two.
+        if length(outline, &better) < before && cells <= MOST_CELLS {
+            steps[reader].1 = better;
+            gone[index] = true;
+        }
     }
+    let mut gone = gone.iter();
+    steps.retain(|_| gone.next() == Some(&false));
+    outline.parts[part].steps = steps;
 }
 
 /// Values that are calculated in one go wait on the stack for each other. A variable that is spared is not worth more
@@ -330,7 +324,7 @@ fn only_reader(
             // A procedure that is called in this step may read it or change it, too.
             let mut rest = step.clone();
             for place in rest.values_mut() {
-                replace(place, variable, &Expression::Number(0));
+                place.replace(&Expression::Variable(variable), &Expression::Number(0));
             }
             let rest = match &rest {
                 Step::Set(_, value) => of_value(value, effects),
@@ -342,7 +336,7 @@ fn only_reader(
             // What the step does before it reads the variable will come before the calculation.
             let mut before = Effects::default();
             for value in step.values() {
-                if comes_before(value, variable, effects, &mut before) {
+                if comes_before(value, &Expression::Variable(variable), effects, &mut before) {
                     break;
                 }
             }
@@ -360,34 +354,9 @@ fn only_reader(
     None
 }
 
-/// Collect what the machine does in a calculation before it reads the variable. Gives whether it does read it.
-fn comes_before(value: &Expression, variable: Variable, effects: &[Effects], before: &mut Effects) -> bool {
-    if *value == Expression::Variable(variable) {
-        return true;
-    }
-    for inner in value.inner() {
-        if comes_before(inner, variable, effects, before) {
-            return true;
-        }
-    }
-    before.add(&without_inner(value, effects));
-    false
-}
-
 fn count_reads(value: &Expression, variable: Variable) -> usize {
     let inner: usize = value.inner().iter().map(|inner| count_reads(inner, variable)).sum();
     inner + usize::from(*value == Expression::Variable(variable))
-}
-
-/// Put a calculation in the place of a variable.
-fn replace(place: &mut Expression, variable: Variable, value: &Expression) {
-    if *place == Expression::Variable(variable) {
-        *place = value.clone();
-        return;
-    }
-    for inner in place.inner_mut() {
-        replace(inner, variable, value);
-    }
 }
 
 /// How many cells of the stack a calculation takes, with its result.

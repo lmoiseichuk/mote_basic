@@ -191,6 +191,18 @@ end sub
     }
 }
 
+/// A sensor knows its program by the checksum, so the same text always has to give the same bytes. Rust's hash tables
+/// have another order in every run, and the translator uses them.
+#[test]
+fn the_same_text_gives_the_same_bytes() {
+    for path in programs() {
+        let first = load(&path.to_string_lossy()).unwrap().bytes;
+        for _ in 0..5 {
+            assert_eq!(load(&path.to_string_lossy()).unwrap().bytes, first, "{}", path.display());
+        }
+    }
+}
+
 /// Every byte of a program belongs to an instruction, and the listing finds the end by itself, with
 /// and without the source.
 #[test]

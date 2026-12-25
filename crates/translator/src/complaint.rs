@@ -3,7 +3,7 @@
 //! What the translator says about a program: where, and what is wrong there.
 
 /// A line of a source file.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Hash)]
 pub struct Place {
     /// The file's number, in the order in which the files were read. 0 is the program itself.
     pub file: usize,

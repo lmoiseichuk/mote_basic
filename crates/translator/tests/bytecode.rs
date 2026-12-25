@@ -363,7 +363,7 @@ fn many_layers_of_procedures() {
         ));
     }
     text.push_str("function f30 (n)\nf30 = n\nend function\n");
-    let translation = translated(&text);
+    let translation = written(&text);
     assert!(!translation.recursive);
     match Program::open(&translation.bytes) {
         // Every layer holds the way back, its argument, and one sum that waits. The innermost one
