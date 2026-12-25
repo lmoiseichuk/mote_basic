@@ -1,0 +1,45 @@
+' Calls, and little else: two switches are pressed 30,000 times each. The first one changes with every press, and
+' the second one with every third.
+'
+' In Wren a switch is an object with methods, and the second one is derived from the first. BASIC has no objects:
+' here a switch is a number, its values stand in arrays, and the methods are functions that get this number.
+declare function value (switch)
+declare function toggle (switch)
+declare function toggle.nth (switch)
+const presses = 10000, simple = 0, nth = 1
+dim shared state(1), count(1), count.max(1)
+
+state(simple) = -1
+for i = 1 to presses
+  last = value(toggle(simple))
+  last = value(toggle(simple))
+  last = value(toggle(simple))
+next
+print last; value(simple)
+
+state(nth) = -1 : count.max(nth) = 3
+for i = 1 to presses
+  last = value(toggle.nth(nth))
+  last = value(toggle.nth(nth))
+  last = value(toggle.nth(nth))
+next
+print last; value(nth)
+
+function value (switch)
+  value = state(switch)
+end function
+
+function toggle (switch)
+  state(switch) = not state(switch)
+  toggle = switch
+end function
+
+function toggle.nth (switch)
+  count(switch) = count(switch) + 1
+  if count(switch) >= count.max(switch) then
+    toggle.nth = toggle(switch)
+    count(switch) = 0
+  else
+    toggle.nth = switch
+  end if
+end function

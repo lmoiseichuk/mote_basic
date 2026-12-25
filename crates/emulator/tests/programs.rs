@@ -2,7 +2,7 @@
 //!
 //! Programs from BASIC to their output.
 //!
-//! `tests/expected` holds what FreeBASIC prints for the examples and the tests; see
+//! `tests/expected` holds what FreeBASIC prints for the examples, the tests and the benchmarks; see
 //! `tools/compare_with_freebasic.sh`. The emulator has to print the same.
 
 use mote_emulator::board::{time, Board, Style};
@@ -24,7 +24,7 @@ fn repository() -> PathBuf {
 /// All BASIC programs of the repository.
 fn programs() -> Vec<PathBuf> {
     let mut programs = Vec::new();
-    for folder in ["examples", "tests"] {
+    for folder in ["benchmarks", "examples", "tests"] {
         for entry in fs::read_dir(repository().join(folder)).unwrap() {
             let path = entry.unwrap().path();
             if path.extension().is_some_and(|ending| ending == "bas") {
@@ -32,7 +32,7 @@ fn programs() -> Vec<PathBuf> {
             }
         }
     }
-    assert!(programs.len() >= 9);
+    assert!(programs.len() >= 13);
     programs
 }
 
@@ -69,7 +69,8 @@ fn output_of(text: &str) -> String {
 
 #[test]
 fn every_program_prints_what_freebasic_prints() {
-    let limits = Limits { sleeps: 3, ..Limits::default() };
+    // The benchmarks need the memory of a large chip, and this is what the ESP32-C6 gives a program.
+    let limits = Limits { sleeps: 3, cells: 32_768, ..Limits::default() };
     for path in programs() {
         let name = path.file_stem().unwrap().to_string_lossy().into_owned();
         let expected = fs::read_to_string(repository().join(format!("tests/expected/{name}.txt"))).unwrap();
