@@ -1,0 +1,11 @@
+# The CH32X035: 62 KB of flash and 20 KB of RAM.
+#   cargo build --release --config chips/ch32x035.toml --features time,print_serial,adc
+[build]
+# This processor has 32 registers, and it multiplies and divides in hardware. It also has the atomic
+# instructions, `a`, but the crate qingke warns that they do not work as they should. Nothing here needs them,
+# so this is the target without them.
+target = "riscv32imc-unknown-none-elf"
+
+[target.riscv32imc-unknown-none-elf]
+# The names are explained in ch32v002.toml.
+rustflags = ['--cfg=chip="ch32x035"', "-C", "target-feature=+relax"]
