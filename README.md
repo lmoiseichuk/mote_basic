@@ -5,9 +5,9 @@ A small BASIC for small sensors: the idea of
 and up, modular and updatable over the air.
 
 **Status, December 2026:** the translator works, and so does the emulator, which runs programs on the PC.
-The interpreter has run all examples and tests on a CH32V002, a CH32X035 and an ESP32-C6. The first
-[firmware](doc/firmware.md), for the CH32V002, has modules for `print`, `sleep`, the ADC, pins and an analogue
-output. The radio, the files and boot are still to be written.
+There is [firmware](doc/firmware.md) for the CH32V003, the CH32V002, the CH32X035 and the ESP32-C6, with modules for
+`print`, `sleep`, the ADC, pins and an analogue output. The tests of the language print the same on all four chips as
+with FreeBASIC. The radio, the files and boot are still to be written.
 
 ## What it is for
 
@@ -192,7 +192,7 @@ repository.
 | fast build | 2,476 | 2,444 | 2,280 | 2,086 | 1,892 |
 
 Checking a program file before it starts takes 74 to 128 bytes more, and printing numbers 114 to 320. A whole
-firmware for the CH32V002 has [2.5 KB, or 4.3 KB with its modules](doc/firmware.md#the-modules).
+firmware for a CH32 chip has [about 2.5 KB, and 4.0 to 4.3 KB with its modules](doc/firmware.md#the-modules).
 
 Three programs of 68 lines together, a thermometer with a chart, a pump controller and a ball game, take 502
 bytes as bytecode and 900 to 1,000 as native code on the CH32V002. So BASIC saves flash only from about 280
@@ -225,10 +225,12 @@ instructions an hour, about one and a half milliseconds on a CH32V002 at 8 MHz.
 | `crates/translator` | BASIC to bytecode |
 | `crates/emulator` | the command `mote` |
 | `ports/ch32` | the firmware for CH32 chips |
-| `doc` | [the language](doc/language.md), [the firmware](doc/firmware.md) and [the bytecode](doc/bytecode.md) |
+| `ports/esp32c6` | the firmware for the ESP32-C6 |
+| `doc` | [the language](doc/language.md), [the firmware](doc/firmware.md), [pins and wires](doc/pinmap.md) and [the bytecode](doc/bytecode.md) |
 | `examples` | programs for sensors |
 | `tests` | programs that try every part of the language, what each has to print, and what the translator refuses |
 | `freebasic` | the device functions for FreeBASIC on a PC |
+| `tools` | the comparison with FreeBASIC, and the drawings of the wires |
 
 `cargo test` checks the crates and compares these pages with them.
 `tools/compare_with_freebasic.sh` runs all examples and tests with FreeBASIC, which wrote the expected

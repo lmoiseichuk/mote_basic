@@ -40,6 +40,25 @@ fn rows(page: &str) -> Vec<Vec<&str>> {
     rows
 }
 
+/// The rows of the table whose first line begins with this cell, and that line itself.
+fn table<'a>(page: &'a str, first: &str) -> Vec<Vec<&'a str>> {
+    let begin = page.find(&format!("\n| {first} |")).unwrap_or_else(|| panic!("no table `{first}`"));
+    let rest = &page[begin + 1..];
+    let mut rows = rows(&rest[..rest.find("\n\n").unwrap_or(rest.len())]);
+    rows.remove(1); // the line `|---|---|` under the first one
+    rows
+}
+
+/// The names of the files in a folder, without their endings.
+fn files(folder: &Path) -> Vec<String> {
+    let mut names = Vec::new();
+    for entry in std::fs::read_dir(folder).unwrap() {
+        names.push(entry.unwrap().path().file_stem().unwrap().to_string_lossy().into_owned());
+    }
+    names.sort();
+    names
+}
+
 /// The codes in a text such as `00 to 1f` or `48`.
 fn codes(text: &str) -> std::ops::RangeInclusive<u8> {
     let number = |text: &str| match u8::from_str_radix(text.trim(), 16) {
@@ -225,29 +244,51 @@ fn the_language_page_has_all_device_functions() {
     }
 }
 
-/// Every module of the firmware has its row on the firmware page, and can be chosen by that name.
+/// Every module of a firmware has its row on the firmware page, and can be chosen by that name.
 #[test]
 fn the_firmware_page_has_all_modules() {
-    let port = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ports/ch32");
-    let mut files = Vec::new();
-    // A firmware without any module has no such folder, and that is fine, as long as the page agrees.
-    for entry in std::fs::read_dir(port.join("src/modules")).into_iter().flatten() {
-        let path = entry.unwrap().path();
-        files.push(path.file_stem().unwrap().to_string_lossy().into_owned());
-    }
-    files.sort();
-    let mut on_page = Vec::new();
-    for row in rows(FIRMWARE) {
-        // The third column of this table is a number of bytes.
-        if row.len() == 4 && row[2].parse::<u32>().is_ok() {
-            on_page.push(row[0]);
+    let ports = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ports");
+    let mut modules = Vec::new();
+    for port in ["ch32", "esp32c6"] {
+        let settings = std::fs::read_to_string(ports.join(port).join("Cargo.toml")).unwrap();
+        for module in files(&ports.join(port).join("src/modules")) {
+            assert!(settings.contains(&format!("\n{module} = [")), "{port}: {module} is no feature");
+            modules.push(module);
         }
     }
+    modules.sort();
+    modules.dedup();
+    let mut on_page: Vec<_> = table(FIRMWARE, "feature")[1..].iter().map(|row| row[0]).collect();
     on_page.sort();
-    assert_eq!(on_page, files);
-    let settings = std::fs::read_to_string(port.join("Cargo.toml")).unwrap();
-    for module in on_page {
-        assert!(settings.contains(&format!("\n{module} = [")), "{module} is no feature");
+    assert_eq!(on_page, modules);
+    // The table of sizes has a row for each module of the CH32 chips. Two rows more count several modules together.
+    let sizes = table(FIRMWARE, "bytes of flash");
+    for module in files(&ports.join("ch32/src/modules")) {
+        assert!(sizes.iter().any(|row| row[0] == module), "{module} has no size");
+    }
+}
+
+/// Every chip has its column, with the numbers that stand in its source.
+#[test]
+fn the_firmware_page_has_all_chips() {
+    let ports = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ports");
+    let chips = files(&ports.join("ch32/chips"));
+    let on_page = |row: &[&str]| {
+        let mut names: Vec<_> = row[1..].iter().map(|name| name.to_lowercase()).collect();
+        names.sort();
+        names
+    };
+    assert_eq!(on_page(&table(FIRMWARE, "bytes of flash")[0]), chips);
+    let rows = table(FIRMWARE, "for a program");
+    assert_eq!(on_page(&rows[0]), [&chips[..], &["esp32-c6".to_string()]].concat());
+    for (column, chip) in rows[0].iter().enumerate().skip(1) {
+        let source = match chip.to_lowercase().as_str() {
+            "esp32-c6" => ports.join("esp32c6/src/main.rs"),
+            name => ports.join(format!("ch32/src/chips/{name}.rs")),
+        };
+        let source = std::fs::read_to_string(source).unwrap().replace('_', "");
+        let wanted = format!("const NUMBERS: usize = {};", rows[1][column].replace(',', ""));
+        assert!(source.contains(&wanted), "{chip}: {wanted}");
     }
 }
 

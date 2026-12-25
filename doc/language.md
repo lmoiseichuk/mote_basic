@@ -190,11 +190,11 @@ What gives a value needs brackets. All else can be written in three ways: `pin.w
 `pin.write(4, 1)` and `call pin.write(4, 1)`.
 
 **Analogue values** go from 0 for ground to 4095 for the supply voltage, on every chip. One that measures
-less finely gives them in larger steps.
+less finely gives them in larger steps. On the ESP32-C6, `adc.read` gives 4095 for 3.3 volts.
 
 **Pins** have the numbers that stand on the board. On a CH32 they begin with a letter, and that is a hexadecimal
-digit: PC4 is `&hC4`, and PD6 is `&hD6`. Which pins and channels there are stands with
-[the firmware](firmware.md#the-modules).
+digit: PC4 is `&hC4`, and PD6 is `&hD6`. On an ESP32 they are plain numbers. Which pins and channels each chip has
+stands with [pins and wires](pinmap.md#the-pins-of-the-modules).
 
 The CH32V003, CH32V002, CH32X035, ESP32-C3 and ESP32-C6 cannot make an analogue voltage. There
 `dac.write` switches a pin very fast, and the value sets for how much of the time it is on. A resistor

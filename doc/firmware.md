@@ -1,7 +1,12 @@
 # The firmware
 
 The native part of a sensor: a core that runs the BASIC program, and modules for what the hardware can do.
-So far there is one for the CH32V002, in [`ports/ch32`](../ports/ch32).
+There is one firmware for each family of chips:
+
+| folder | chips |
+|---|---|
+| [`ports/ch32`](../ports/ch32) | CH32V003, CH32V002 and CH32X035 |
+| [`ports/esp32c6`](../ports/esp32c6) | ESP32-C6 |
 
 ## The core
 
@@ -15,51 +20,85 @@ program gets its stub.
 
 So a module can be added, replaced or left out, and neither the core nor any program has to change.
 
+What each chip has for a program:
+
+| for a program | CH32V003 | CH32V002 | CH32X035 | ESP32-C6 |
+|---|---|---|---|---|
+| numbers in the RAM | 320 | 704 | 4,096 | 32,768 |
+| bytes for the program file | 8,192 | 8,192 | 55,296 | 65,536 |
+
 ## The modules
 
-| feature | in BASIC | bytes | what it does on a CH32V002 |
-|---|---|---|---|
-| `adc` | `adc.read` | 192 | channels 0 to 7 are PA2, PA1, PC4, PD2, PD3, PD5, PD6 and PD4, and channel 8 is a fixed voltage of 1.2 V |
-| `dac` | `dac.write` | 198 | channel 0 is PA2, switched about 2,000 times a second. It stands still in deep sleep |
-| `pin` | `pin.read`, `pin.write` | 454 | all pins except PD1, the probe's wire. A pin that is read gets a weak resistor to the supply |
-| `print_memory` | `print` | 374 | keeps the newest 512 letters in the RAM, where the probe reads them |
-| `print_serial` | `print` | 472 | PD6 sends with 115,200 baud, 8 data bits, no parity, 1 stop bit |
-| `time` | `sleep`, `time.pause` | 522 | sleeps in standby, where only the slow clock runs. It is measured before every sleep |
+| feature | in BASIC | what it does |
+|---|---|---|
+| `adc` | `adc.read` | measures a voltage |
+| `dac` | `dac.write` | makes a voltage: a pin goes on and off, 2,000 times a second on the CH32 chips and 19,500 times on the ESP32-C6. In deep sleep it stands still |
+| `pin` | `pin.read`, `pin.write` | sets a pin, or reads it. A pin that is read gets a weak resistor to the supply |
+| `print_memory` | `print` | on the CH32 chips: keeps the newest letters in the RAM, where the probe reads them |
+| `print_serial` | `print` | on the CH32 chips: sends with 115,200 baud, 8 data bits, no parity, 1 stop bit |
+| `print_usb` | `print` | on the ESP32-C6: a serial port for the computer at the USB cable |
+| `time` | `sleep`, `time.pause` | sleeps as deeply as the chip can, and waits |
 
-The core has 2,520 bytes, and the bytes in the table are what each module adds to it.
-[`sizes.sh`](../ports/ch32/sizes.sh) measures them.
+**[Pins and wires](pinmap.md)** says which pins they use on each chip.
 
 **One name can have several modules.** `print_serial` and `print_memory` are both the module `print`, and a
 firmware has one of them. A program does not know which.
 
-The supply voltage in millivolts, from the fixed voltage inside the chip:
+The CH32 chips have little flash, so every byte counts there. This is what [`sizes.sh`](../ports/ch32/sizes.sh)
+measures: the core, what a single module adds to it, and a firmware with all of them.
+
+| bytes of flash | CH32V003 | CH32V002 | CH32X035 |
+|---|---|---|---|
+| the core | 2,560 | 2,520 | 2,440 |
+| `adc` | 320 | 232 | 230 |
+| `dac` | 188 | 204 | 172 |
+| `pin` | 490 | 490 | 526 |
+| `print_memory` | 448 | 430 | 410 |
+| `print_serial` | 540 | 524 | 474 |
+| `time` | 570 | 594 | 394 |
+| all but `print_memory` | 4,312 | 4,216 | 4,036 |
+| the same, built for speed | 4,924 | 4,904 | 4,646 |
+
+Together the modules need less than each for itself, because they share some code. On the ESP32-C6 the core has
+18 KB and a firmware with all modules 32 KB, nearly all of it for the chip itself. That is little there, with 4 MB of
+flash.
+
+**`adc.read` compares with the supply on the CH32 chips,** so 4095 is the supply voltage, whatever that is at the
+moment. A fixed voltage of 1.2 volts inside the chip tells how much it is, in millivolts:
 
 ```basic
-print 1200 * 4096 \ adc.read(8); "mV"
+const inside = 8                ' the channel: 15 on the CH32X035
+print 1200 * 4096 \ adc.read(inside); "mV"
 ```
 
-**`sleep` is as exact as the processor's clock,** for which the datasheet allows 2 %. On the chip that was
-tried, it took 0.8 % too long.
+On the ESP32-C6, 4095 stands for 3.3 volts, however high the supply is.
+
+**`sleep` is as exact as the processor's clock.** That of the CH32 chips may be wrong by 2 %, as their datasheets say.
+On the CH32V002 that was tried, `sleep` took 0.8 % too long. The CH32X035 takes about half a milliamp in deep
+sleep, many times as much as the other two, so it is not a chip for batteries. The ESP32-C6 cannot sleep
+without cutting its USB cable off. While a computer is connected, `sleep` only waits there.
 
 ## Building and writing it
 
-The modules are chosen when the firmware is built. [wlink](https://github.com/ch32-rs/wlink) writes it with a
-WCH-LinkE probe:
+The modules are chosen when the firmware is built.
+
+**For a CH32 chip** the build also gets a file with the chip's name. [wlink](https://github.com/ch32-rs/wlink) writes
+the firmware with a WCH-LinkE probe:
 
 ```
 cd ports/ch32
-cargo build --release --config chips/ch32v002.toml --features time,print_serial,adc
-wlink --chip CH32V00X flash target/riscv32e-unknown-none-elf/release/mote_ch32
+cargo build --release --config chips/ch32v003.toml --features time,print_serial,adc
+wlink flash target/riscv32e-unknown-none-elf/release/mote_ch32
 ```
 
-`--profile fast --features fast,...` builds an interpreter with about 1.5 times the speed. A firmware with all
-modules but `print_memory` then has 4,956 bytes instead of 4,328.
+The CH32X035 has another kind of processor, and its firmware is in `target/riscv32imc-unknown-none-elf`.
+`--profile fast --features fast,...` builds an interpreter with about 1.5 times the speed.
 
 The BASIC program is written separately, behind the firmware, and can be changed without it:
 
 ```
 mote translate plant.bas plant.mote
-wlink --chip CH32V00X flash --address 0x08002000 plant.mote
+wlink flash --address 0x08002000 plant.mote
 ```
 
 **In deep sleep the probe cannot reach the chip.** So with the module `time` the chip stays awake for a
@@ -70,25 +109,41 @@ takes far more current, so it is not for a battery.
 If `wlink` waits for ever, open the probe's serial port with a terminal program, leave it open and try
 again. Some versions of the probe's own firmware stop until somebody reads there.
 
-The first 8 KB of the flash belong to the firmware and the other 8 KB to the program. In the RAM there is room for
-704 numbers of the program. If a firmware takes too much of either, the build fails.
+The first 8 KB of the flash belong to the firmware and the rest to the program. If a firmware takes too much of the
+flash or of the RAM, the build fails.
+
+**For the ESP32-C6** [espflash](https://github.com/esp-rs/espflash) puts the firmware, its boot loader and the table of
+the flash into one file, and [esptool](https://github.com/espressif/esptool) writes it over the USB cable:
+
+```
+cd ports/esp32c6
+cargo build --release --features time,print_usb,adc
+espflash save-image --chip esp32c6 --merge --skip-padding --flash-size 4mb target/riscv32imac-unknown-none-elf/release/mote_esp32c6 firmware.bin
+esptool --chip esp32c6 write-flash 0x0 firmware.bin
+```
+
+This also erases the BASIC program, so that is written afterwards:
+
+```
+mote translate plant.bas plant.mote
+esptool --chip esp32c6 write-flash 0x9000 plant.mote
+```
 
 ## On the workbench
 
-`print_memory` needs no pin and no wire except the probe's own:
+On the CH32 chips `print_memory` needs no pin and no wire except the probe's own:
 
 ```
-cargo build --release --config chips/ch32v002.toml --features time,print_memory,adc,probe
+cargo build --release --config chips/ch32v003.toml --features time,print_memory,adc,probe
 ./read_print.sh
 ```
 
 ## A new module
 
-1. **A file in `ports/ch32/src/modules`** with a type that is a `Device`: it answers its own functions and
-   gives `None` to all others.
-   [`adc.rs`](../ports/ch32/src/modules/adc.rs) is the shortest example.
+1. **A file in the folder `src/modules`** of the firmware, with a type that is a `Device`: it answers its own functions
+   and gives `None` to all others. [`dac.rs`](../ports/ch32/src/modules/dac.rs) is a short example.
 2. **Its name** in `modules.rs` and under `[features]` in `Cargo.toml`.
-3. **Its line in [`board.rs`](../ports/ch32/src/board.rs),** where the modules are put together.
+3. **Its line in `board.rs`,** where the modules are put together.
 
 Another form of a module that exists needs only the first two. `print` on a display would be a file
 `print_oled.rs` with an `Output`, and `board.rs` stays as it is.
@@ -101,8 +156,22 @@ finds it if one is missing. **The numbers stay for ever** once a sensor is out.
 What a module has to keep to:
 
 - **It takes no current at rest.** What it switches on, it switches off again before it answers.
-- **It never waits without an end.** `clock::wait_for` gives up after 10 milliseconds.
+- **It never waits without an end.** After 10 milliseconds or so it gives up.
 - **It gives `None` for what is not there,** such as a channel that the chip does not have. The program then
   gets its stub.
 
 Whatever does not touch the hardware belongs into `crates/modules`, where `cargo test` checks it on the PC.
+
+## A new chip
+
+**Another CH32** needs two files and its name in two more. The modules stay as they are, and if something is missing the
+compiler says what:
+
+1. **`chips/<name>.toml`** says what kind of processor it is.
+2. **`src/chips/<name>.rs`** says what the chip has, and where. [`ch32v002.rs`](../ports/ch32/src/chips/ch32v002.rs)
+   explains the names in it.
+3. **`Cargo.toml` and `main.rs`** get the chip's name where the others stand.
+
+**A chip of another family** gets a folder of its own, with a `main` that finds the program and runs it, and with its
+own modules. [`ports/esp32c6`](../ports/esp32c6) is such a one. The interpreter in `crates/machine` is the same
+everywhere, and so is the program file.
