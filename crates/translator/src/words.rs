@@ -14,28 +14,46 @@ const KNOWN: &[&str] = &[
 /// The words it may learn later: they are only work for the translator.
 const LATER: &[&str] = &[
     "andalso", "byref", "byval", "cint", "clng", "common", "defint", "enum", "eqv", "erase", "imp", "integer",
-    "lbound", "on", "option", "orelse", "swap", "type", "ubound",
+    "lbound", "on", "option", "orelse", "stop", "swap", "type", "ubound",
 ];
 
 /// Words for numbers with a fraction, which would cost the interpreter about 2.6 KB.
 const FRACTIONS: &[&str] = &[
-    "atn", "cdbl", "cos", "csng", "defdbl", "defsng", "double", "exp", "fix", "int", "log", "sin", "single", "sqr",
+    "atn",
+    "cdbl",
+    "cos",
+    "csng",
+    "defdbl",
+    "defsng",
+    "double",
+    "exp",
+    "fix",
+    "int",
+    "log",
+    "randomize",
+    "rnd",
+    "sin",
+    "single",
+    "sqr",
     "tan",
+    "timer",
 ];
 
 /// Words for text variables, which would need memory that a small sensor does not have.
 const TEXTS: &[&str] = &[
     "asc", "chr", "defstr", "instr", "lcase", "len", "lset", "ltrim", "mid", "rset", "rtrim", "spc", "str", "string",
-    "tab", "ucase", "using",
+    "tab", "ucase", "using", "val",
 ];
 
 /// Words that make no sense on a sensor: files, printers, the graphics of a PC, pointers, errors.
 const FOREIGN: &[&str] = &[
-    "access", "alias", "any", "append", "binary", "cdecl", "circle", "close", "color", "cvd", "cvi", "cvl", "cvs",
-    "defined", "draw", "dynamic", "err", "error", "field", "get", "input", "lib", "line", "local", "lock", "lprint",
-    "mkd", "mki", "mkl", "mks", "name", "open", "output", "paint", "palette", "pascal", "peek", "point", "poke",
-    "preserve", "preset", "pset", "put", "random", "redim", "resume", "sadd", "screen", "seek", "stdcall", "strptr",
-    "unlock", "varptr", "view", "width", "window", "write",
+    "access", "alias", "any", "append", "beep", "binary", "bload", "bsave", "cdecl", "chain", "chdir", "circle",
+    "clear", "close", "cls", "color", "csrlin", "cvd", "cvi", "cvl", "cvs", "defined", "draw", "dynamic", "eof", "erl",
+    "err", "error", "field", "fre", "freefile", "get", "inp", "input", "kill", "lib", "line", "loc", "local", "locate",
+    "lock", "lof", "lpos", "lprint", "mkd", "mkdir", "mki", "mkl", "mks", "name", "open", "out", "output", "paint",
+    "palette", "pascal", "pcopy", "peek", "pmap", "point", "poke", "pos", "preserve", "preset", "pset", "put",
+    "random", "redim", "reset", "resume", "rmdir", "run", "sadd", "screen", "seek", "shell", "stdcall", "stick",
+    "strig", "strptr", "system", "unlock", "varptr", "view", "wait", "width", "window", "write",
 ];
 
 /// Whether the translator understands this word.

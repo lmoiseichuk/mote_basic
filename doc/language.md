@@ -262,6 +262,9 @@ readings, `mote run --plain` prints the same, except in these cases:
   With `300& * 200` both say 60000.
 - FreeBASIC does not say in which order it calls several functions in one line. Here it is from left to
   right.
+- `command`, `date`, `environ`, `hex`, `inkey`, `left`, `oct`, `right`, `space` and `time` are functions for texts in
+  QuickBASIC, with a `$` at the end. In FreeBASIC they can be variables, but neither constants nor procedures. Here they
+  can be all of them.
 
 ## The words
 
@@ -271,9 +274,9 @@ program for QuickBASIC.
 | | |
 |---|---|
 | known | `abs` `and` `as` `call` `case` `const` `data` `declare` `deflng` `dim` `do` `else` `elseif` `end` `endif` `exit` `for` `function` `gosub` `goto` `if` `is` `let` `long` `loop` `mod` `next` `not` `or` `print` `read` `rem` `restore` `return` `select` `sgn` `shared` `static` `step` `sub` `then` `to` `until` `wend` `while` `xor` |
-| later, as they are only work for the translator | `andalso` `byref` `byval` `cint` `clng` `common` `defint` `enum` `eqv` `erase` `imp` `integer` `lbound` `on` `option` `orelse` `swap` `type` `ubound` |
-| need numbers with a fraction: about 2.6 KB more in the interpreter | `atn` `cdbl` `cos` `csng` `defdbl` `defsng` `double` `exp` `fix` `int` `log` `sin` `single` `sqr` `tan` |
-| need text variables: more memory than a small sensor has | `asc` `chr` `defstr` `instr` `lcase` `len` `lset` `ltrim` `mid` `rset` `rtrim` `spc` `str` `string` `tab` `ucase` `using` |
-| files, printers, the graphics of a PC, pointers, errors: nothing for a sensor | `access` `alias` `any` `append` `binary` `cdecl` `circle` `close` `color` `cvd` `cvi` `cvl` `cvs` `defined` `draw` `dynamic` `err` `error` `field` `get` `input` `lib` `line` `local` `lock` `lprint` `mkd` `mki` `mkl` `mks` `name` `open` `output` `paint` `palette` `pascal` `peek` `point` `poke` `preserve` `preset` `pset` `put` `random` `redim` `resume` `sadd` `screen` `seek` `stdcall` `strptr` `unlock` `varptr` `view` `width` `window` `write` |
+| later, as they are only work for the translator | `andalso` `byref` `byval` `cint` `clng` `common` `defint` `enum` `eqv` `erase` `imp` `integer` `lbound` `on` `option` `orelse` `stop` `swap` `type` `ubound` |
+| need numbers with a fraction: about 2.6 KB more in the interpreter | `atn` `cdbl` `cos` `csng` `defdbl` `defsng` `double` `exp` `fix` `int` `log` `randomize` `rnd` `sin` `single` `sqr` `tan` `timer` |
+| need text variables: more memory than a small sensor has | `asc` `chr` `defstr` `instr` `lcase` `len` `lset` `ltrim` `mid` `rset` `rtrim` `spc` `str` `string` `tab` `ucase` `using` `val` |
+| files, printers, the graphics of a PC, pointers, errors: nothing for a sensor | `access` `alias` `any` `append` `beep` `binary` `bload` `bsave` `cdecl` `chain` `chdir` `circle` `clear` `close` `cls` `color` `csrlin` `cvd` `cvi` `cvl` `cvs` `defined` `draw` `dynamic` `eof` `erl` `err` `error` `field` `fre` `freefile` `get` `inp` `input` `kill` `lib` `line` `loc` `local` `locate` `lock` `lof` `lpos` `lprint` `mkd` `mkdir` `mki` `mkl` `mks` `name` `open` `out` `output` `paint` `palette` `pascal` `pcopy` `peek` `pmap` `point` `poke` `pos` `preserve` `preset` `pset` `put` `random` `redim` `reset` `resume` `rmdir` `run` `sadd` `screen` `seek` `shell` `stdcall` `stick` `strig` `strptr` `system` `unlock` `varptr` `view` `wait` `width` `window` `write` |
 
 `deflng a-z` and `as long` say what is true here anyway, and are allowed.

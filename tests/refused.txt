@@ -645,8 +645,15 @@ line = 5
 circle x, y
 > 1: `circle`: this word of QuickBASIC has no meaning on a sensor, and it cannot be a name either
 
+sub beep (length)
+end sub
+> 1: `beep`: this word of QuickBASIC has no meaning on a sensor, and it cannot be a name either
+
 x = sqr(9)
 > 1: `sqr`: this word belongs to numbers with a fraction, and mote_basic has only whole ones
+
+timer = 30
+> 1: `timer`: this word belongs to numbers with a fraction, and mote_basic has only whole ones
 
 x = int(5)
 > 1: `int`: this word belongs to numbers with a fraction, and mote_basic has only whole ones
@@ -681,8 +688,11 @@ let 5
 end x
 > 1: `end` cannot go with `x`
 
+halt
+> 1: `halt` is unknown: it is no sub, no function, no array and no device function
+
 stop
-> 1: `stop` is unknown: it is no sub, no function, no array and no device function
+> 1: `stop`: mote_basic does not have this word yet
 
 '$include: 'nowhere.bas'
 > 1: there is no file `nowhere.bas`
