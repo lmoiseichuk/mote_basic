@@ -3,7 +3,7 @@
 //! The pages for people must say the same as the code.
 
 use mote_emulator::board::{Board, Style};
-use mote_emulator::files::{empty, list, with_wishes};
+use mote_emulator::files::{chips, empty, list, with_wishes};
 use mote_emulator::flash::CHIPS;
 use mote_emulator::image::used;
 use mote_emulator::run::{run, Limits};
@@ -540,18 +540,5 @@ fn the_page_about_the_files_is_right() {
     let shown = FILES[begin..].split_once("```").unwrap().0.lines().map(|line| line.split("    ").next().unwrap());
     assert_eq!(shown.collect::<Vec<_>>(), lines);
 
-    let mut wanted = Vec::new();
-    for chip in ["ch32v003", "ch32v002", "ch32x035", "esp32c6"] {
-        let chip = CHIPS.iter().find(|known| known.name == chip).unwrap();
-        let name = if chip.name == "esp32c6" { String::from("ESP32-C6") } else { chip.name.to_uppercase() };
-        let page_size = if chip.page_size == 4096 { String::from("4,096") } else { chip.page_size.to_string() };
-        let count = empty(*chip).entries().count();
-        // Most chips give what the firmware leaves of all their pages.
-        let pages = match chip.is_behind_firmware {
-            true => format!("{} with the firmware", chip.end() / chip.page_size),
-            false => format!("{} for the files", chip.size / chip.page_size),
-        };
-        wanted.push(vec![name, page_size, pages, count.to_string()]);
-    }
-    assert_eq!(table(FILES, "chip")[1..], wanted);
+    assert!(FILES.contains(&format!("$ tools/linux64/mote chips\n{}```", chips())));
 }

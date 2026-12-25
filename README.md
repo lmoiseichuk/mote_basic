@@ -79,6 +79,7 @@ played by the PC. On another PC, `cargo install --path crates/emulator` builds a
 | `mote list plant.bas` | shows [the bytecode](doc/bytecode.md#an-example), with a comment behind every byte |
 | `mote translate plant.bas plant.mote --list plant.txt` | writes the file for a sensor, and the same with these comments |
 | `mote image`, `mote files`, `mote change` | are for [the flash of a sensor](doc/files.md#the-first-flash) and [updates](doc/files.md#an-update) |
+| `mote chips` | shows [what each chip has](doc/files.md#how-many-files): memory, flash and files. The option `--chip` chooses one |
 
 `mote` alone explains the rest.
 

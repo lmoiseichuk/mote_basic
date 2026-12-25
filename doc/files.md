@@ -60,16 +60,8 @@ that is saved. With `--power 7` the power fails in the middle of the seventh ste
 
 ## In the flash
 
-The first two pages are the list and its backup, called superblocks. A page is what a chip erases at once.
-
-| chip | bytes in a page | pages | files |
-|---|---|---|---|
-| CH32V003 | 64 | 256 with the firmware | 4 |
-| CH32V002 | 256 | 64 with the firmware | 20 |
-| CH32X035 | 256 | 248 with the firmware | 20 |
-| ESP32-C6 | 4,096 | 16 for the files | 20 |
-
-A superblock has at most 256 bytes, also in a larger page. All numbers have their lowest byte first.
+The first two pages are the list and its backup, called superblocks. A page is what a chip erases at once. A superblock
+has at most 256 bytes, also in a larger page. All numbers have their lowest byte first.
 
 | bytes | what |
 |---|---|
@@ -98,6 +90,42 @@ f1 01 92 00
 00 00 00 00 00 00 00 00 00 00 00 00
 00 00 00 00 00 00 00 00 31 c1 2e 42
 ```
+
+## How many files
+
+The option `--chip` tells `mote` for which chip it works. Everything else follows from that, and `mote chips` shows it:
+
+```
+$ tools/linux64/mote chips
+chip      bytes for a program  bytes of flash  in a page  files at most
+ch32v002                 2816           16384        256             20
+ch32v003                 1280           16384         64              4
+ch32x035                16384           63488        256             20
+esp32c6                131072           65536       4096             14
+```
+
+- **The page decides about the files.** The list has to fit into one, as nothing smaller can be erased. The 64 bytes of a
+  CH32V003 have places for 4 files, and 256 bytes have places for 20.
+- **On the ESP32-C6 the pages run out first.** Every file takes at least one, and the files have only 64 KB of the 4 MB
+  there. That makes 16 pages, and two of them are the list and its backup.
+- **On the CH32 chips the firmware has a part of this flash,** and the files have the rest.
+- **The memory is what `mote run plant.bas --chip ch32v003` gives to a program.** One that needs more does not start, just
+  as on the sensor.
+
+`mote files` and `mote run sensor.files` need no `--chip` for a file that exists: its list tells the size of a page.
+
+**A flash of 4 to 16 MB could hold hundreds of files.** The firmware with all modules takes less than 100 KB of it, and
+one page is long enough for a list of 340. Three things are in the way, all of them chosen because boot, main, a change
+and some numbers are only four files:
+
+| now | for a large flash |
+|---|---|
+| the firmware of the ESP32-C6 copies all files into the RAM at the start, and programs run there | they are read and run in the flash, as on the CH32 |
+| the list has 256 bytes, also in a larger page | it has the whole page |
+| an entry has one byte for the page and two for the length: enough for 1 MB, and for files of 64 KB | two bytes for each of the two page numbers and four for the length. That makes 16 bytes for an entry, and 255 files in a page of 4 KB |
+
+The CH32 would keep the short entry, because with the long one a CH32V003 would have places for only 3 files. All of
+this has to be settled before the first ESP32-C6 goes out as a sensor.
 
 ## One way to change anything
 
