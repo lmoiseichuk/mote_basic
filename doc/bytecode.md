@@ -296,7 +296,7 @@ The first 10 bytes are the header and one stub:
 This bytecode works with a stack and not with registers, because that makes it short.
 
 - **The radio is what costs.** Every byte has to be sent and received. Running costs nearly nothing: one
-  measurement of [`plant.bas`](../examples/plant.bas) takes 45 steps, about one and a half
+  measurement of [`plant.bas`](../examples/plant.bas) takes 56 instructions, about one and a half
   milliseconds on a CH32V002 at 8 MHz, and then it sleeps for an hour.
 - **Whatever has to be fast is native,** behind a device function.
 - **Registers would not be faster on the smallest chips.** A CH32V003 or CH32V002 has 16 of them, and the

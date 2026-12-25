@@ -5,12 +5,12 @@ into a chip with 512 KB of RAM. Here they are in BASIC with the same constants, 
 wren-rs, and also with [Wren](https://wren.io) in C and with [MicroPython](https://micropython.org), which were measured
 with the same programs.
 
-| program | what it does | steps |
+| program | what it does | instructions |
 |---|---|---|
-| [`fib`](fib.bas) | calculates the 24th Fibonacci number in the slowest way, five times | 6,377,096 |
-| [`list_build`](list_build.bas) | fills a list with 10,000 numbers and adds them up | 110,011 |
-| [`method_call`](method_call.bas) | calls small functions, 130,000 times | 770,027 |
-| [`binary_trees`](binary_trees.bas) | builds 1,346 trees and walks through them | 3,893,918 |
+| [`fib`](fib.bas) | calculates the 24th Fibonacci number in the slowest way, five times | 7,502,462 |
+| [`list_build`](list_build.bas) | fills a list with 10,000 numbers and adds them up | 120,013 |
+| [`method_call`](method_call.bas) | calls small functions, 130,000 times | 840,029 |
+| [`binary_trees`](binary_trees.bas) | builds 1,346 trees and walks through them | 4,791,504 |
 
 The programs print a line before and after their work, and the PC that receives these lines takes the time. The short
 ones run many times in a row. `fib` was timed for one of its five equal rounds, except on the ESP32-C6 at 160 MHz.
@@ -34,7 +34,7 @@ Two things have to be known about these numbers:
 - **The languages do not do the same work.** A number in Wren can have a fraction, and this chip has to calculate
   with such numbers in software. BASIC here has only whole numbers. In exchange it has no objects: nobody looks for the
   method that belongs to an object, and nobody collects what is not needed any more.
-- **The interpreters are not of the same size.** That of mote_basic takes about 2 KB of flash and 48 bytes of RAM,
+- **The interpreters are not of the same size.** That of mote_basic takes about 2 KB of flash and 60 bytes of RAM,
   because it also has to run on a CH32V003. wren-rs needs 23 KB of RAM before a program begins. The firmware of
   MicroPython has much in it that these programs do not need, such as the network.
 

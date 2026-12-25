@@ -63,7 +63,7 @@ fn files(folder: &Path) -> Vec<String> {
     names
 }
 
-/// What a program prints with so much memory, and how many steps it takes.
+/// What a program prints with so much memory, and how many instructions it takes.
 fn run_with(source: &str, cells: usize) -> (String, usize) {
     let translation = match translate("benchmark.bas", source, &|_| None) {
         Ok(translation) => translation,
@@ -74,7 +74,7 @@ fn run_with(source: &str, cells: usize) -> (String, usize) {
     board.style = Style::Plain;
     let program = Program::open(&translation.bytes).ok().unwrap();
     let outcome = run(&program, &mut board, &Limits { cells, ..Limits::default() }).unwrap();
-    (String::from_utf8(output).unwrap(), outcome.steps as usize)
+    (String::from_utf8(output).unwrap(), outcome.instructions as usize)
 }
 
 /// Every instruction has its row on the page, and every byte its meaning.
@@ -309,7 +309,7 @@ fn the_firmware_page_has_all_chips() {
     }
 }
 
-/// What a benchmark costs, measured again: how many steps it takes, and how many lines and bytes it has.
+/// What a benchmark costs, measured again: how many instructions it takes, and how many lines and bytes it has.
 #[test]
 fn the_benchmark_page_has_the_right_numbers() {
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -357,6 +357,23 @@ fn the_benchmark_page_has_the_right_numbers() {
     assert_eq!(last[0][1..].iter().map(|cell| number(cell)).collect::<Vec<_>>(), sums);
     for (cell, native) in last[1][4..].iter().zip(&sums[3..]) {
         assert_eq!(*cell, format!("{:.2}", *native as f64 / sums[2] as f64));
+    }
+}
+
+/// How much a sensor has to do for one measurement, as the README and the page about the bytecode say.
+#[test]
+fn a_measurement_takes_so_many_instructions() {
+    let bytes = translate("plant.bas", PLANT, &|_| None).unwrap().bytes;
+    let count = |sleeps| {
+        let mut output = Vec::new();
+        let limits = Limits { sleeps, ..Limits::default() };
+        run(&Program::open(&bytes).ok().unwrap(), &mut Board::new(&mut output), &limits).unwrap().instructions
+    };
+    // The first round has no jump back in front of it, so the second one is counted.
+    let wanted = format!("{} instructions", count(2) - count(1));
+    for (name, page) in [("README.md", README), ("doc/bytecode.md", BYTECODE)] {
+        let words: Vec<&str> = page.split_whitespace().collect();
+        assert!(words.join(" ").contains(&wanted), "{name}: {wanted}");
     }
 }
 

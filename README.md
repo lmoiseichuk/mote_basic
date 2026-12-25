@@ -58,7 +58,7 @@ $ mote run examples/plant.bas adc.read.2=521,530,518 --sleeps 2
   1:00:00   radio.send "battery", 999
   1:00:00   sleep 3600
 
-stopped after 2 sleeps, 2:00:00 on its clock, 89 steps
+stopped after 2 sleeps, 2:00:00 on its clock, 111 instructions
 49 bytes of flash, 20 bytes of memory
 missing here, so the program got their stubs: adc.read.3
 ```
@@ -189,16 +189,16 @@ There are also the results of other languages, and of every single program.
 
 | | CH32V003 | CH32V002 | CH32X035, ESP32-C6 | Cortex-M0 | Cortex-M3 |
 |---|---|---|---|---|---|
-| small build | 2,188 | 2,160 | 2,028 | 2,124 | 1,738 |
-| fast build | 2,764 | 2,720 | 2,592 | 2,550 | 2,128 |
+| small build | 2,128 | 2,100 | 1,984 | 2,092 | 1,750 |
+| fast build | 2,674 | 2,642 | 2,486 | 2,566 | 2,162 |
 
-Checking a program file before it starts takes 58 to 124 bytes more, and printing numbers 114 to 320. A whole
-firmware for a CH32 chip has [about 2.8 KB, and 4.4 to 4.6 KB with its modules](doc/firmware.md#the-modules).
+Checking a program file before it starts takes 70 to 140 bytes more, and printing numbers 114 to 320. A whole
+firmware for a CH32 chip has [about 2.7 KB, and 4.3 to 4.5 KB with its modules](doc/firmware.md#the-modules).
 
 A line of BASIC takes about [5 bytes, and 9 in native code](benchmarks/README.md#how-dense-the-bytecode-is). So BASIC
 saves flash only from about 500 lines on. A shorter program costs flash, and what it buys is the update by radio.
 
-**RAM:** 48 bytes for the interpreter, up to 88 for its stack, and 4 for every number the program keeps.
+**RAM:** 60 bytes for the interpreter, up to 100 for its stack, and 4 for every number the program keeps.
 The plant sensor needs 20.
 
 **Speed**, in thousands of instructions a second:
@@ -217,7 +217,7 @@ The plant sensor needs 20.
 
 At 48 MHz the CH32 chips wait for their flash, so six times the clock gives only 2.1 to 4.7 times the speed.
 Native code is 12 to 27 times faster, and about 70 times where a program divides a lot and the chip has a
-divide instruction. A sensor that sleeps most of its life does not notice: the plant sensor runs 62
+divide instruction. A sensor that sleeps most of its life does not notice: the plant sensor runs 56
 instructions an hour, about one and a half milliseconds on a CH32V002 at 8 MHz.
 
 ## What is where

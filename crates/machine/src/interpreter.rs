@@ -71,6 +71,8 @@ pub struct Machine<'a> {
     cells: &'a mut [i32],
     /// The next instruction.
     position: usize,
+    /// The second half of a byte that stands for two instructions, while it waits for its turn. 0 if there is none.
+    second: u8,
     /// The first free cell of the stack.
     top: usize,
     /// The first slot of the running procedure.
@@ -102,6 +104,7 @@ impl<'a> Machine<'a> {
             program,
             cells,
             position: program.start(),
+            second: 0,
             top: program.cells(),
             frame: 0,
             // A program with data values goes to the first one before it reads. Here is nothing.
@@ -114,7 +117,7 @@ impl<'a> Machine<'a> {
         })
     }
 
-    /// Run so many steps. Gives `false` once the program has ended.
+    /// Run a number of instructions. Gives `false` once the program has ended.
     ///
     /// A firmware calls this in a loop and feeds its watchdog in between.
     pub fn run<D: Device>(&mut self, device: &mut D, steps: u32) -> bool {
@@ -126,23 +129,19 @@ impl<'a> Machine<'a> {
         true
     }
 
-    /// A step is the next byte: one instruction, or two of them. Gives `false` if it was the program's end.
+    /// Run one instruction. Gives `false` if it was the program's end.
     ///
     /// `D: Device` means "any type that keeps the promise of `Device`". The compiler makes a copy of
     /// this function for the one type a firmware uses, so the call costs nothing extra.
     pub fn step<D: Device>(&mut self, device: &mut D) -> bool {
-        let byte = self.operand();
-        if byte < code::PAIRS {
-            return self.single(device, byte);
+        // `take` gives the value and leaves 0 in its place.
+        let mut byte = core::mem::take(&mut self.second);
+        if byte == 0 {
+            byte = self.operand();
+            if byte >= code::PAIRS {
+                [byte, self.second] = code::both(byte);
+            }
         }
-        let [first, second] = code::both(byte);
-        self.single(device, first);
-        self.single(device, second)
-    }
-
-    /// Run one instruction.
-    #[cfg_attr(not(feature = "fast"), inline(never))]
-    fn single<D: Device>(&mut self, device: &mut D, byte: u8) -> bool {
         let (instruction, operand) = self.instruction(byte);
         // Small numbers are the most frequent of all, so they do not wait for the questions below.
         if instruction >= code::NUMBER {
@@ -284,6 +283,7 @@ impl<'a> Machine<'a> {
     /// The instruction that a byte stands for, and its operand, which is in the same byte or in the next one.
     /// Without an operand it is 0.
     #[cfg_attr(not(feature = "fast"), inline(never))]
+    #[cfg_attr(feature = "fast", inline(always))]
     fn instruction(&mut self, byte: u8) -> (u8, usize) {
         let (instruction, operand) = match byte {
             code::ROWS.. => code::from_row(byte),

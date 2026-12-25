@@ -125,7 +125,7 @@ fn a_program_can_run_in_pieces() {
         Err(complaint) => panic!("{complaint}"),
     };
     let program = open(&translation.bytes);
-    let steps = output_with(&translation.bytes, &Limits::default(), &[]).1.steps;
+    let instructions = output_with(&translation.bytes, &Limits::default(), &[]).1.instructions;
     let mut output = Vec::new();
     let mut board = Board::new(&mut output);
     board.style = Style::Plain;
@@ -137,7 +137,7 @@ fn a_program_can_run_in_pieces() {
     }
     // The last piece found the end, and it stays the end.
     assert!(!machine.run(&mut board, 5));
-    assert_eq!(pieces, steps / 5);
+    assert_eq!(pieces, instructions / 5);
     assert_eq!(String::from_utf8(output).unwrap(), " 1  2  3  4  5  6  7  8  9 ");
 }
 
@@ -435,11 +435,11 @@ fn a_run_ends() {
     assert_eq!(outcome("print 1", &limits).stop, Stop::Ended);
     assert_eq!(outcome("do : sleep 1 : loop", &limits).stop, Stop::Sleeps);
     assert_eq!(outcome("do : x = x + 1 : loop while x > 0", &limits).stop, Stop::Busy);
-    // Many steps are fine as long as a `sleep` comes in between.
+    // Many instructions are fine as long as a `sleep` comes in between.
     let limits = Limits { sleeps: 100, ..limits };
     let working = outcome("do : for i = 1 to 100 : x = x + i : next : sleep 1 : loop", &limits);
     assert_eq!(working.stop, Stop::Sleeps);
-    assert!(working.steps > 10_000);
+    assert!(working.instructions > 10_000);
 }
 
 #[test]

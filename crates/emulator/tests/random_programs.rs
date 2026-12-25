@@ -430,15 +430,15 @@ impl Author {
     }
 }
 
-/// What a program prints in so many steps, and whether it came to its end.
-fn run(translation: &Translation, steps: usize) -> (String, bool) {
+/// What a program prints in so many instructions, and whether it came to its end.
+fn run(translation: &Translation, instructions: usize) -> (String, bool) {
     let program = Program::open(&translation.bytes).ok().unwrap();
     let mut output = Vec::new();
     let mut bench = Bench::new(&mut output);
     let mut cells = vec![0; 2048];
     let mut machine = Machine::new(program, &mut cells).ok().unwrap();
     let mut ended = false;
-    for _ in 0..steps {
+    for _ in 0..instructions {
         if bench.is_over() || !machine.step(&mut bench) {
             ended = true;
             break;
@@ -469,7 +469,7 @@ fn compare(name: &str, source: &str) -> (usize, usize) {
     let plain = translated(translate_as_written("test.bas", source, &|_| None));
     let short = translated(translate("test.bas", source, &|_| None));
     let (wanted, ended) = run(&plain, 20_000);
-    // The optimized one may take a few steps more, but it gets to the same place.
+    // The optimized one may take a few instructions more, but it gets to the same place.
     let (found, found_end) = run(&short, 30_000);
     // Without an end, both have to print the same as far as the first one came.
     let same = if ended { found_end && wanted == found } else { found.starts_with(&wanted) };
