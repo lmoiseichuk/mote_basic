@@ -1,3 +1,5 @@
+' mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+'
 ' Numbers and calculations. FreeBASIC works with 16 bits when both numbers are small and fixed, so
 ' large results begin here with a variable or with a `&` behind the number.
 deflng a-z

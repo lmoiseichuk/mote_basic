@@ -1,3 +1,5 @@
+' mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+'
 ' Procedures, arrays and data.
 deflng a-z
 declare function factorial (n)

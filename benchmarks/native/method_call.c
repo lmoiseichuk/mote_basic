@@ -1,4 +1,5 @@
 // mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+// After method_call.wren, Copyright (c) 2013-2021 Robert Nystrom and Wren Contributors under MIT License
 //
 // method_call.bas as native code. It is about calls, so the compiler has to leave them in.
 #include "device.h"

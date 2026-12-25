@@ -64,6 +64,8 @@ stopped after 2 sleeps, 2:00:00 on its clock, 111 instructions
 missing here, so the program got their stubs: adc.read.3
 ```
 
+[The other examples](examples/README.md) tell in their first lines how to try them.
+
 The interpreter in it is the same code that runs on a sensor; only the device functions are played by the PC.
 `mote list` shows the bytecode, `mote translate` writes the file for a sensor, and `mote` alone explains the
 rest. `cargo install --path crates/emulator` installs it.
@@ -75,7 +77,7 @@ Because of the radio. An HC-12 takes 9,600 baud by default, and every byte costs
 | what is sent | bytes | time at 9,600 baud |
 |---|---|---|
 | firmware that fills a 16 KB chip | 16,384 | 17 s |
-| [`irrigation.bas`](examples/irrigation.bas), 55 lines | 213 | 0.22 s |
+| [`irrigation.bas`](examples/irrigation.bas), 62 lines | 213 | 0.22 s |
 
 Listening costs even more. An HC-12 draws [about 16 mA](https://www.elecrow.com/download/HC-12.pdf)
 while it listens in its default mode. Five seconds an hour take 0.5 mAh a day; listening all the time
@@ -198,8 +200,8 @@ There are also the results of other languages, and of every single program.
 Checking a program file before it starts takes 70 to 140 bytes more, and printing numbers 114 to 320. A whole
 firmware for a CH32 chip has [about 2.6 KB, and 4.2 to 4.4 KB with its modules](doc/firmware.md#the-modules).
 
-A line of BASIC takes about [4 bytes, and 8 in native code](benchmarks/README.md#how-dense-the-bytecode-is). So BASIC
-saves flash only from about 550 lines on. A shorter program costs flash, and what it buys is the update by radio.
+A line of BASIC takes about [3.5 bytes, and 7 in native code](benchmarks/README.md#how-dense-the-bytecode-is). So BASIC
+saves flash only from about 650 lines on. A shorter program costs flash, and what it buys is the update by radio.
 
 **RAM:** 60 bytes for the interpreter, up to 100 for its stack, and 4 for every number the program keeps.
 The plant sensor needs 20.
@@ -234,7 +236,7 @@ milliseconds on a CH32V002 at 8 MHz.
 | `ports/ch32` | the firmware for CH32 chips |
 | `ports/esp32c6` | the firmware for the ESP32-C6 |
 | `doc` | [the language](doc/language.md), [the files](doc/files.md), [the firmware](doc/firmware.md), [pins and wires](doc/pinmap.md) and [the bytecode](doc/bytecode.md) |
-| `examples` | programs for sensors |
+| `examples` | [programs for sensors](examples/README.md) |
 | `benchmarks` | programs to compare the speed and the size with other languages, and [the results](benchmarks/README.md) |
 | `tests` | programs that try every part of the language, what each has to print, and what the translator refuses |
 | `freebasic` | the device functions for FreeBASIC on a PC |

@@ -1,3 +1,5 @@
+' mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+'
 ' Included by include.bas. Alone it does nothing.
 function median (a, b, c)
   if a > b then low = b : high = a else low = a : high = b

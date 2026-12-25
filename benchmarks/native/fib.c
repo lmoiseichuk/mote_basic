@@ -1,4 +1,5 @@
 // mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+// After fib.wren, Copyright (c) 2013-2021 Robert Nystrom and Wren Contributors under MIT License
 //
 // fib.bas as native code.
 #include "device.h"

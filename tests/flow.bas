@@ -1,3 +1,5 @@
+' mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+'
 ' Loops, decisions and jumps.
 deflng a-z
 ' A loop knows its end from the start on, and its variable is one step further afterwards.

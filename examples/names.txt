@@ -1,3 +1,5 @@
+' mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+'
 ' The names that go over the radio, and their numbers. All sensors and the receiver use this one list.
 '
 ' A number stays with its name for ever: a sensor in the garden goes on sending the numbers of the day its program was

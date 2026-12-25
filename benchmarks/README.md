@@ -12,6 +12,9 @@ with the same programs.
 | [`method_call`](method_call.bas) | calls small functions, 130,000 times | 840,029 |
 | [`binary_trees`](binary_trees.bas) | builds 1,346 trees and walks through them | 4,791,504 |
 
+Wren is under the MIT licence, and so are these programs: each one names
+[the original](https://github.com/wren-lang/wren/tree/main/test/benchmark) and its authors.
+
 The programs print a line before and after their work, and the PC that receives these lines takes the time. The short
 ones run many times in a row. `fib` was timed for one of its five equal rounds, except on the ESP32-C6 at 160 MHz.
 
@@ -70,7 +73,7 @@ stays the same. Smaller trees are less work.
 
 ## How dense the bytecode is
 
-Bytes of the four programs and of the [examples](../examples). The native code is C, built with GCC for small code.
+Bytes of the four programs and of the [examples](../examples/README.md). The native code is C, built with GCC for small code.
 The functions that a program calls are not counted, on either side, and that includes the compiler's own for
 multiplying and dividing: a firmware has them once. [`native/sizes.sh`](native/sizes.sh) measures all this and writes
 the table.
@@ -78,28 +81,28 @@ the table.
 | in bytes | lines | as text | bytecode | native, CH32V003 | CH32V002 | CH32X035, ESP32-C6 |
 |---|---|---|---|---|---|---|
 | `fib` | 7 | 154 | 41 | 80 | 90 | 94 |
-| `list_build` | 8 | 222 | 45 | 62 | 62 | 62 |
-| `method_call` | 35 | 905 | 105 | 200 | 200 | 200 |
-| `binary_trees` | 39 | 1,213 | 265 | 505 | 501 | 513 |
-| `alarm` | 67 | 1,680 | 182 | 312 | 312 | 304 |
-| `button` | 70 | 1,605 | 208 | 474 | 478 | 474 |
-| `calibrate` | 46 | 1,243 | 282 | 579 | 575 | 583 |
-| `chart` | 22 | 609 | 142 | 320 | 320 | 260 |
-| `game` | 31 | 1,099 | 207 | 382 | 378 | 334 |
-| `garden_light` | 41 | 1,149 | 177 | 294 | 294 | 290 |
-| `greenhouse` | 56 | 1,642 | 256 | 525 | 517 | 477 |
-| `irrigation` | 55 | 1,602 | 213 | 456 | 448 | 404 |
-| `meter` | 16 | 356 | 71 | 113 | 113 | 113 |
+| `list_build` | 12 | 226 | 45 | 62 | 62 | 62 |
+| `method_call` | 37 | 908 | 105 | 200 | 200 | 200 |
+| `binary_trees` | 45 | 1,220 | 265 | 505 | 501 | 513 |
+| `alarm` | 83 | 1,835 | 182 | 312 | 312 | 304 |
+| `button` | 84 | 1,873 | 208 | 474 | 478 | 474 |
+| `calibrate` | 48 | 1,276 | 282 | 579 | 575 | 583 |
+| `chart` | 29 | 679 | 142 | 320 | 320 | 260 |
+| `game` | 52 | 1,157 | 207 | 382 | 378 | 334 |
+| `garden_light` | 57 | 1,270 | 177 | 294 | 294 | 290 |
+| `greenhouse` | 62 | 1,728 | 256 | 525 | 517 | 477 |
+| `irrigation` | 62 | 1,662 | 213 | 456 | 448 | 404 |
+| `meter` | 17 | 378 | 71 | 113 | 113 | 113 |
 | `plant` | 12 | 229 | 34 | 56 | 56 | 54 |
-| `pump` | 37 | 997 | 99 | 210 | 206 | 194 |
-| `rain` | 45 | 946 | 122 | 272 | 270 | 240 |
-| `solar` | 47 | 1,295 | 189 | 400 | 394 | 376 |
-| `tank` | 58 | 1,477 | 195 | 380 | 376 | 360 |
-| `thermostat` | 47 | 1,210 | 181 | 324 | 304 | 280 |
-| all | 739 | 19,633 | 3,014 | 5,944 | 5,894 | 5,612 |
+| `pump` | 44 | 1,026 | 99 | 210 | 206 | 194 |
+| `rain` | 48 | 977 | 122 | 272 | 270 | 240 |
+| `solar` | 53 | 1,359 | 189 | 400 | 394 | 376 |
+| `tank` | 65 | 1,572 | 195 | 380 | 376 | 360 |
+| `thermostat` | 52 | 1,283 | 181 | 324 | 304 | 280 |
+| all | 869 | 20,812 | 3,014 | 5,944 | 5,894 | 5,612 |
 | times the bytecode | | | | 1.97 | 1.96 | 1.86 |
 
-- **A line of BASIC takes about 4 bytes on average.** That is less than a sixth of its text, and what the radio has to carry.
+- **A line of BASIC takes about 3.5 bytes on average.** That is less than a sixth of its text, and what the radio has to carry.
 - **Native code takes more, except for `list_build`:** a loop over an array is as small in native code, and the bytecode
   also has a header and a checksum. In a program as short as this one they are more than a quarter of the bytes.
 - **Wren's bytecode takes 6 to 14 times as much:** 589 bytes for `fib`, 509 for `list_build`, 1,497 for `method_call`

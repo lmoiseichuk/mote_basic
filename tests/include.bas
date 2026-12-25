@@ -1,3 +1,5 @@
+' mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+'
 ' Procedures from another file.
 deflng a-z
 '$INCLUDE: 'filters.bas'

@@ -1,3 +1,5 @@
+' mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+'
 ' Device functions in all forms, and names with dots.
 '$names: 'names.txt'
 print "Hello"; : print ", world" : print

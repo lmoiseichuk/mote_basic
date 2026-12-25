@@ -29,12 +29,14 @@ const PINMAP: &str = include_str!("../../../doc/pinmap.md");
 const PAGES: &[(&str, &str)] = &[
     ("README.md", README),
     ("benchmarks/README.md", BENCHMARKS),
+    ("examples/README.md", EXAMPLES),
     ("doc/bytecode.md", BYTECODE),
     ("doc/files.md", FILES),
     ("doc/firmware.md", FIRMWARE),
     ("doc/language.md", LANGUAGE),
     ("doc/pinmap.md", PINMAP),
 ];
+const EXAMPLES: &str = include_str!("../../../examples/README.md");
 const INSTRUCTIONS: &str = include_str!("../../machine/src/instruction.rs");
 const WORDS: &str = include_str!("../../translator/src/words.rs");
 const PLANT: &str = include_str!("../../../examples/plant.bas");
@@ -59,11 +61,14 @@ fn table<'a>(page: &'a str, first: &str) -> Vec<Vec<&'a str>> {
     rows
 }
 
-/// The names of the files in a folder, without their endings.
+/// The names of the files in a folder, without their endings. Folders in it do not count.
 fn files(folder: &Path) -> Vec<String> {
     let mut names = Vec::new();
     for entry in std::fs::read_dir(folder).unwrap() {
-        names.push(entry.unwrap().path().file_stem().unwrap().to_string_lossy().into_owned());
+        let path = entry.unwrap().path();
+        if path.is_file() {
+            names.push(path.file_stem().unwrap().to_string_lossy().into_owned());
+        }
     }
     names.sort();
     names
@@ -230,7 +235,9 @@ fn the_page_shows_the_example_as_it_is() {
 /// The README shows `mote` at work. This starts the real command with the same words.
 #[test]
 fn the_readme_shows_the_command_as_it_is() {
-    assert!(README.contains(PLANT));
+    // The page has the program without the comment at its beginning, which ends with the first empty line.
+    let (_, program) = PLANT.split_once("\n\n").unwrap();
+    assert!(README.contains(program));
     let (_, shown) = README.split_once("\n$ mote ").unwrap();
     let (arguments, shown) = shown.split("```").next().unwrap().split_once('\n').unwrap();
     // Cargo tells a test where the finished command is, and `../..` is the top folder of the repository.
@@ -341,7 +348,7 @@ fn the_benchmark_page_has_the_right_numbers() {
     wanted.extend(
         files(&repository.join("examples"))
             .into_iter()
-            .filter(|name| !["plant_with_numbers", "boot", "names"].contains(&name.as_str())),
+            .filter(|name| !["plant_with_numbers", "boot", "names", "README"].contains(&name.as_str())),
     );
     assert_eq!(names.iter().map(|row| row[0]).collect::<Vec<_>>(), wanted);
     let mut sums = [0; 6];
@@ -470,6 +477,20 @@ fn the_programs_on_the_pages_can_be_translated() {
         }
     }
     assert!(count >= 5);
+}
+
+/// The page about the examples has a row for each of them.
+#[test]
+fn the_page_of_the_examples_has_all_of_them() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    let mut on_page: Vec<_> = table(EXAMPLES, "program")[1..]
+        .iter()
+        .map(|row| row[0].split_once("](").unwrap().1.trim_end_matches(".bas)").to_string())
+        .collect();
+    on_page.sort();
+    let there: Vec<_> =
+        files(&folder).into_iter().filter(|name| !["names", "README"].contains(&name.as_str())).collect();
+    assert_eq!(on_page, there);
 }
 
 /// Every link to a page of this repository, or to a heading on it, leads somewhere.
