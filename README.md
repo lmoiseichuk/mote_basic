@@ -280,12 +280,26 @@ output.
 What is different here: the language, programs of several hundred bytes in flash instead of a few
 24-byte capsules, and a fixed boot program that loads a new main when the old one fails.
 
-## Open questions
+## To do
 
-- **A loop with a fixed period.** The 2009 study had to add one, because people placed their pauses
-  wrongly.
-- **Who may send a program.** Anyone nearby can transmit on these bands, so boot must accept only
-  programs made with the right key.
-- **Passing programs on**, from sensor to sensor as Maté does, or between several small processors on an
-  I²C bus.
+What is missing for a sensor in the garden:
+
+- **The radio.** A module for the HC-11 and its relatives, which sends the reports and receives
+  [the file `change`](doc/files.md#an-update). Anyone nearby can transmit on these bands, so boot must accept only programs
+  made with the right key.
+- **The watchdog,** for a main that hangs.
+- **A loop with a fixed period.** The 2009 study had to add one, because people placed their pauses wrongly.
+- **Modules for `screen` and `tone`.** The language has them, and so far only the PC does.
+
+What may come later:
+
+- **Numbers with a fraction.** QuickBASIC has two kinds, `single` and `double`, and a variable is a `single` there
+  unless the program says something else. Here [every number is whole](doc/language.md#numbers-and-names). A `single` has
+  32 bits, so it fits into the memory of a variable as it is. None of these chips can calculate with it by itself: that
+  takes about 2.6 KB of flash, and printing, `sqr` and `sin` come on top. So it should be a module like any other. `+` for
+  such numbers is a device function then, only the firmware that needs it has it, and the bytecode stays as it is.
+- **More files in a large flash.** The ESP32-C6 has room for hundreds, and [14 is what it can keep
+  now](doc/files.md#how-many-files).
+- **The processor's speed and its rest** in the hands of the program: a module `cpu`, with `cpu.speed` and `cpu.standby`.
+- **Passing programs on**, from sensor to sensor as Maté does, or between several small processors on an I²C bus.
 - **A console** on the larger chips, with the translator on the device itself.

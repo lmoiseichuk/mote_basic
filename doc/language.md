@@ -31,7 +31,8 @@ next line. `'` begins a comment, and so does `rem`. Small and capital letters ar
 ## Numbers and names
 
 Every number is whole and has 32 bits: from -2147483648 to 2147483647. A temperature is best kept in
-tenths, 235 for 23.5 °C. `&hff` is a hexadecimal number and `&b101` a binary one.
+tenths, 235 for 23.5 °C. QuickBASIC also has numbers with a fraction, and here they are [still to
+do](../README.md#to-do). `&hff` is a hexadecimal number and `&b101` a binary one.
 
 A variable begins to exist when it is used, and its first value is 0. A name begins with a letter and
 may contain digits, `_` and dots: `soil.moisture`. `const` gives a name to a fixed number. Only an array
@@ -296,7 +297,7 @@ Apart from what is simply wrong:
 
 | for example | why |
 |---|---|
-| `7 / 2`, `2.5`, `2 ^ 3` | there are no fractions |
+| `7 / 2`, `2.5`, `2 ^ 3` | there are no fractions [yet](../README.md#to-do) |
 | `1 < x < 5`, `x = y = 5` | the second sign compares the result of the first |
 | `if not pin.read(3) then` | `not 1` is -2, which counts as true. `pin.read(3) = 0` is meant |
 | `x \ 0`, or `list(9)` in a list of 5 | fixed numbers can be checked at once |
