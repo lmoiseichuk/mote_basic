@@ -181,8 +181,8 @@ stub.
 
 ## What it costs
 
-The sizes come from real builds, and the speed was measured on the chips, with the examples and tests of this
-repository.
+The sizes come from real builds, and the speed was measured on the chips, with [four benchmarks](benchmarks/README.md).
+There are also the results of other languages, and of every single program.
 
 **Flash**, in bytes, for the interpreter without device functions:
 
@@ -194,9 +194,9 @@ repository.
 Checking a program file before it starts takes 74 to 128 bytes more, and printing numbers 114 to 320. A whole
 firmware for a CH32 chip has [about 2.5 KB, and 4.0 to 4.3 KB with its modules](doc/firmware.md#the-modules).
 
-Three programs of 68 lines together, a thermometer with a chart, a pump controller and a ball game, take 502
-bytes as bytecode and 900 to 1,000 as native code on the CH32V002. So BASIC saves flash only from about 280
-to 350 lines on. A shorter program costs flash, and what it buys is the update by radio.
+A line of BASIC takes about [6 bytes](benchmarks/README.md#how-dense-the-bytecode-is), and native code 1.4 times as much. So
+BASIC saves flash only from about 700 lines on. A shorter program costs flash, and what it buys is the update by
+radio.
 
 **RAM:** 48 bytes for the interpreter, up to 88 for its stack, and 4 for every number the program keeps.
 The plant sensor needs 20.
@@ -205,13 +205,17 @@ The plant sensor needs 20.
 
 | chip | clock | small build | fast build |
 |---|---|---|---|
-| CH32V002 | 8 MHz | 41 to 47 | 62 to 71 |
-| CH32V002 | 48 MHz | 140 to 159 | 200 to 223 |
-| CH32X035 | 8 MHz | 46 to 52 | 71 to 80 |
-| CH32X035 | 48 MHz | 114 to 127 | 168 to 183 |
-| ESP32-C6, from RAM | 160 MHz | 1,105 to 1,262 | 1,701 to 1,945 |
+| CH32V003 | 8 MHz | 41 to 44 | 65 to 68 |
+| CH32V003 | 48 MHz | 191 to 205 | 302 to 320 |
+| CH32V002 | 8 MHz | 41 to 45 | 66 to 69 |
+| CH32V002 | 48 MHz | 143 to 154 | 215 to 227 |
+| CH32X035 | 8 MHz | 55 to 60 | 81 to 85 |
+| CH32X035 | 48 MHz | 116 to 125 | 169 to 178 |
+| ESP32-C6 | 10 MHz | | 100 to 104 |
+| ESP32-C6 | 40 MHz | | 409 to 428 |
+| ESP32-C6 | 160 MHz | | 1,634 to 1,710 |
 
-At 48 MHz the CH32 chips wait for their flash, so six times the clock gives only 2.3 to 3.4 times the speed.
+At 48 MHz the CH32 chips wait for their flash, so six times the clock gives only 2.1 to 4.7 times the speed.
 Native code is 12 to 27 times faster, and about 70 times where a program divides a lot and the chip has a
 divide instruction. A sensor that sleeps most of its life does not notice: the plant sensor runs 62
 instructions an hour, about one and a half milliseconds on a CH32V002 at 8 MHz.
@@ -228,6 +232,7 @@ instructions an hour, about one and a half milliseconds on a CH32V002 at 8 MHz.
 | `ports/esp32c6` | the firmware for the ESP32-C6 |
 | `doc` | [the language](doc/language.md), [the firmware](doc/firmware.md), [pins and wires](doc/pinmap.md) and [the bytecode](doc/bytecode.md) |
 | `examples` | programs for sensors |
+| `benchmarks` | programs to compare the speed and the size with other languages, and [the results](benchmarks/README.md) |
 | `tests` | programs that try every part of the language, what each has to print, and what the translator refuses |
 | `freebasic` | the device functions for FreeBASIC on a PC |
 | `tools` | the comparison with FreeBASIC, and the drawings of the wires |

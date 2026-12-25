@@ -2,8 +2,10 @@
 //!
 //! The pages for people must say the same as the code.
 
+use mote_emulator::board::{Board, Style};
 use mote_emulator::listing;
 use mote_emulator::load::Loaded;
+use mote_emulator::run::{run, Limits};
 use mote_machine::function::{Argument, FUNCTIONS};
 use mote_machine::instruction as code;
 use mote_machine::program::{self, Program};
@@ -13,6 +15,7 @@ use std::path::Path;
 use std::process::Command;
 
 const README: &str = include_str!("../../../README.md");
+const BENCHMARKS: &str = include_str!("../../../benchmarks/README.md");
 const BYTECODE: &str = include_str!("../../../doc/bytecode.md");
 const FIRMWARE: &str = include_str!("../../../doc/firmware.md");
 const LANGUAGE: &str = include_str!("../../../doc/language.md");
@@ -20,6 +23,7 @@ const PINMAP: &str = include_str!("../../../doc/pinmap.md");
 /// All pages, with their places in the repository.
 const PAGES: &[(&str, &str)] = &[
     ("README.md", README),
+    ("benchmarks/README.md", BENCHMARKS),
     ("doc/bytecode.md", BYTECODE),
     ("doc/firmware.md", FIRMWARE),
     ("doc/language.md", LANGUAGE),
@@ -57,6 +61,20 @@ fn files(folder: &Path) -> Vec<String> {
     }
     names.sort();
     names
+}
+
+/// What a program prints with so much memory, and how many instructions it takes.
+fn run_with(source: &str, cells: usize) -> (String, usize) {
+    let translation = match translate("benchmark.bas", source, &|_| None) {
+        Ok(translation) => translation,
+        Err(complaint) => panic!("{complaint}"),
+    };
+    let mut output = Vec::new();
+    let mut board = Board::new(&mut output);
+    board.style = Style::Plain;
+    let program = Program::open(&translation.bytes).ok().unwrap();
+    let outcome = run(&program, &mut board, &Limits { cells, ..Limits::default() }).unwrap();
+    (String::from_utf8(output).unwrap(), outcome.instructions as usize)
 }
 
 /// The codes in a text such as `00 to 1f` or `48`.
@@ -289,6 +307,74 @@ fn the_firmware_page_has_all_chips() {
         let source = std::fs::read_to_string(source).unwrap().replace('_', "");
         let wanted = format!("const NUMBERS: usize = {};", rows[1][column].replace(',', ""));
         assert!(source.contains(&wanted), "{chip}: {wanted}");
+    }
+}
+
+/// What a benchmark costs, measured again: how many instructions it takes, and how many lines and bytes it has.
+#[test]
+fn the_benchmark_page_has_the_right_numbers() {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let number = |cell: &str| cell.replace(',', "").parse::<usize>().unwrap();
+    // The first column of this table has links, such as [`fib`](fib.bas).
+    let programs = table(BENCHMARKS, "program");
+    assert_eq!(programs.len(), 5);
+    for row in &programs[1..] {
+        let file = row[0].split_once("](").unwrap().1.trim_end_matches(')');
+        let source = std::fs::read_to_string(repository.join("benchmarks").join(file)).unwrap();
+        assert_eq!(number(row[2]), run_with(&source, 32_768).1, "{file}");
+    }
+    let sizes = table(BENCHMARKS, "in bytes");
+    let mut sums = [0; 3];
+    for row in &sizes[1..sizes.len() - 1] {
+        let folder = if programs.iter().any(|program| program[0].contains(row[0])) { "benchmarks" } else { "examples" };
+        let source = std::fs::read_to_string(repository.join(folder).join(format!("{}.bas", row[0]))).unwrap();
+        // Lines with something in them besides a comment, as in benchmarks/native/sizes.sh.
+        let mut lines = Vec::new();
+        for line in source.lines() {
+            let comment = line.match_indices('\'').find(|(at, _)| !line[at + 1..].starts_with('$'));
+            let line = comment.map_or(line, |(at, _)| &line[..at]).trim_end();
+            if !line.is_empty() {
+                lines.push(line);
+            }
+        }
+        let text = lines.iter().map(|line| line.len() + 1).sum::<usize>();
+        let bytecode = translate(row[0], &source, &|_| None).unwrap().bytes.len();
+        let counted = [lines.len(), text, bytecode];
+        assert_eq!([number(row[1]), number(row[2]), number(row[3])], counted, "{}", row[0]);
+        for (sum, count) in sums.iter_mut().zip(counted) {
+            *sum += count;
+        }
+    }
+    let last = &sizes[sizes.len() - 1];
+    assert_eq!([number(last[1]), number(last[2]), number(last[3])], sums);
+}
+
+/// With the constants from the page, the benchmarks fit into the memory of every chip and calculate the same.
+#[test]
+fn the_benchmarks_fit_into_every_chip() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../benchmarks");
+    let memory = table(FIRMWARE, "for a program");
+    let constants = table(BENCHMARKS, "constant");
+    for (column, chip) in constants[0].iter().enumerate().skip(2) {
+        let place = memory[0].iter().position(|name| name == chip).unwrap();
+        let cells = memory[1][place].replace(',', "").parse().unwrap();
+        let output = |program: &str| {
+            let mut source = std::fs::read_to_string(folder.join(format!("{program}.bas"))).unwrap();
+            for row in constants[1..].iter().filter(|row| row[1] == program) {
+                // The whole line `const size = 10000` becomes another one.
+                let begin = source.find(&format!("const {} = ", row[0])).unwrap();
+                let end = begin + source[begin..].find('\n').unwrap();
+                source.replace_range(begin..end, &format!("const {} = {}", row[0], row[column]));
+            }
+            run_with(&source, cells).0
+        };
+        assert_eq!(output("list_build"), " 49995000 \n", "{chip}");
+        for line in output("binary_trees").lines() {
+            // The line is about one tree, or it begins with the number of trees. Every tree adds -1.
+            let (words, sum) = line.split_once("check:").unwrap();
+            let trees = words.split_whitespace().next().unwrap().parse().unwrap_or(1);
+            assert_eq!(sum.trim().parse::<i32>().unwrap(), -trees, "{chip}: {line}");
+        }
     }
 }
 
