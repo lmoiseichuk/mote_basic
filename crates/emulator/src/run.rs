@@ -52,7 +52,7 @@ pub fn run(program: &Program, board: &mut Board, limits: &Limits) -> Result<Outc
     let mut sleeps = 0;
     loop {
         let goes_on = machine.step(board);
-        if board.files.flash().has_failed() {
+        if board.programs.store.flash().has_failed() {
             return Ok(Outcome { stop: Stop::PowerFailed, instructions });
         }
         if !goes_on {
@@ -77,10 +77,12 @@ pub fn run_files(board: &mut Board, limits: &Limits) -> Result<Outcome, String> 
     let mut instructions = 0;
     let mut sleeps = board.sleeps;
     let mut since_sleep = 0;
-    loop {
-        let is_first = !board.files.is_next();
-        let start = board.files.start();
-        let flash = board.files.flash();
+    while let Some(start) = board.programs.next_place() {
+        // Two programs can also start each other for ever.
+        if since_sleep >= limits.busy {
+            return Ok(Outcome { stop: Stop::Busy, instructions });
+        }
+        let flash = board.programs.store.flash();
         // A chip runs the program where it lies. Here a copy keeps the borrow checker out of the way: the program is
         // read while the files change. They never change where it lies, and the tests watch over that.
         let bytes = flash.bytes()[start..].to_vec();
@@ -91,7 +93,7 @@ pub fn run_files(board: &mut Board, limits: &Limits) -> Result<Outcome, String> 
         let outcome = run(&program, board, limits)?;
         let length = program.length();
         assert!(
-            board.files.flash().bytes()[start..start + length] == bytes[..length],
+            board.programs.store.flash().bytes()[start..start + length] == bytes[..length],
             "a program was changed while it ran"
         );
         instructions += outcome.instructions;
@@ -99,14 +101,9 @@ pub fn run_files(board: &mut Board, limits: &Limits) -> Result<Outcome, String> 
         if board.sleeps > sleeps {
             (sleeps, since_sleep) = (board.sleeps, 0);
         }
-        let stop = match outcome.stop {
-            // The first one can also end for good. After every other program it is boot's turn again.
-            Stop::Ended if is_first && !board.files.is_next() => Stop::Ended,
-            // Two programs can also start each other for ever.
-            Stop::Ended if since_sleep >= limits.busy => Stop::Busy,
-            Stop::Ended => continue,
-            stop => stop,
-        };
-        return Ok(Outcome { stop, instructions });
+        if outcome.stop != Stop::Ended {
+            return Ok(Outcome { stop: outcome.stop, instructions });
+        }
     }
+    Ok(Outcome { stop: Stop::Ended, instructions })
 }

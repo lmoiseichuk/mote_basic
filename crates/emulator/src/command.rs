@@ -10,6 +10,7 @@ use crate::run::{run, run_files, Limits, Outcome, Stop};
 use crate::{board, files, image, listing};
 use mote_machine::program::Program;
 use mote_modules::files::Files;
+use mote_modules::programs::Programs;
 use mote_translator::{read_radio_names, RadioName};
 
 const USAGE: &str = "\
@@ -118,7 +119,7 @@ fn run_command(file: &str, options: &[&str]) -> Result<(), String> {
 
 /// Run a whole sensor, and keep what it has written into its flash.
 fn run_sensor(file: &str, flash: Memory, board: &mut Board, limits: &Limits) -> Result<Outcome, String> {
-    board.files = Files::new(flash, limits.cells);
+    board.programs = Programs::new(Files::new(flash, limits.cells));
     let mut outcome = run_files(board, limits)?;
     if outcome.stop == Stop::PowerFailed {
         board.power_returns(limits.cells);
@@ -126,7 +127,7 @@ fn run_sensor(file: &str, flash: Memory, board: &mut Board, limits: &Limits) -> 
         outcome = run_files(board, limits)?;
         outcome.instructions += first;
     }
-    files::save(file, board.files.flash())?;
+    files::save(file, board.programs.store.flash())?;
     Ok(outcome)
 }
 

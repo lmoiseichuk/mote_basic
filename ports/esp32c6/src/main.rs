@@ -18,7 +18,6 @@ mod program;
 use esp_hal::clock::CpuClock;
 use mote_machine::interpreter::{Device, Machine};
 use mote_machine::program::Program;
-use program::Programs;
 
 // The boot loader looks at this before it starts a firmware.
 esp_bootloader_esp_idf::esp_app_desc!();
@@ -36,12 +35,12 @@ fn main() -> ! {
     // At its full speed of 160 MHz the chip is done earlier and can sleep again.
     esp_hal::init(esp_hal::Config::default().with_cpu_clock(CpuClock::max()));
     // The programs come first: they answer for the files, and the board for everything else.
-    let mut board = (Programs::new(), board::new());
+    let mut board = (program::all(), board::new());
     // `&raw mut` gives only the address, and that is always allowed.
     let cells = &raw mut CELLS;
     // SAFETY: Rust cannot see who else changes a `static`. Here it is used once, and nowhere else.
     let cells = unsafe { &mut *cells };
-    while let Some(program) = board.0.next() {
+    while let Some(program) = board.0.next_place().and_then(program::at) {
         run(program, &mut board, cells);
     }
     // There is no program, or the last one has ended. The processor stops until something happens.

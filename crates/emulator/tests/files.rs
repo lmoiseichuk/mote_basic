@@ -8,8 +8,11 @@ use mote_emulator::files::{list, recognise};
 use mote_emulator::flash::{Chip, Memory, CHIPS};
 use mote_emulator::image::{together, used, with_chip};
 use mote_emulator::run::{run_files, Limits, Stop};
+use mote_machine::function;
+use mote_machine::interpreter::Device;
 use mote_machine::program::{checksum, Program};
-use mote_modules::files::{name, Files, Flash, Name, CHANGE, SUPERBLOCKS};
+use mote_modules::files::{Files, Flash, CHANGE, SUPERBLOCKS};
+use mote_modules::programs::{name, Name, OnlyMain, Programs, Store};
 use mote_translator::translate;
 use std::collections::BTreeMap;
 
@@ -329,6 +332,28 @@ fn without_boot() {
     }
 }
 
+/// Which program comes next: the same question with files and with one program alone.
+#[test]
+fn one_program_alone_is_main() {
+    let mut files = Files::new(Memory::new(CHIPS[1]), CELLS);
+    assert!(files.save(name(b"main"), 0, &program("print 5")));
+    let mut with_files = Programs::new(files);
+    let mut alone = Programs::new(OnlyMain);
+    // It starts, and when it has ended there is nothing more to do.
+    assert_eq!((with_files.next_place(), with_files.next_place()), (Some(2 * CHIPS[1].page_size), None));
+    assert_eq!((alone.next_place(), alone.next_place()), (Some(0), None));
+    // With files it can ask for itself, and then it gets one more turn at the end.
+    assert!(with_files.store.run(name(b"main")) && !with_files.store.run(name(b"boot")));
+    assert!(
+        with_files.next_place().is_some() && with_files.next_place().is_some() && with_files.next_place().is_none()
+    );
+    // Alone it has nothing to ask for: the program gets its own answers.
+    let text = program("print 1");
+    for function in [function::RUN, function::FILE_READ, function::FILE_WRITE, function::PRINT_LINE] {
+        assert_eq!(alone.call(function, &[0, 0, 0], &Program::open(&text).unwrap()), None);
+    }
+}
+
 /// A superblock that has worn out takes no new files, but the old ones are still there.
 #[test]
 fn a_worn_out_superblock() {
@@ -415,9 +440,9 @@ fn output(flash: Memory, sleeps: u32) -> (String, Memory, Stop) {
     let mut output = Vec::new();
     let mut board = Board::new(&mut output);
     board.style = Style::Plain;
-    board.files = Files::new(flash, CELLS);
+    board.programs = Programs::new(Files::new(flash, CELLS));
     let stop = run_files(&mut board, &Limits { sleeps, busy: 100_000, ..Limits::default() }).unwrap().stop;
-    let flash = board.files.flash().clone();
+    let flash = board.programs.store.flash().clone();
     (String::from_utf8(output).unwrap(), flash, stop)
 }
 

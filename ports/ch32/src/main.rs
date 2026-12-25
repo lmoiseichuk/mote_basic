@@ -32,7 +32,6 @@ mod program;
 
 use mote_machine::interpreter::{Device, Machine};
 use mote_machine::program::Program;
-use program::Programs;
 
 /// The memory for the program's numbers. A `static` has a fixed place, so the linker can check that it fits
 /// into the RAM beside everything else.
@@ -46,12 +45,12 @@ fn main() -> ! {
     clock::set();
     chip::park_pins();
     // The programs come first: they answer for the files, and the board for everything else.
-    let mut board = (Programs::new(), board::new());
+    let mut board = (program::all(), board::new());
     // `&raw mut` gives only the address, and that is always allowed.
     let cells = &raw mut CELLS;
     // SAFETY: Rust cannot see who else changes a `static`. Here it is used once, and nowhere else.
     let cells = unsafe { &mut *cells };
-    while let Some(program) = board.0.next() {
+    while let Some(program) = board.0.next_place().and_then(program::at) {
         run(program, &mut board, cells);
     }
     // There is no program, or the last one has ended. The processor stops until something happens, and the probe

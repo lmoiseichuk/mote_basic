@@ -21,12 +21,12 @@ description = "The firmware of mote_basic for CH32 chips"
 # that calls it gets the program's own answer.
 adc = []
 dac = []
-files = ["dep:mote_modules"]
-pin = ["dep:mote_modules"]
-print = ["dep:mote_modules"] # comes with each of its forms, of which a firmware has one
+files = []
+pin = []
+print = [] # comes with each of its forms, of which a firmware has one
 print_memory = ["print"]
 print_serial = ["print"]
-time = ["dep:mote_modules"]
+time = []
 
 # For the workbench: the probe can reach the chip even while it sleeps. The sleep then takes far more
 # current, so this is never for a sensor on a battery.
@@ -37,8 +37,7 @@ fast = ["mote_machine/fast"]
 
 [dependencies]
 mote_machine = { path = "../../crates/machine" }
-# Only the modules that have a half in there bring it into the firmware.
-mote_modules = { path = "../../crates/modules", optional = true }
+mote_modules = { path = "../../crates/modules" }
 
 # ch32-metapac: the registers of the chip, made from the manufacturer's description. `memory-x` brings the sizes of
 # flash and RAM.

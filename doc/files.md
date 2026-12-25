@@ -18,8 +18,10 @@ for `main`. When a program ends that another one has started with `run`, this be
 No name is protected: a program can also replace boot. Only a program that runs stays where it is. But a boot that is
 a good program and does the wrong thing can be repaired only by cable.
 
-A device that saves nothing either needs no files at all. Its [firmware](firmware.md#the-modules) is built without the module
-`files` and has one program right behind it.
+**Without files:** a device that nobody updates and that saves nothing needs no list at all. Its
+[firmware](firmware.md#the-modules) is built without the module `files` and has one program right behind it. The firmware
+asks for boot and main in the same way there, but the answer is always this one place, so the question takes no flash.
+`run` and the functions for files give 0, like [everything that a sensor does not have](../README.md#a-program-always-runs).
 
 ## The first flash
 

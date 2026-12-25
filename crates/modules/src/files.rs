@@ -8,7 +8,8 @@
 //! page 2    the files, in any order
 //! ```
 //!
-//! No file is special. The firmware only starts the one with the name `boot` first, and `main` if there is no good boot.
+//! No file is special. The firmware only [starts](crate::programs) the one with the name `boot` first, and `main` if
+//! there is no good boot.
 //!
 //! # One way to change anything
 //!
@@ -27,6 +28,8 @@ pub use change::CHANGE;
 
 use mote_machine::function::{self, Function};
 use mote_machine::program::{checksum, checksum_of_more, long, Program};
+
+use crate::programs::{name, Name, Store, LETTERS};
 
 /// The flash of a chip, as far as it belongs to the files.
 pub trait Flash {
@@ -56,24 +59,6 @@ const NONE: usize = LONGEST;
 const NOWHERE: usize = 255;
 /// An entry has two bytes for the length of a file.
 const LONGEST_FILE: usize = 0xffff;
-
-/// The name of a file: its letters as one number, so that two names are compared at once.
-pub type Name = u64;
-/// So many letters fit into it. A shorter name has zeros behind it. The translator refuses a longer one.
-pub const LETTERS: usize = function::FILE_NAME;
-
-/// The letters of a name as one number, the first letter in the lowest byte.
-pub fn name(text: &[u8]) -> Name {
-    let mut name = 0;
-    for at in (0..LETTERS).rev() {
-        name = name << 8 | Name::from(text.get(at).copied().unwrap_or(0));
-    }
-    name
-}
-
-/// The two programs that the firmware looks for by itself. In all else they are files like any other.
-const BOOT: Name = Name::from_le_bytes(*b"boot\0\0\0\0");
-const MAIN: Name = Name::from_le_bytes(*b"main\0\0\0\0");
 
 /// A file as its entry has it, without the name.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -178,58 +163,12 @@ impl<F: Flash> Files<F> {
 
     // What programs can do
 
-    /// The half of the module `file` that is the same everywhere.
-    pub fn call(&mut self, function: Function, arguments: &[i32], program: &Program) -> Option<i32> {
-        // How many arguments there are is a part of the function's number, so there is always as much as each of them
-        // needs. All of these functions begin with a file's name.
-        let argument = |at: usize| arguments.get(at).copied().unwrap_or(0);
-        let name_of = |text| name(program.text(text));
-        let (file, first) = (name_of(argument(0)), argument(1));
-        let done = match function {
-            function::FILE_SIZE => return Some(self.find(file).length() as i32 / 4),
-            function::FILE_READ => return Some(self.read(file, first)),
-            function::RUN => self.run(file),
-            function::FILE_WRITE => self.write(file, first, argument(2)),
-            function::FILE_CREATE => self.create(file, first),
-            function::FILE_DELETE => self.delete(file),
-            function::FILE_UPDATE => self.update(file, name_of(first)),
-            _ => return None,
-        };
-        Some(i32::from(done))
-    }
-
-    /// `run "main"`: this program is next. Gives false if there is no such program or it needs too much memory.
-    pub fn run(&mut self, name: Name) -> bool {
-        let first_page = self.find(name).first_page();
-        let good = self.is_program(first_page);
-        if good {
-            self.next = first_page as u8;
-        }
-        good
-    }
-
     /// Whether a good program begins in this page, which also has enough memory here.
     fn is_program(&self, first_page: usize) -> bool {
         match Program::open(self.from(first_page)) {
             Ok(program) => program.cells() + program.stack() <= self.cells,
             Err(_) => false,
         }
-    }
-
-    /// Whether `run` has asked for a program.
-    pub fn is_next(&self) -> bool {
-        self.next != 0
-    }
-
-    /// Where the next program begins: the one that `run` asked for, or else boot. Without a good boot it is main.
-    pub fn start(&mut self) -> usize {
-        if !self.is_next() && !self.run(BOOT) {
-            self.run(MAIN);
-        }
-        self.running = self.next;
-        // After this program it is boot's turn again.
-        self.next = 0;
-        usize::from(self.running) * self.page_size()
     }
 
     fn is_running(&self, file: File) -> bool {
@@ -442,6 +381,48 @@ impl<F: Flash> Files<F> {
             self.flash.write(position, 0xffff_ffff);
             position += 4;
         }
+    }
+}
+
+/// The files know where the programs lie: their list says it.
+impl<F: Flash> Store for Files<F> {
+    /// A program that needs more memory than there is counts as not good.
+    fn run(&mut self, name: Name) -> bool {
+        let first_page = self.find(name).first_page();
+        let good = self.is_program(first_page);
+        if good {
+            self.next = first_page as u8;
+        }
+        good
+    }
+
+    fn is_next(&self) -> bool {
+        self.next != 0
+    }
+
+    fn take_next(&mut self) -> usize {
+        self.running = self.next;
+        self.next = 0;
+        usize::from(self.running) * self.page_size()
+    }
+
+    fn call(&mut self, function: Function, arguments: &[i32], program: &Program) -> Option<i32> {
+        // How many arguments there are is a part of the function's number, so there is always as much as each of them
+        // needs. All of these functions begin with a file's name.
+        let argument = |at: usize| arguments.get(at).copied().unwrap_or(0);
+        let name_of = |text| name(program.text(text));
+        let (file, first) = (name_of(argument(0)), argument(1));
+        let done = match function {
+            function::FILE_SIZE => return Some(self.find(file).length() as i32 / 4),
+            function::FILE_READ => return Some(self.read(file, first)),
+            function::RUN => self.run(file),
+            function::FILE_WRITE => self.write(file, first, argument(2)),
+            function::FILE_CREATE => self.create(file, first),
+            function::FILE_DELETE => self.delete(file),
+            function::FILE_UPDATE => self.update(file, name_of(first)),
+            _ => return None,
+        };
+        Some(i32::from(done))
     }
 }
 

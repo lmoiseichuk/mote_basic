@@ -8,9 +8,8 @@
 
 use esp_hal::peripherals::FLASH;
 use esp_storage::FlashStorage;
-use mote_machine::function::Function;
-use mote_machine::interpreter::Device;
 use mote_machine::program::Program;
+use mote_modules::programs::Programs;
 
 /// The partition `program` in partitions.csv.
 pub const PLACE: u32 = 0x9000;
@@ -26,58 +25,30 @@ pub fn copy() -> *mut u8 {
     (&raw mut COPY).cast()
 }
 
+/// Who knows where the programs lie: the list of the files, or nobody, because there is only one.
 #[cfg(feature = "files")]
-type Files = mote_modules::files::Files<crate::modules::files::Partition>;
+type Store = mote_modules::files::Files<crate::modules::files::Partition>;
+#[cfg(not(feature = "files"))]
+type Store = mote_modules::programs::OnlyMain;
 
-/// The programs are also a device, because a program can ask for another one, and change the files.
-pub struct Programs {
+/// This has to run once, at the start.
+pub fn all() -> Programs<Store> {
+    // SAFETY: nobody else in this firmware uses the flash.
+    let mut flash = FlashStorage::new(unsafe { FLASH::steal() });
+    // SAFETY: nobody else has the copy yet.
+    let bytes = unsafe { core::slice::from_raw_parts_mut(copy(), LENGTH) };
+    // If the flash cannot be read, there is no program in the copy, and `at` finds that.
+    let _ = flash.read(PLACE, bytes);
     #[cfg(feature = "files")]
-    files: Files,
-    /// Whether the program that ran last was not started by another one.
-    was_first: bool,
-}
-
-impl Programs {
-    pub fn new() -> Programs {
-        // SAFETY: nobody else in this firmware uses the flash.
-        let mut flash = FlashStorage::new(unsafe { FLASH::steal() });
-        // SAFETY: this function runs once, at the start, and nobody else has the copy yet.
-        let bytes = unsafe { core::slice::from_raw_parts_mut(copy(), LENGTH) };
-        // If the flash cannot be read, there is no program in the copy, and `next` finds that.
-        let _ = flash.read(PLACE, bytes);
-        Programs {
-            #[cfg(feature = "files")]
-            files: Files::new(crate::modules::files::Partition { flash }, crate::NUMBERS),
-            was_first: false,
-        }
-    }
-
-    /// The program that has to run now. `None` means that there is nothing more to do: the first program is not there,
-    /// or it has ended without starting another one.
-    pub fn next(&mut self) -> Option<Program<'static>> {
-        #[cfg(feature = "files")]
-        let (is_first, position) = (!self.files.is_next(), self.files.start());
-        #[cfg(not(feature = "files"))]
-        let (is_first, position) = (true, 0);
-        if is_first && self.was_first {
-            return None;
-        }
-        self.was_first = is_first;
-        // SAFETY: this is inside of the copy, and nobody writes there while the program runs: the module `files` leaves
-        // alone what runs.
-        let bytes = unsafe { core::slice::from_raw_parts(copy().add(position), LENGTH - position) };
-        Program::open(bytes).ok()
-    }
-}
-
-impl Device for Programs {
-    #[cfg(feature = "files")]
-    fn call(&mut self, function: Function, arguments: &[i32], program: &Program) -> Option<i32> {
-        self.files.call(function, arguments, program)
-    }
-
+    let store = Store::new(crate::modules::files::Partition { flash }, crate::NUMBERS);
     #[cfg(not(feature = "files"))]
-    fn call(&mut self, _: Function, _: &[i32], _: &Program) -> Option<i32> {
-        None
-    }
+    let store = mote_modules::programs::OnlyMain;
+    Programs::new(store)
+}
+
+/// The program that begins here, if it is a good one.
+pub fn at(position: usize) -> Option<Program<'static>> {
+    // SAFETY: nobody writes into the copy while the program runs: the module `files` leaves alone what runs.
+    let bytes: &[u8] = unsafe { core::slice::from_raw_parts(copy(), LENGTH) };
+    Program::open(bytes.get(position..)?).ok()
 }

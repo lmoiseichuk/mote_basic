@@ -6,9 +6,8 @@
 //! there is one program, right behind the firmware. With it there are boot, main and others.
 
 use crate::chip;
-use mote_machine::function::Function;
-use mote_machine::interpreter::Device;
 use mote_machine::program::Program;
+use mote_modules::programs::Programs;
 
 // The linker finds out where the programs begin, but only these files know the chip. This gives it the two numbers it
 // needs. Nothing of it is in the flash.
@@ -33,50 +32,21 @@ pub fn flash() -> &'static [u8] {
     unsafe { core::slice::from_raw_parts(&raw const files_begin, &raw const files_length as usize) }
 }
 
+/// Who knows where the programs lie: the list of the files, or nobody, because there is only one.
 #[cfg(feature = "files")]
-type Files = mote_modules::files::Files<crate::modules::files::OwnFlash>;
+type Store = mote_modules::files::Files<crate::modules::files::OwnFlash>;
+#[cfg(not(feature = "files"))]
+type Store = mote_modules::programs::OnlyMain;
 
-/// The programs are also a device, because a program can ask for another one, and change the files.
-pub struct Programs {
+pub fn all() -> Programs<Store> {
     #[cfg(feature = "files")]
-    files: Files,
-    /// Whether the program that ran last was not started by another one.
-    was_first: bool,
-}
-
-impl Programs {
-    pub fn new() -> Programs {
-        Programs {
-            #[cfg(feature = "files")]
-            files: Files::new(crate::modules::files::OwnFlash, chip::NUMBERS),
-            was_first: false,
-        }
-    }
-
-    /// The program that has to run now. `None` means that there is nothing more to do: the first program is not there,
-    /// or it has ended without starting another one.
-    pub fn next(&mut self) -> Option<Program<'static>> {
-        #[cfg(feature = "files")]
-        let (is_first, position) = (!self.files.is_next(), self.files.start());
-        #[cfg(not(feature = "files"))]
-        let (is_first, position) = (true, 0);
-        if is_first && self.was_first {
-            return None;
-        }
-        self.was_first = is_first;
-        // It stays where it is: the interpreter reads it from the flash.
-        Program::open(flash().get(position..)?).ok()
-    }
-}
-
-impl Device for Programs {
-    #[cfg(feature = "files")]
-    fn call(&mut self, function: Function, arguments: &[i32], program: &Program) -> Option<i32> {
-        self.files.call(function, arguments, program)
-    }
-
+    let store = Store::new(crate::modules::files::OwnFlash, chip::NUMBERS);
     #[cfg(not(feature = "files"))]
-    fn call(&mut self, _: Function, _: &[i32], _: &Program) -> Option<i32> {
-        None
-    }
+    let store = mote_modules::programs::OnlyMain;
+    Programs::new(store)
+}
+
+/// The program that begins here, if it is a good one. It stays where it is: the interpreter reads it from the flash.
+pub fn at(position: usize) -> Option<Program<'static>> {
+    Program::open(flash().get(position..)?).ok()
 }

@@ -18,7 +18,8 @@
 //! copying begins behind them. The program ends with its checksum: if the change does not fit the old program, or
 //! was damaged on the way, the new program is not good and the old one stays.
 
-use super::{place, Files, Flash, Name, NONE};
+use super::{place, Files, Flash, NONE};
+use crate::programs::Name;
 use mote_machine::program::FIRST;
 
 /// The first byte of every change.

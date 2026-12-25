@@ -5,7 +5,8 @@
 use crate::flash::{Chip, Memory, CHIPS};
 use crate::load::load;
 use mote_machine::program::Program;
-use mote_modules::files::{self, File, Files, Flash, CHANGE, LETTERS, SUPERBLOCKS};
+use mote_modules::files::{File, Files, Flash, CHANGE, SUPERBLOCKS};
+use mote_modules::programs::{self, LETTERS};
 
 /// The memory for programs. No chip has more, so here everything fits.
 const CELLS: usize = 32_768;
@@ -96,7 +97,7 @@ fn put(mut files: Files<Memory>, name: &str, what: &str) -> Result<Files<Memory>
     if name.is_empty() || name.len() > LETTERS {
         return Err(format!("`{name}` is no name for a file: it can have 1 to {LETTERS} letters"));
     }
-    let file = files::name(name.as_bytes());
+    let file = programs::name(name.as_bytes());
     let page_size = files.flash().page_size();
     let good = if what.is_empty() {
         files.delete(file)

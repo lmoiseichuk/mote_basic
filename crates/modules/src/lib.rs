@@ -9,6 +9,7 @@
 //!
 //! - [`print`] -- what printed texts and numbers look like, for any output
 //! - [`pin`] -- which pin `&hC4` is, and the ways to set one
+//! - [`programs`] -- which program runs: boot, main, or the one that another program asks for
 //! - [`files`] -- the files of a sensor: programs, updates of them, and numbers that are kept
 //! - [`sleep`] -- a long sleep, made of the short periods that a chip can count
 
@@ -18,6 +19,7 @@
 pub mod files;
 pub mod pin;
 pub mod print;
+pub mod programs;
 pub mod sleep;
 
 #[cfg(test)]

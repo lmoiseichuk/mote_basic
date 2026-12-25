@@ -12,6 +12,7 @@ use mote_machine::interpreter::Device;
 use mote_machine::program::Program;
 use mote_modules::files::Files;
 use mote_modules::print::{self, Output};
+use mote_modules::programs::Programs;
 use mote_translator::RadioName;
 use std::collections::{BTreeSet, HashMap};
 use std::io::Write;
@@ -42,7 +43,7 @@ pub struct Board<'output> {
     /// The names that go over the radio, so that they can be shown like a receiver does. A translated file has none.
     pub radio_names: Vec<RadioName>,
     /// The files of this sensor. They are really written, into the PC's memory.
-    pub files: Files<Memory>,
+    pub programs: Programs<Files<Memory>>,
     /// The program has printed something and not ended the line.
     line_open: bool,
     readings: HashMap<String, Readings>,
@@ -57,7 +58,7 @@ impl<'output> Board<'output> {
             clock: 0,
             sleeps: 0,
             radio_names: Vec::new(),
-            files: Files::new(Memory::new(CHIPS[0]), usize::MAX),
+            programs: Programs::new(Files::new(Memory::new(CHIPS[0]), usize::MAX)),
             line_open: false,
             readings: HashMap::new(),
             missing: BTreeSet::new(),
@@ -95,8 +96,8 @@ impl<'output> Board<'output> {
     /// The sensor starts again after a power failure, with the flash as it is.
     pub fn power_returns(&mut self, cells: usize) {
         self.report("(the power failed and is back)");
-        let flash = self.files.flash().clone();
-        self.files = Files::new(flash.with_power(None), cells);
+        let flash = self.programs.store.flash().clone();
+        self.programs = Programs::new(Files::new(flash.with_power(None), cells));
     }
 
     /// The functions that had no readings.
@@ -196,7 +197,7 @@ impl Device for Board<'_> {
             return Some(answer);
         }
         // So is the module `file`. It says what it has done, and nothing if it could not do it.
-        if let Some(answer) = self.files.call(function, arguments, program) {
+        if let Some(answer) = self.programs.call(function, arguments, program) {
             let changes = !matches!(function, function::FILE_READ | function::FILE_SIZE);
             if let (true, 1, Some(description)) = (changes, answer, function::by_number(function)) {
                 let text = self.call_text(description, arguments, program);
