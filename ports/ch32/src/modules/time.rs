@@ -5,37 +5,44 @@
 //! In deep sleep, which the manual calls standby, only the slow clock runs. The memory and the pins stay as
 //! they are, and the wake-up unit counts until it is time to go on.
 //!
-//! **The slow clock is not exact.** The datasheet allows 90,000 to 172,000 ticks a second. So it is measured
+//! **The slow clock is not exact.** On the CH32V002 it may have 90,000 to 172,000 ticks a second. So it is measured
 //! before every sleep, against the processor's clock.
-//!
-//! **It also depends on the voltage of the processor core.** While the chip is awake that is 1.2 V, and in deep
-//! sleep 1.0 V, where the slow clock runs a tenth faster. So `sleep` lowers the voltage before it measures.
 
+use crate::chip::deep_sleep::{self, SLOW_CLOCK, WAKE_UP_EVENT, WAKE_UP_UNIT};
 use crate::clock::{self, TICKS_PER_MILLISECOND, TICKS_PER_SECOND};
-use ch32_metapac::{EXTI, PFIC, PWR, RCC};
+use ch32_metapac::common::{Reg, RW};
+use ch32_metapac::{EXTI, PFIC};
 use mote_machine::function::{self, Function};
 use mote_machine::interpreter::Device;
 use mote_machine::program::Program;
 use mote_modules::sleep::{next_period, Period};
 
-/// The wake-up unit reports to the processor as event line 9.
-const WAKE_UP: usize = 9;
+/// This register says how deep a deep sleep is, and with this bit it is standby. It has the same place on all of
+/// these chips, but ch32-metapac does not know it on all of them.
+const POWER: Reg<u32, RW> = register(0x4000_7000);
+const STANDBY: u32 = 1 << 1;
 
-/// Two settings of the voltage regulator for the processor core: 1.2 V, as after a reset, and 1.0 V. The
-/// manual advises against running a program at 1.0 V only in a third one, 0b11.
-const NORMAL_VOLTAGE: u8 = 0b10;
-const LOW_VOLTAGE: u8 = 0b01;
+/// The wake-up unit also is the same everywhere: a switch, the number it counts to, and the divider of its clock.
+const SWITCH: Reg<u32, RW> = register(WAKE_UP_UNIT);
+const COUNT: Reg<u32, RW> = register(WAKE_UP_UNIT + 4);
+const DIVIDER: Reg<u32, RW> = register(WAKE_UP_UNIT + 8);
+const ON: u32 = 1 << 1;
+const OFF: u32 = 0;
+
+/// The register at an address.
+const fn register(address: usize) -> Reg<u32, RW> {
+    // SAFETY: only the four addresses above come here, and the chip has a register of 32 bits at each of them.
+    unsafe { Reg::from_ptr(address as *mut u32) }
+}
 
 pub struct Time;
 
 impl Time {
     pub fn new() -> Time {
-        RCC.pb1pcenr().modify(|w| w.set_pwren(true));
-        RCC.rstsckr().modify(|w| w.set_lsion(true));
-        EXTI.evenr().modify(|w| w.set_mr(WAKE_UP, true));
-        EXTI.ftenr().modify(|w| w.set_tr(WAKE_UP, true));
-        // This makes the deep sleep standby.
-        PWR.ctlr().modify(|w| w.set_pdds(true));
+        deep_sleep::start();
+        EXTI.evenr().modify(|w| w.set_mr(WAKE_UP_EVENT, true));
+        EXTI.ftenr().modify(|w| w.set_tr(WAKE_UP_EVENT, true));
+        POWER.modify(|w| *w |= STANDBY);
         // In deep sleep the probe cannot reach the chip. So there is a second after the start in which it
         // can, whatever the program does.
         pause(1000);
@@ -66,7 +73,7 @@ fn pause(milliseconds: i32) {
 }
 
 fn sleep(seconds: i32) {
-    PWR.ctlr().modify(|w| w.set_ldo_mode(LOW_VOLTAGE));
+    deep_sleep::before();
     let mut left = seconds;
     while left > 0 {
         // An hour at a time: the ticks of a day would not fit into 32 bits, and the slow clock changes with
@@ -78,26 +85,31 @@ fn sleep(seconds: i32) {
             nap(period, true);
         }
     }
-    PWR.ctlr().modify(|w| w.set_ldo_mode(NORMAL_VOLTAGE));
+    deep_sleep::after();
 }
 
-/// How fast the slow clock is: 512 of its ticks, about 5 milliseconds, measured with the processor's clock.
+/// How fast the slow clock is: 512 of its ticks, a few milliseconds, measured with the processor's clock.
 fn slow_ticks_per_second() -> u32 {
+    let (slowest, fastest) = SLOW_CLOCK;
+    if slowest == fastest {
+        // On this chip it is not a clock of its own, so there is nothing to measure.
+        return fastest;
+    }
     clock::set();
     let start = clock::now();
     nap(Period { divider: 10, count: 1 }, false);
     let measured = 512 * TICKS_PER_SECOND / clock::now().wrapping_sub(start);
     // What the datasheet allows. If something else woke the chip too early, the sleep will at least not be
     // absurdly long.
-    measured.clamp(90_000, 172_000)
+    measured.clamp(slowest, fastest)
 }
 
 /// Sleep for one period of the wake-up unit. Only a deep sleep stops the processor's clock.
 fn nap(period: Period, deep: bool) {
-    PWR.awupsc().write(|w| w.set_awupsc(period.divider));
+    DIVIDER.write_value(u32::from(period.divider));
     // The unit counts from 0, so it is there one tick after the number given here.
-    PWR.awuwr().write(|w| w.set_awuwr(period.count - 1));
-    PWR.awucsr().write(|w| w.set_awuen(true));
+    COUNT.write_value(u32::from(period.count) - 1);
+    SWITCH.write_value(ON);
     // Every time, because the probe takes this back when it lets go of the chip.
     #[cfg(feature = "probe")]
     stay_reachable();
@@ -115,7 +127,7 @@ fn nap(period: Period, deep: bool) {
         w.set_sleepdeep(false);
         w.set_wfitowfe(false);
     });
-    PWR.awucsr().write(|w| w.set_awuen(false));
+    SWITCH.write_value(OFF);
 }
 
 /// Keep the clock of the chip's debug part running in sleep, so that the probe can reach it.

@@ -1,30 +1,59 @@
 #!/bin/bash
 # mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
 #
-# How many bytes of flash the core takes, and how many more it is with each module.
+# How many bytes of flash the core takes on each chip, and how many more it is with each module.
 #
-#   ports/ch32/sizes.sh
+#   ports/ch32/sizes.sh                  for all chips
+#   ports/ch32/sizes.sh ch32v003         for this one
 set -eu
-shopt -s nullglob # without any module the loop below has no round
+shopt -s nullglob # without any module the loops below have no round
 cd "$(dirname "$0")"
-target=${CARGO_TARGET_DIR:-target}/riscv32e-unknown-none-elf
 
 # Build with these modules and give the bytes of flash. `size` calls code and fixed values "text", and "data" is
 # what the start-up code copies from the flash into the RAM.
-bytes() { # modules, profile
-  cargo build --quiet --profile "${2:-release}" --features "$1"
-  size "$target/${2:-release}/mote_ch32" | awk 'END { print $1 + $2 }'
+bytes() { # chip, modules, profile
+  local target
+  target=$(sed -n 's/^target = "\(.*\)"$/\1/p' "chips/$1.toml")
+  cargo build --quiet --config "chips/$1.toml" --profile "${3:-release}" --features "$2"
+  size "${CARGO_TARGET_DIR:-target}/$target/${3:-release}/mote_ch32" | awk 'END { print $1 + $2 }'
 }
 
-core=$(bytes "")
-printf '%-14s %5d\n' core "$core"
+# One line of the table: a name, and one number for each chip.
+line() { # name, numbers
+  printf '%-14s' "$1"
+  shift
+  printf ' %9s' "$@"
+  printf '\n'
+}
+
+chips=("$@")
+if [ ${#chips[@]} = 0 ]; then
+  for file in chips/*.toml; do chips+=("$(basename "$file" .toml)"); done
+fi
+line "" "${chips[@]}"
+
+core=()
+for chip in "${chips[@]}"; do core+=("$(bytes "$chip" "")"); done
+line core "${core[@]}"
+
 all=""
 for file in src/modules/*.rs; do
   # The feature has the name of the file.
   module=$(basename "$file" .rs)
-  printf '%-14s %+5d\n' "$module" $(($(bytes "$module") - core))
+  more=()
+  for number in "${!chips[@]}"; do
+    more+=("$(printf '%+d' $(($(bytes "${chips[$number]}" "$module") - core[number])))")
+  done
+  line "$module" "${more[@]}"
   # A firmware has one of the two forms of `print`.
   [ "$module" = print_memory ] || all=$all,$module
 done
-printf '%-14s %5d   without print_memory\n' "all" "$(bytes "$all")"
-printf '%-14s %5d\n' "all, fast" "$(bytes "$all,fast" fast)"
+
+# All modules, but not print_memory.
+small=() fast=()
+for chip in "${chips[@]}"; do
+  small+=("$(bytes "$chip" "$all")")
+  fast+=("$(bytes "$chip" "$all,fast" fast)")
+done
+line all "${small[@]}"
+line "all, fast" "${fast[@]}"

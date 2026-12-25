@@ -6,11 +6,11 @@
 //! button between the pin and ground needs no other part: it gives 0 while it is pressed. A pin that was
 //! written stays an output, also in deep sleep, and can be read as well.
 
+use crate::chip::{self, OUTPUT};
 use crate::clock::{self, TICKS_PER_MICROSECOND};
 use crate::pins;
 use ch32_metapac::gpio::vals::{Cnf, Mode};
 use ch32_metapac::gpio::Gpio;
-use ch32_metapac::{GPIOA, GPIOC, GPIOD};
 use mote_machine::function::{self, Function};
 use mote_machine::interpreter::Device;
 use mote_machine::program::Program;
@@ -34,7 +34,7 @@ impl Device for Pin {
             (function::PIN_WRITE, [number, level]) => {
                 let (port, pin) = find(*number)?;
                 port.outdr().modify(|w| w.set_odr(pin, *level != 0));
-                pins::set(port, pin, Mode::OUTPUT_10MHZ, Cnf::ANALOG_IN__PUSH_PULL_OUT);
+                pins::set(port, pin, OUTPUT, Cnf::ANALOG_IN__PUSH_PULL_OUT);
                 Some(0)
             }
             _ => None,
@@ -44,18 +44,12 @@ impl Device for Pin {
 
 /// The pin with this number, if the chip has it.
 fn find(number: i32) -> Option<(Gpio, usize)> {
-    match port_and_pin(number)? {
-        (0, pin @ 1..=2) => Some((GPIOA, pin)),
-        (2, pin @ 0..=7) => Some((GPIOC, pin)),
-        // PD1 is the probe's wire. A program could shut the probe out with it, so it is not given away.
-        (3, 1) => None,
-        (3, pin @ 0..=7) => Some((GPIOD, pin)),
-        _ => None,
-    }
+    let (port, pin) = port_and_pin(number)?;
+    chip::find_pin(port, pin)
 }
 
 fn read(port: Gpio, pin: usize) -> i32 {
-    let is_input = port.cfglr().read().mode(pin) == Mode::INPUT;
+    let is_input = pins::is_input(port, pin);
     if is_input {
         // The output's value says where the resistor goes: up to the supply, or down to ground.
         port.outdr().modify(|w| w.set_odr(pin, true));

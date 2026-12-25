@@ -48,7 +48,7 @@ WCH-LinkE probe:
 
 ```
 cd ports/ch32
-cargo build --release --features time,print_serial,adc
+cargo build --release --config chips/ch32v002.toml --features time,print_serial,adc
 wlink --chip CH32V00X flash target/riscv32e-unknown-none-elf/release/mote_ch32
 ```
 
@@ -78,7 +78,7 @@ The first 8 KB of the flash belong to the firmware and the other 8 KB to the pro
 `print_memory` needs no pin and no wire except the probe's own:
 
 ```
-cargo build --release --features time,print_memory,adc,probe
+cargo build --release --config chips/ch32v002.toml --features time,print_memory,adc,probe
 ./read_print.sh
 ```
 

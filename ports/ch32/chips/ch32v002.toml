@@ -1,0 +1,11 @@
+# The CH32V002: 16 KB of flash and 4 KB of RAM.
+#   cargo build --release --config chips/ch32v002.toml --features time,print_serial,adc
+[build]
+target = "riscv32e-unknown-none-elf"
+
+[target.riscv32e-unknown-none-elf]
+# chip: the name by which the firmware knows it, see src/chips.
+# c: instructions of two bytes, which make everything about a third smaller.
+# zmmul: multiplying in hardware. There is no dividing.
+# relax: the linker replaces long jumps by short ones where they reach.
+rustflags = ['--cfg=chip="ch32v002"', "-C", "target-feature=+c,+zmmul,+relax"]

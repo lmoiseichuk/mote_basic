@@ -10,6 +10,12 @@
 #![no_main]
 
 mod board;
+// The chip that the build command names. Whichever it is, its name here is `chip`.
+#[cfg(chip = "ch32v002")]
+#[path = "chips/ch32v002.rs"]
+mod chip;
+#[cfg(not(chip = "ch32v002"))]
+compile_error!("name the chip, for example: cargo build --release --config chips/ch32v002.toml");
 mod clock;
 // Only for a processor without the instruction, which `m` stands for.
 #[cfg(not(target_feature = "m"))]
@@ -20,9 +26,9 @@ mod program;
 
 use mote_machine::interpreter::{Device, Machine};
 
-/// The memory for the program's numbers: its variables, arrays and calculations. Four bytes each, out of the
-/// 4 KB of RAM. A `static` has a fixed place, so the linker can check that it fits beside everything else.
-static mut CELLS: [i32; 704] = [0; 704];
+/// The memory for the program's numbers. A `static` has a fixed place, so the linker can check that it fits
+/// into the RAM beside everything else.
+static mut CELLS: [i32; chip::NUMBERS] = [0; chip::NUMBERS];
 
 /// How many instructions run before the core has a look around.
 const STEPS: u32 = 1000;
@@ -30,7 +36,7 @@ const STEPS: u32 = 1000;
 #[qingke_rt::entry]
 fn main() -> ! {
     clock::set();
-    pins::park();
+    chip::park_pins();
     let mut board = board::new();
     // `&raw mut` gives only the address, and that is always allowed.
     let cells = &raw mut CELLS;

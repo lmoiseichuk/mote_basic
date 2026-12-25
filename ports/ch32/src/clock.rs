@@ -2,9 +2,9 @@
 //!
 //! The processor's clock, and time measured with it.
 
-use ch32_metapac::rcc::vals::{Hpre, Sw};
+use crate::chip;
 use ch32_metapac::systick::vals::Stclk;
-use ch32_metapac::{FLASH, PFIC, RCC, SYSTICK};
+use ch32_metapac::{FLASH, PFIC, SYSTICK};
 
 /// 8 MHz, as after a reset. More would cost more current, and a sensor has time.
 pub const TICKS_PER_SECOND: u32 = 8_000_000;
@@ -19,13 +19,8 @@ pub const TICKS_PER_MICROSECOND: u32 = TICKS_PER_SECOND / 1_000_000;
 /// chip the clock is 48 MHz, and afterwards it stays at 24. So this is called again and again, wherever time
 /// matters. Calling it once more does no harm.
 pub fn set() {
-    // HSI is the chip's own clock of 24 MHz, and a third of it is used.
-    RCC.cfgr0().write(|w| {
-        w.set_sw(Sw::HSI);
-        w.set_hpre(Hpre::DIV3);
-    });
-    while RCC.cfgr0().read().sws() != Sw::HSI {}
-    RCC.ctlr().modify(|w| w.set_pllon(false));
+    chip::set_clock();
+    // At this speed the flash keeps up with the processor.
     FLASH.actlr().modify(|w| w.set_latency(0));
     SYSTICK.ctlr().write(|w| {
         w.set_stclk(Stclk::HCLK);
@@ -36,7 +31,7 @@ pub fn set() {
 /// The counter. It begins again at 0 after nine minutes.
 #[allow(dead_code)]
 pub fn now() -> u32 {
-    SYSTICK.cnt().read()
+    SYSTICK.cntl().read()
 }
 
 /// Wait until the counter has reached this value.

@@ -1,9 +1,13 @@
 # The firmware for CH32 chips: the core and the modules that are named when it is built.
 #
-#   cargo build --release                                       the core alone: every program runs, nothing happens
-#   cargo build --release --features time,print_serial,adc      with these modules
+# The chip is named by its file in `chips`, and the modules by their features:
 #
-# doc/firmware.md describes it all, and how to write a new module.
+#   cargo build --release --config chips/ch32v002.toml
+#       the core alone: every program runs, nothing happens
+#   cargo build --release --config chips/ch32v002.toml --features time,print_serial,adc
+#       with these modules
+#
+# doc/firmware.md describes it all, and how to add a module or a chip.
 [package]
 name = "mote_ch32"
 version = "0.1.0"
@@ -27,19 +31,25 @@ time = ["dep:mote_modules"]
 # current, so this is never for a sensor on a battery.
 probe = []
 # The interpreter at about 1.5 times the speed. It needs the profile below as well:
-#   cargo build --profile fast --features fast,time,print_serial,adc
+#   cargo build --profile fast --config chips/ch32v002.toml --features fast,time,print_serial,adc
 fast = ["mote_machine/fast"]
 
 [dependencies]
 mote_machine = { path = "../../crates/machine" }
 # Only the modules that have a half in there bring it into the firmware.
 mote_modules = { path = "../../crates/modules", optional = true }
-# The registers of the chip, made from the manufacturer's description. `memory-x` brings the sizes of flash
-# and RAM.
+
+# ch32-metapac: the registers of the chip, made from the manufacturer's description. `memory-x` brings the sizes of
+# flash and RAM.
+# qingke-rt: what happens between the reset and `main`. `v2` or `v4` is the kind of processor, and with a wrong
+# one the chip would restart for ever without a word.
+[target.'cfg(chip = "ch32v002")'.dependencies]
 ch32-metapac = { version = "0.1", features = ["ch32v002x4x6", "memory-x", "rt"] }
-# What happens between the reset and `main`. `v2` is the processor core of these chips, and without it the
-# chip would restart for ever without a word.
 qingke-rt = { version = "0.7", features = ["v2"] }
+
+# The names that `chip` can have, so that the compiler finds a wrong one.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(chip, values("ch32v002"))'] }
 
 [profile.release]
 opt-level = "z" # small before fast
