@@ -120,6 +120,11 @@ impl Assembler {
         self.items[reserved] = Item::Bytes(bytes.to_vec());
     }
 
+    /// How many bytes there are so far, if every jump is as short as it can be.
+    pub fn length(&self) -> usize {
+        self.items.iter().map(size).sum()
+    }
+
     /// Work out all distances. `start` is the position of the first instruction in the file. `None`
     /// if a jump is too far even for its long form, 32 KB, or if the file grows beyond 64 KB.
     pub fn finish(mut self, start: usize) -> Option<Assembled> {

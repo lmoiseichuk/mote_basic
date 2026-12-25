@@ -42,14 +42,45 @@ fn target(step: &Step) -> Option<Label> {
     }
 }
 
-/// Follow all paths from the first step on, and keep only what lies on them.
-fn without_unreachable(steps: Vec<(Place, Step)>) -> Vec<(Place, Step)> {
-    let mut labels: HashMap<Label, usize> = HashMap::new();
+/// Where the program can go on after each step. A number behind the last step means that the part is over.
+pub fn ways(steps: &[(Place, Step)]) -> Vec<Vec<usize>> {
+    let labels = labels(steps);
+    // A `return` goes on behind any `gosub`.
+    let mut behind_gosubs = Vec::new();
+    for (index, (_, step)) in steps.iter().enumerate() {
+        if let Step::Gosub(_) = step {
+            behind_gosubs.push(index + 1);
+        }
+    }
+    let mut ways = Vec::new();
+    for (index, (_, step)) in steps.iter().enumerate() {
+        let next = index + 1;
+        ways.push(match step {
+            Step::Jump(label) | Step::Gosub(label) => vec![labels[label]],
+            Step::JumpIf(_, _, label) | Step::Next(_, _, label) => vec![next, labels[label]],
+            Step::Leave(_) | Step::End => Vec::new(),
+            // Without a `gosub` it does nothing.
+            Step::Return => [&[next], &behind_gosubs[..]].concat(),
+            _ => vec![next],
+        });
+    }
+    ways
+}
+
+/// Where each label stands.
+fn labels(steps: &[(Place, Step)]) -> HashMap<Label, usize> {
+    let mut labels = HashMap::new();
     for (index, (_, step)) in steps.iter().enumerate() {
         if let Step::Label(label) = step {
             labels.insert(*label, index);
         }
     }
+    labels
+}
+
+/// Follow all paths from the first step on, and keep only what lies on them.
+fn without_unreachable(steps: Vec<(Place, Step)>) -> Vec<(Place, Step)> {
+    let labels = labels(&steps);
     let mut reached = vec![false; steps.len()];
     let mut waiting = vec![0];
     while let Some(index) = waiting.pop() {

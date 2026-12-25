@@ -218,8 +218,8 @@ fn jumps_grow_only_when_they_have_to() {
     let ones = |count: usize| "print 1\n".repeat(count);
     let last = |bytes: &[u8], count: usize| bytes[bytes.len() - count..].to_vec();
 
-    // Forward over 15, 16, 255 and 256 bytes, behind the variable of the condition.
-    let forward = |inside: &str| instructions(&format!("if x then\n{inside}end if"))[1..4].to_vec();
+    // Forward over 15, 16, 255 and 256 bytes, behind the two bytes of the condition.
+    let forward = |inside: &str| instructions(&format!("if pin.read(1) then\n{inside}end if"))[2..5].to_vec();
     let short = |distance| code::to_short(code::JUMP_ZERO, distance).unwrap();
     assert_eq!(forward(&ones(5))[0], short(15));
     assert_eq!(forward(&format!("{}print 16\n", ones(4)))[..2], [code::JUMP_ZERO, 16]);
@@ -240,8 +240,8 @@ fn jumps_grow_only_when_they_have_to() {
     assert_eq!(last(&far, 5)[..2], [code::LESS_OR_EQUAL, code::JUMP_NOT_ZERO_LONG]);
 
     // A long jump does not make the short one inside it longer.
-    let inside = instructions(&format!("do\nif x then print 2\n{}loop", ones(50)));
-    assert_eq!(inside[1], short(3));
+    let inside = instructions(&format!("do\nif pin.read(1) then print 2\n{}loop", ones(50)));
+    assert_eq!(inside[2], short(3));
 }
 
 /// The opposite condition is as long as the condition itself. So a jump forward can always ask for the
@@ -260,10 +260,10 @@ fn conditions_turn_around() {
         assert_eq!(instructions(text), instructions(shorter), "\n{text}\n{shorter}");
     }
     let jumps = |text: &str, code: u8| instructions(text).contains(&code);
-    assert!(!jumps("do : x = x + 1 : loop until x > 5", code::JUMP_ZERO_LONG));
-    assert!(jumps("do : x = x + 1 : loop until x", code::JUMP_ZERO_LONG));
+    assert!(!jumps("do : loop until adc.read(1) > 5", code::JUMP_ZERO_LONG));
+    assert!(jumps("do : loop until adc.read(1)", code::JUMP_ZERO_LONG));
     // Bits have no opposite that is as short: 2 and 1 are both true, and `2 and 1` is false.
-    assert!(jumps("if (x and 1) = 0 then print x", code::JUMP_NOT_ZERO));
+    assert!(jumps("if (adc.read(1) and 1) = 0 then print 5", code::JUMP_NOT_ZERO));
     // In a procedure it is the same, whatever the main program has jumped back to before.
     assert!(!jumps("do : show 5 : loop\nsub show (n)\nif n > 3 then print n\nend sub", code::JUMP_NOT_ZERO));
 }
@@ -376,7 +376,7 @@ fn the_stack_is_as_large_as_it_has_to_be() {
         Ok(program) => program.stack(),
         Err(fault) => panic!("{fault:?}"),
     };
-    assert_eq!(stack("print 1 + 2 * x"), 3);
+    assert_eq!(stack("print 1 + 2 * adc.read(3)"), 3);
     // The argument, two cells for the way back, and two to calculate.
     assert_eq!(stack("print f(1)\nfunction f (n)\nf = n + 1\nend function"), 5);
     // Now the result has a place of its own. Each way out leaves nothing behind for the lines below it.

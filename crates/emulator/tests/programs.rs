@@ -15,7 +15,7 @@ use mote_emulator::load::{load, Loaded};
 use mote_emulator::run::{run, Limits, Outcome, Stop};
 use mote_machine::interpreter::Machine;
 use mote_machine::program::{Program, CHECKSUM};
-use mote_translator::translate;
+use mote_translator::{translate, translate_as_written};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -141,7 +141,8 @@ fn a_program_can_run_in_pieces() {
     assert_eq!(String::from_utf8(output).unwrap(), " 1  2  3  4  5  6  7  8  9 ");
 }
 
-/// A listing with everything that the example on doc/bytecode.md does not have, with and without the source.
+/// A listing with everything that the example on doc/bytecode.md does not have, with and without the source. It shows
+/// the program as it is written, so it does not change whenever the optimizer learns something new.
 #[test]
 fn a_listing_shows_procedures_and_data() {
     let source = "dim shared list(3), marks(2)
@@ -163,7 +164,7 @@ sub show
   print \"list\"; list(1)
 end sub
 ";
-    let translation = translate("test.bas", source, &|_| None).unwrap();
+    let translation = translate_as_written("test.bas", source, &|_| None).unwrap();
     let bare = Loaded { bytes: translation.bytes.clone(), ..Loaded::default() };
     let loaded = Loaded {
         bytes: translation.bytes,
@@ -410,7 +411,7 @@ fn a_run_ends() {
 
 #[test]
 fn a_program_that_is_too_large_does_not_start() {
-    let bytes = match translate("test.bas", "dim list(99) : read list(i)", &|_| None) {
+    let bytes = match translate("test.bas", "dim list(99) : read i, list(i)", &|_| None) {
         Ok(translation) => translation.bytes,
         Err(complaint) => panic!("{complaint}"),
     };

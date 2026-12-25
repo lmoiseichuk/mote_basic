@@ -12,7 +12,7 @@ use mote_machine::instruction as code;
 use mote_machine::interpreter::{calculate, convert};
 
 /// A variable: the list it belongs to, and its number there.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Variable {
     /// Lives as long as the program: the main program's variables, and the `static` ones of procedures.
     Program(usize),
@@ -41,6 +41,28 @@ pub enum Expression {
     One(u8, Box<Expression>),
     /// An instruction with two values.
     Two(u8, Box<Expression>, Box<Expression>),
+}
+
+impl Expression {
+    /// The calculations directly inside this one, in the order in which the machine does them.
+    pub fn inner(&self) -> Vec<&Expression> {
+        match self {
+            Expression::Number(_) | Expression::Text(_) | Expression::Variable(_) | Expression::Read => Vec::new(),
+            Expression::Element(_, value) | Expression::One(_, value) => vec![value],
+            Expression::Two(_, left, right) => vec![left, right],
+            Expression::Call(_, arguments) | Expression::Device(_, arguments) => arguments.iter().collect(),
+        }
+    }
+
+    /// The same, to change them.
+    pub fn inner_mut(&mut self) -> Vec<&mut Expression> {
+        match self {
+            Expression::Number(_) | Expression::Text(_) | Expression::Variable(_) | Expression::Read => Vec::new(),
+            Expression::Element(_, value) | Expression::One(_, value) => vec![value],
+            Expression::Two(_, left, right) => vec![left, right],
+            Expression::Call(_, arguments) | Expression::Device(_, arguments) => arguments.iter_mut().collect(),
+        }
+    }
 }
 
 /// A calculation with one value, worked out at once if the value is a fixed number.
@@ -126,7 +148,33 @@ pub enum Step {
     End,
 }
 
+impl Step {
+    /// The calculations of a step, in the order in which the machine does them.
+    pub fn values(&self) -> Vec<&Expression> {
+        match self {
+            Step::JumpIf(value, _, _) | Step::Set(_, value) | Step::Leave(Some(value)) => vec![value],
+            // The value comes first. If both call functions, the order matters, and this is FreeBASIC's.
+            Step::SetElement(_, index, value) => vec![value, index],
+            Step::Call(_, arguments) | Step::Device(_, arguments) => arguments.iter().collect(),
+            Step::Label(_) | Step::Jump(_) | Step::Next(..) | Step::Gosub(_) | Step::Return => Vec::new(),
+            Step::Restore(_) | Step::Leave(None) | Step::End => Vec::new(),
+        }
+    }
+
+    /// The same, to change them.
+    pub fn values_mut(&mut self) -> Vec<&mut Expression> {
+        match self {
+            Step::JumpIf(value, _, _) | Step::Set(_, value) | Step::Leave(Some(value)) => vec![value],
+            Step::SetElement(_, index, value) => vec![value, index],
+            Step::Call(_, arguments) | Step::Device(_, arguments) => arguments.iter_mut().collect(),
+            Step::Label(_) | Step::Jump(_) | Step::Next(..) | Step::Gosub(_) | Step::Return => Vec::new(),
+            Step::Restore(_) | Step::Leave(None) | Step::End => Vec::new(),
+        }
+    }
+}
+
 /// The main program or a procedure.
+#[derive(Clone)]
 pub struct Part {
     pub name: String,
     pub arguments: usize,
@@ -138,6 +186,7 @@ pub struct Part {
 }
 
 /// A whole program.
+#[derive(Clone)]
 pub struct Outline {
     /// The main program, then the procedures.
     pub parts: Vec<Part>,
@@ -148,4 +197,28 @@ pub struct Outline {
     pub data: Vec<i32>,
     /// Device functions and the answers the program wants when they are missing.
     pub stubs: Vec<(&'static Description, i32)>,
+}
+
+impl Outline {
+    /// The parts that a part calls, in the order of the calls. Part 0 is the main program, so procedure 0 is part 1.
+    pub fn called_from(&self, part: usize) -> Vec<usize> {
+        fn look(expression: &Expression, called: &mut Vec<usize>) {
+            if let Expression::Call(procedure, _) = expression {
+                called.push(procedure + 1);
+            }
+            for inner in expression.inner() {
+                look(inner, called);
+            }
+        }
+        let mut called = Vec::new();
+        for (_, step) in &self.parts[part].steps {
+            if let Step::Call(procedure, _) = step {
+                called.push(procedure + 1);
+            }
+            for value in step.values() {
+                look(value, &mut called);
+            }
+        }
+        called
+    }
 }

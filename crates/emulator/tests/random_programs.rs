@@ -71,8 +71,8 @@ impl Author {
     /// A name that can be set.
     fn target(&mut self) -> String {
         match self.random.below(10) {
-            0..=5 => format!("v{}", self.random.below(4)),
-            6 | 7 => format!("s{}", self.random.below(2)),
+            0..=4 => format!("v{}", self.random.below(3)),
+            5..=8 => format!("s{}", self.random.below(2)),
             _ => format!("list({})", self.index()),
         }
     }
@@ -89,10 +89,10 @@ impl Author {
     fn name(&mut self) -> String {
         let parameters = self.current.map_or(0, |current| self.procedures[current].parameters);
         match self.random.below(12) {
-            0..=5 => format!("v{}", self.random.below(4)),
-            6 | 7 => format!("s{}", self.random.below(2)),
-            8 => format!("i{}", self.random.below(2)),
-            9 => format!("list({})", self.index()),
+            0..=4 => format!("v{}", self.random.below(3)),
+            5..=8 => format!("s{}", self.random.below(2)),
+            9 => format!("i{}", self.random.below(2)),
+            10 => format!("list({})", self.index()),
             _ if parameters > 0 => format!("p{}", self.random.below(parameters)),
             _ => String::from("v0"),
         }
@@ -340,7 +340,7 @@ impl Author {
             self.line("sleep 1\nloop");
         }
         // What is printed at the end cannot be left out before.
-        for name in ["v0", "v1", "v2", "v3", "s0", "s1", "i0", "list(0)", "list(1)"] {
+        for name in ["v0", "v1", "v2", "s0", "s1", "i0", "list(0)", "list(1)"] {
             if self.random.percent(40) {
                 self.line(&format!("print \"{name}\"; {name}"));
             }

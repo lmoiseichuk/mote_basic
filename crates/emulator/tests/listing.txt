@@ -43,6 +43,7 @@ test.bas:8: restore again
      65  0a 66 00         read the data from 102 on
 test.bas:9: show
      68  08 0a 00         call 81
+test.bas:11: again: data -5
 test.bas:18: end sub
      71  00               end
 

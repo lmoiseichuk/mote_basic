@@ -66,21 +66,7 @@ fn part_label(part: usize) -> usize {
 pub fn generate(outline: &Outline) -> Result<Translation, Complaint> {
     let start = Place { file: 0, line: 1 };
     let used_parts = used_parts(outline);
-
-    let mut generator = Generator {
-        outline,
-        assembler: Assembler::default(),
-        variables: vec![Use::default(); outline.variables.len()],
-        arrays: vec![Use::default(); outline.arrays.len()],
-        functions: Vec::new(),
-        reads_data: false,
-        own: Vec::new(),
-        first_value: outline.parts.len(),
-        first_label: outline.parts.len() + outline.data.len() + 1,
-        passed: HashSet::new(),
-        depth: 0,
-        measured: Measured::default(),
-    };
+    let mut generator = Generator::new(outline);
     // The device functions, each with the number of its uses.
     let mut functions: Vec<(&'static Description, usize)> = Vec::new();
     for part in &used_parts {
@@ -250,22 +236,9 @@ fn used_parts(outline: &Outline) -> Vec<usize> {
     let mut next = 0;
     // The list grows while the loop walks through it.
     while next < used.len() {
-        let part = used[next];
-        for (_, step) in &outline.parts[part].steps {
-            let mut called = Vec::new();
-            if let Step::Call(number, _) = step {
-                called.push(*number);
-            }
-            each_value(step, &mut |expression| {
-                if let Expression::Call(number, _) = expression {
-                    called.push(*number);
-                }
-            });
-            for number in called {
-                // Part 0 is the main program, so procedure 0 is part 1.
-                if !used.contains(&(number + 1)) {
-                    used.push(number + 1);
-                }
+        for part in outline.called_from(used[next]) {
+            if !used.contains(&part) {
+                used.push(part);
             }
         }
         next += 1;
@@ -273,54 +246,32 @@ fn used_parts(outline: &Outline) -> Vec<usize> {
     used
 }
 
-/// Look at every value in a step, the inner ones included. A variable that gets a value counts too.
+/// Look at everything a step uses: its calculations with the inner ones, and what it sets.
 ///
 /// `dyn FnMut` is a function that the caller brings along and that may change the caller's variables.
 fn each_value(step: &Step, look: &mut dyn FnMut(&Expression)) {
     match step {
-        Step::JumpIf(value, _, _) | Step::Leave(Some(value)) => each_inner(value, look),
-        Step::Set(variable, value) => {
-            look(&Expression::Variable(*variable));
-            each_inner(value, look);
-        }
-        Step::SetElement(array, index, value) => {
-            each_inner(&Expression::Element(*array, Box::new(index.clone())), look);
-            each_inner(value, look);
-        }
+        Step::Set(variable, _) => look(&Expression::Variable(*variable)),
+        // As if they were read, so that whoever looks finds all arrays and all device functions in one place.
+        Step::SetElement(array, ..) => look(&Expression::Element(*array, Box::new(Expression::Number(0)))),
+        Step::Device(description, _) => look(&Expression::Device(description, Vec::new())),
         Step::Next(variable, limit, _) => {
             look(&Expression::Variable(*variable));
             if let Limit::Variable(limit) = limit {
                 look(&Expression::Variable(*limit));
             }
         }
-        Step::Call(_, arguments) => {
-            for argument in arguments {
-                each_inner(argument, look);
-            }
-        }
-        // As if it were a calculation, so that whoever looks finds all device functions in one place.
-        Step::Device(description, arguments) => {
-            each_inner(&Expression::Device(description, arguments.clone()), look);
-        }
-        Step::Label(_) | Step::Jump(_) | Step::Gosub(_) | Step::Return | Step::Restore(_) => {}
-        Step::Leave(None) | Step::End => {}
+        _ => {}
+    }
+    for value in step.values() {
+        each_inner(value, look);
     }
 }
 
 fn each_inner(expression: &Expression, look: &mut dyn FnMut(&Expression)) {
     look(expression);
-    match expression {
-        Expression::Element(_, value) | Expression::One(_, value) => each_inner(value, look),
-        Expression::Call(_, arguments) | Expression::Device(_, arguments) => {
-            for argument in arguments {
-                each_inner(argument, look);
-            }
-        }
-        Expression::Two(_, left, right) => {
-            each_inner(left, look);
-            each_inner(right, look);
-        }
-        Expression::Number(_) | Expression::Text(_) | Expression::Variable(_) | Expression::Read => {}
+    for inner in expression.inner() {
+        each_inner(inner, look);
     }
 }
 
@@ -362,9 +313,38 @@ fn stack_of(
     needed
 }
 
+/// How many bytes a calculation takes at least: every variable has a short instruction.
+pub fn length_of_value(outline: &Outline, value: &Expression) -> usize {
+    let mut generator = Generator::to_measure(outline);
+    generator.value(value);
+    generator.assembler.length()
+}
+
 // ---- Writing instructions ----
 
-impl Generator<'_> {
+impl<'a> Generator<'a> {
+    fn new(outline: &'a Outline) -> Generator<'a> {
+        Generator {
+            outline,
+            assembler: Assembler::default(),
+            variables: vec![Use::default(); outline.variables.len()],
+            arrays: vec![Use::default(); outline.arrays.len()],
+            functions: Vec::new(),
+            reads_data: false,
+            own: Vec::new(),
+            first_value: outline.parts.len(),
+            first_label: outline.parts.len() + outline.data.len() + 1,
+            passed: HashSet::new(),
+            depth: 0,
+            measured: Measured::default(),
+        }
+    }
+
+    /// One that writes a single calculation to see how long it is.
+    fn to_measure(outline: &'a Outline) -> Generator<'a> {
+        Generator { reads_data: true, own: vec![Use::default(); code::SLOTS], ..Generator::new(outline) }
+    }
+
     /// Write one part of the program.
     fn part(&mut self, number: usize) -> Result<Measured, Complaint> {
         // `outline` is only borrowed, so this does not keep `self` busy.

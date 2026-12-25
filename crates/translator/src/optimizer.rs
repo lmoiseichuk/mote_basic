@@ -6,12 +6,30 @@
 //! values. The interpreter knows nothing of all this, so nothing here costs flash on a sensor.
 //!
 //! - [`paths`] -- what never runs, and jumps that can be spared
+//! - [`values`] -- what variables hold
+//! - [`effects`] -- what calculations and steps read and change, for the other two
 
+mod effects;
 mod paths;
+mod values;
 
 use crate::tree::Outline;
 
 pub fn optimize(outline: &mut Outline) {
+    clean(outline);
+    // Every round can make something new superfluous. The number is only there to be sure of an end.
+    for _ in 0..20 {
+        let before: Vec<_> = outline.parts.iter().map(|part| part.steps.clone()).collect();
+        let effects = effects::of_parts(outline);
+        values::use_known(outline, &effects);
+        clean(outline);
+        if outline.parts.iter().map(|part| &part.steps).eq(&before) {
+            return;
+        }
+    }
+}
+
+fn clean(outline: &mut Outline) {
     for part in &mut outline.parts {
         part.steps = paths::clean(&part.steps);
     }
