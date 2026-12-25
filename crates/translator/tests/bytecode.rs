@@ -54,56 +54,62 @@ end sub
 ";
     let mut expected: Vec<u8> = vec![
         0xa1, // a program, version 1
-        64, 0, // length
+        59, 0, // length
         5, // stack: the argument of `warn`, two cells for its way back, and two to calculate
         0x11, // one stub, one array
         2, 0, // two variables
         12, 0, // and ten elements, so this is the first cell behind the array
         function::ADC_READ, 0xe7, 0x03, // 999 without adc.read
     ];
-    // The short form: an instruction, and an operand below 16, in one byte.
-    let short = |instruction, operand| code::to_short(instruction, operand).unwrap();
+    // An instruction with its operand in one byte, and two instructions in one byte.
+    let row = |instruction, operand| code::to_row(instruction, operand).unwrap();
+    let pair = |first, second| code::pair(first, second).unwrap();
     // The first variables have the places 0, 1, 2, 4, 5, 6, 8 ... and the slots of a procedure 3, 7, 11 ...
     let (i, low, value) = (0, 1, 3);
     // An array's number is counted twice, and one is added to store into it.
     let (from_list, to_list) = (0, 1);
     expected.extend([
-        code::RESTORE, 55, 0, // because the program reads data
-        short(code::NUMBER, 1),
-        short(code::STORE, i),
-        short(code::NUMBER, 2), // the next round begins here
-        short(code::DEVICE, function::ADC_READ),
-        short(code::LOAD, i),
-        short(code::ELEMENT, to_list),
-        short(code::NEXT_NUMBER, i), 8, 7,
-        code::RESTORE, 56, 0,
+        code::RESTORE, 50, 0, // because the program reads data
+        pair(row(code::NUMBER, 1), row(code::STORE, i)),
+        pair(row(code::NUMBER, 2), row(code::DEVICE, function::ADC_READ)), // the next round begins here
+        row(code::LOAD, i),
+        row(code::ELEMENT, to_list),
+        row(code::NUMBER, 8),
+        row(code::NEXT, i), 250, // 6 bytes back
+        code::RESTORE, 51, 0,
         code::READ,
-        short(code::STORE, low),
-        short(code::NUMBER, 8),
-        short(code::ELEMENT, from_list),
-        short(code::LOAD, low),
-        code::LESS,
-        short(code::JUMP_ZERO, 7),
-        short(code::NUMBER, 8),
-        short(code::ELEMENT, from_list),
-        short(code::NUMBER, 10),
+        row(code::STORE, low),
+        row(code::NUMBER, 8),
+        row(code::ELEMENT, from_list),
+        row(code::LOAD, low),
+        pair(code::LESS, code::JUMP_ZERO), 6,
+        row(code::NUMBER, 8),
+        row(code::ELEMENT, from_list),
+        row(code::NUMBER, 10),
         code::DIVIDE,
-        code::CALL, 4, 0,
+        code::CALL, 4,
         code::HUNDREDS, 36,
-        short(code::DEVICE, function::TIME_SLEEP),
+        row(code::DEVICE, function::TIME_SLEEP),
         code::END,
-        1, 0, 2, // `warn`: one argument, no variables of its own, two cells to calculate
-        short(code::TEXT, 3), b'l', b'o', b'w',
-        short(code::LOAD, value),
-        short(code::DEVICE, function::RADIO_SEND),
+        1, 2 << 2, // `warn`: one argument, no variables of its own, two cells to calculate
+        row(code::TEXT, 3), b'l', b'o', b'w',
+        pair(row(code::LOAD, value), row(code::DEVICE, function::RADIO_SEND)),
         code::LEAVE,
-        short(code::NUMBER, 5), // the data
+        row(code::NUMBER, 5), // the data
         code::NUMBER_SHORT, 0xd4, 0xfe,
         code::END,
     ]);
     let checksum = mote_machine::program::checksum(&expected);
     expected.extend(checksum.to_le_bytes());
-    assert_eq!(written(text).bytes, expected);
+    let bytes = written(text).bytes;
+    assert_eq!(bytes, expected);
+    // The same once more in numbers: the names above would still fit if somebody changed a number.
+    let numbers: Vec<String> = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    assert_eq!(
+        numbers.join(" "),
+        "a1 3b 00 05 11 02 00 0c 00 04 e7 03 07 32 00 e8 ca 60 99 38 a0 fa 07 33 00 01 81 38 98 61 d1 06 38 98 3a 25 0c \
+         04 10 24 77 00 01 08 58 6c 6f 77 ab 03 35 05 d4 fe 00 0c 10 02 80"
+    );
 }
 
 /// What a program does not use takes no flash.
@@ -155,27 +161,29 @@ fn the_shortest_form_is_found() {
         ("0", 1),
         ("15", 1),
         ("16", 2),
-        ("255", 2),
-        ("256", 3),
         ("100", 1),
-        ("1500", 1),
-        ("1600", 2),
+        ("1600", 1),
+        ("1700", 2),
+        ("2047", 2),
+        ("2048", 3),
         ("25500", 2),
         ("25600", 3),
         ("32767", 3),
         ("32769&", 5),
         // A number can also be the opposite one and one more instruction, if that is shorter.
         ("32768&", 4),
+        ("-1", 2),
         ("-15", 2),
         ("-16", 3),
-        ("-1500", 2),
-        ("-1600", 3),
+        ("-1600", 2),
+        ("-1700", 3),
         ("-32768&", 3),
         ("-32769&", 5),
         ("-2147483647 - 1", 5),
     ] {
-        // Behind the number: print number, print line, end.
-        assert_eq!(instructions(&format!("print {number}")).len(), length + 3, "{number}");
+        // Some numbers share their byte with the instruction behind them, but not with this one. In front of the number:
+        // number 2. Behind it: dac.write, end.
+        assert_eq!(instructions(&format!("dac.write 2, {number}")).len(), length + 3, "{number}");
     }
     // With a changed sign -16 would take three bytes too, but two instructions.
     assert_eq!(instructions("print -16")[0], code::NUMBER_SHORT);
@@ -216,41 +224,88 @@ fn what_never_runs_is_left_out() {
     assert!(translated(&text(1)).bytes.len() > translated(&text(0)).bytes.len());
 }
 
-/// Every jump takes as few bytes as it can: one, two or three.
+/// Two instructions that often follow each other share a byte, but never with a label between them.
 #[test]
-fn jumps_grow_only_when_they_have_to() {
-    // `print 1` is three bytes with the end of the line, and `print 16` is four.
-    let ones = |count: usize| "print 1\n".repeat(count);
-    let last = |bytes: &[u8], count: usize| bytes[bytes.len() - count..].to_vec();
-
-    // Forward over 15, 16, 255 and 256 bytes, behind the two bytes of the condition.
-    let forward = |inside: &str| instructions(&format!("if pin.read(1) then\n{inside}end if"))[2..5].to_vec();
-    let short = |distance| code::to_short(code::JUMP_ZERO, distance).unwrap();
-    assert_eq!(forward(&ones(5))[0], short(15));
-    assert_eq!(forward(&format!("{}print 16\n", ones(4)))[..2], [code::JUMP_ZERO, 16]);
-    assert_eq!(forward(&ones(85))[..2], [code::JUMP_ZERO, 255]);
-    assert_eq!(forward(&format!("{}print 16\n", ones(84))), [code::JUMP_ZERO_LONG, 0, 1]);
-
-    // Back over 128 and 129 bytes, which includes the jump itself. There is no `end`, because the loop has
-    // none either.
-    let (near, far) =
-        (instructions(&format!("do\n{}loop", ones(42))), instructions(&format!("do\n{}print 16\nloop", ones(41))));
-    assert_eq!(last(&near, 2), [code::JUMP, 0x80]);
-    assert_eq!(last(&far, 3), [code::JUMP_LONG, 0x7e, 0xff]);
-
-    // The end of a `for`, over 255 and 256 bytes. The long form is made of single instructions.
-    let near = instructions(&format!("for i = 1 to 9\n{}next", ones(84)));
-    assert_eq!(last(&near, 4), [code::to_short(code::NEXT_NUMBER, 0).unwrap(), 9, 255, code::END]);
-    let far = instructions(&format!("for i = 1 to 9\n{}print 16\nnext", ones(83)));
-    assert_eq!(last(&far, 5)[..2], [code::LESS_OR_EQUAL, code::JUMP_NOT_ZERO_LONG]);
-
-    // A long jump does not make the short one inside it longer.
-    let inside = instructions(&format!("do\nif pin.read(1) then print 2\n{}loop", ones(50)));
-    assert_eq!(inside[2], short(3));
+fn two_instructions_in_one_byte() {
+    let row = |instruction, operand| code::to_row(instruction, operand).unwrap();
+    let (load, one) = (row(code::LOAD, 0), row(code::NUMBER, 1));
+    let counts = instructions("do : x = x + 1 : dac.write 5, x and 1 : loop");
+    assert_eq!(counts[0], code::pair(one, row(code::ADD_TO, 0)).unwrap());
+    assert!(counts.contains(&code::pair(load, one).unwrap()));
+    // Both branches end in the same way here, so one of them jumps to the `1` of the other one, and it stands alone.
+    let bits = "do : x = pin.read(1) : y = pin.read(2)
+                if pin.read(3) then dac.write 5, x and 1 else dac.write 5, y and 1
+                loop";
+    assert!(instructions(bits).contains(&one));
+    // A number below zero is made of two instructions, and the pair would skip the second one.
+    let below_zero = instructions("do : dac.write 5, adc.read(-5) : loop");
+    let read = row(code::DEVICE, function::ADC_READ);
+    assert!(below_zero.windows(3).any(|three| three == [row(code::NUMBER, 5), code::NEGATIVE, read]));
+    // A comparison shares its byte with a jump forward, but not with one that needs two bytes for the distance.
+    let forward = |lines: usize| {
+        instructions(&format!("do\nx = pin.read(1)\nif x < 3 then\n{}end if\nloop", "print x\n".repeat(lines)))
+    };
+    let both = code::pair(code::LESS, code::JUMP_ZERO).unwrap();
+    assert!(forward(5).contains(&both));
+    assert!(!forward(100).contains(&both));
+    assert!(forward(100).windows(2).any(|two| two == [code::LESS, code::JUMP_ZERO_LONG]));
 }
 
-/// The opposite condition is as long as the condition itself. So a jump forward can always ask for the
-/// false one and a jump back for the true one, which are the shortest.
+/// Every jump takes as few bytes as it can: two or three.
+#[test]
+fn jumps_grow_only_when_they_have_to() {
+    // `print 1` is three bytes with the end of the line, and `print 16` is three as well: here the number takes two
+    // bytes, and one of them stands for two instructions.
+    let ones = |count: usize| "print 1\n".repeat(count);
+    let last = |bytes: &[u8], count: usize| bytes[bytes.len() - count..].to_vec();
+    let length = |text: &str| instructions(text).len() - 1;
+    assert_eq!((length("print 1"), length("print 16"), length("print")), (3, 3, 1));
+
+    // Forward over 255 and 256 bytes, behind the two bytes of the condition.
+    let forward = |inside: &str| instructions(&format!("if pin.read(1) then\n{inside}end if"))[2..5].to_vec();
+    assert_eq!(forward(&ones(85))[..2], [code::JUMP_ZERO, 255]);
+    assert_eq!(forward(&format!("{}print\n", ones(85))), [code::JUMP_ZERO_LONG, 0, 1]);
+
+    // Back over 256 and 257 bytes, which includes the jump itself. There is no `end`, because the loop has none
+    // either.
+    let near = instructions(&format!("do\n{}print : print\nloop", ones(84)));
+    let far = instructions(&format!("do\n{}loop", ones(85)));
+    assert_eq!(last(&near, 2), [code::JUMP_BACK, 0]);
+    assert_eq!(last(&far, 3), [code::JUMP_LONG, 0xfe, 0xfe]);
+
+    // The end of a `for`, over 256 and 257 bytes: the limit and the `next` belong to them. The long form is made of
+    // single instructions.
+    let near = instructions(&format!("for i = 1 to 9\n{}print\nnext", ones(84)));
+    let row = |instruction, operand| code::to_row(instruction, operand).unwrap();
+    assert_eq!(last(&near, 4), [row(code::NUMBER, 9), row(code::NEXT, 0), 0, code::END]);
+    let far = instructions(&format!("for i = 1 to 9\n{}print : print\nnext", ones(84)));
+    let one = code::pair(row(code::NUMBER, 1), row(code::ADD_TO, 0)).unwrap();
+    assert_eq!(
+        last(&far, 8)[..5],
+        [row(code::NUMBER, 9), one, row(code::LOAD, 0), code::GREATER_OR_EQUAL, code::JUMP_NOT_ZERO_LONG]
+    );
+
+    // A long jump does not make the short one inside it longer.
+    let inside = instructions(&format!("do\nif pin.read(1) then print 2\n{}loop", ones(90)));
+    assert_eq!(inside[2..4], [code::JUMP_ZERO, 3]);
+}
+
+/// A call takes two bytes as long as the procedure is near, on either side.
+#[test]
+fn calls_are_short() {
+    let bytes = |lines: usize| {
+        let body = "print n\n".repeat(lines);
+        instructions(&format!(
+            "do : a 1 : a 2 : loop\nsub a (n)\n{body}if n > 5 then b n\nend sub\nsub b (n)\n{body}a n\na n\nend sub"
+        ))
+    };
+    assert!(bytes(5).contains(&code::CALL) && bytes(5).contains(&code::CALL_BACK));
+    assert!(!bytes(5).contains(&code::CALL_LONG));
+    assert!(bytes(90).contains(&code::CALL_LONG));
+}
+
+/// The opposite condition is as long as the condition itself. So a jump can nearly always ask for the false one, which
+/// may share its byte with a comparison.
 #[test]
 fn conditions_turn_around() {
     for (text, shorter) in [
@@ -265,25 +320,23 @@ fn conditions_turn_around() {
         assert_eq!(instructions(text), instructions(shorter), "\n{text}\n{shorter}");
     }
     let jumps = |text: &str, code: u8| instructions(text).contains(&code);
-    assert!(!jumps("do : loop until adc.read(1) > 5", code::JUMP_ZERO_LONG));
-    assert!(jumps("do : loop until adc.read(1)", code::JUMP_ZERO_LONG));
+    assert!(jumps("do : loop while adc.read(1) > 5", code::JUMP_ZERO_BACK));
+    assert!(jumps("do : loop until adc.read(1)", code::JUMP_ZERO_BACK));
     // Bits have no opposite that is as short: 2 and 1 are both true, and `2 and 1` is false.
     assert!(jumps("if (adc.read(1) and 1) = 0 then print 5", code::JUMP_NOT_ZERO));
-    // In a procedure it is the same, whatever the main program has jumped back to before.
-    assert!(!jumps("do : show 5 : loop\nsub show (n)\nif n > 3 then print n\nend sub", code::JUMP_NOT_ZERO));
 }
 
 /// Everything counts in two bytes, so there is an end. It is found here and not on the sensor.
 #[test]
 fn a_program_can_be_too_large() {
     // Every line takes five bytes.
-    let text = |lines: usize| format!("do\n{}loop\n", "print 1001\n".repeat(lines));
+    let text = |lines: usize| format!("do\n{}loop\n", "print 10001\n".repeat(lines));
     assert!(translate("test.bas", &text(6_000), &|_| None).is_ok());
     match translate("test.bas", &text(7_000), &|_| None) {
         Ok(_) => panic!("35 KB back in one jump"),
         Err(complaint) => assert_eq!(complaint, "test.bas:1: the program is too large"),
     }
-    let straight = "print 1001\n".repeat(14_000);
+    let straight = "print 10001\n".repeat(14_000);
     match translate("test.bas", &straight, &|_| None) {
         Ok(_) => panic!("70 KB"),
         Err(complaint) => assert_eq!(complaint, "test.bas:1: the program is too large"),
@@ -306,18 +359,28 @@ fn limits() {
     };
     // The second array has one cell, and the first all the others.
     let cells = |count: usize| format!("dim a({}), b(0) : read a(0), b(0)\ndata 1", count - 2);
-    // Calls inside each other: each one waits for its last argument with 63 others and one more value.
+    // Calls inside each other: each one waits for its last argument with 14 others and one more value.
     // The innermost one has fewer arguments, two cells for the way back, and one to calculate.
     let waiting = |count: usize| {
-        let few = count - 3 * 64 - 4;
+        let few = count - 16 * 15 - 4;
         let ones = |count: usize| vec!["1"; count].join(", ");
         let mut text = format!("x + few({})", ones(few));
-        for _ in 0..3 {
-            text = format!("x + many({}, {text})", ones(63));
+        for _ in 0..16 {
+            text = format!("x + many({}, {text})", ones(14));
         }
-        let many = format!("function many ({})\nmany = v0\nend function", names(64));
+        let many = format!("function many ({})\nmany = v0\nend function", names(15));
         let few = format!("function few ({})\nfew = v0\nend function", names(few));
         format!("read x : print {text}\ndata 1\n{many}\n{few}")
+    };
+    // One value waits in front of every bracket, and the innermost sum has two.
+    let deep = |count: usize| {
+        let sum = format!("{}n{}", "n + (".repeat(count - 1), ")".repeat(count - 1));
+        format!("show 1 : show 2\nsub show (n)\nprint {sum}\nend sub")
+    };
+    let own = |count: usize| {
+        let lines: Vec<String> = (0..count).map(|number| format!("read v{number}")).collect();
+        let sum = names(count).replace(',', ";");
+        format!("show : show\nsub show\n{}\nprint {sum}\nend sub\ndata 1", lines.join("\n"))
     };
     let brackets = |count| format!("read x : print {}x{}\ndata 1", "(".repeat(count - 1), ")".repeat(count - 1));
     let values = |count| format!("read x : print x{}\ndata 1", " + x".repeat(count - 1));
@@ -328,9 +391,11 @@ fn limits() {
     // What makes a program of a given size, the limit, and the end of the complaint about one more. `dyn`,
     // because every closure has a type of its own, and a list needs one type for all.
     type Limit<'a> = (&'a dyn Fn(usize) -> String, usize, &'a str);
-    let programs: [Limit; 9] = [
+    let programs: [Limit; 11] = [
         (&variables, 192, "the program has 193 variables, and 192 is the limit"),
-        (&parameters, 64, "`show` has more than 64 parameters and variables"),
+        (&parameters, 15, "`show` has 16 parameters, and 15 is the limit"),
+        (&own, 63, "`show` has more than 63 parameters and variables"),
+        (&deep, 31, "a calculation in `show` holds more than 31 values at once"),
         (&arrays, 15, "the program has 16 arrays, and 15 is the limit"),
         (&cells, 65_535, "the arrays are too large"),
         (&waiting, 255, "the calculations and procedures hold more than 255 values at once"),

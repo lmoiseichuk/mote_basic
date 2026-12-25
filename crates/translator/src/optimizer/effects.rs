@@ -2,7 +2,7 @@
 //!
 //! What a calculation or a step reads and changes. This decides whether two of them may change places.
 
-use crate::tree::{Expression, Limit, Outline, Step, Variable};
+use crate::tree::{Expression, Outline, Step, Variable};
 use std::collections::HashSet;
 
 /// Everything that something may read and change.
@@ -117,12 +117,9 @@ pub fn of_step(step: &Step, parts: &[Effects]) -> Effects {
         Step::SetElement(array, ..) => {
             effects.changes_arrays.insert(*array);
         }
-        Step::Next(variable, limit, _) => {
+        Step::Next(variable, ..) => {
             effects.reads.insert(*variable);
             effects.changes.insert(*variable);
-            if let Limit::Variable(limit) = limit {
-                effects.reads.insert(*limit);
-            }
         }
         Step::Call(procedure, _) => effects.add(&parts[procedure + 1]),
         Step::Device(..) | Step::Restore(_) | Step::End => effects.acts = true,

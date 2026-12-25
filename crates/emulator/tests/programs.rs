@@ -125,7 +125,7 @@ fn a_program_can_run_in_pieces() {
         Err(complaint) => panic!("{complaint}"),
     };
     let program = open(&translation.bytes);
-    let instructions = output_with(&translation.bytes, &Limits::default(), &[]).1.instructions;
+    let steps = output_with(&translation.bytes, &Limits::default(), &[]).1.steps;
     let mut output = Vec::new();
     let mut board = Board::new(&mut output);
     board.style = Style::Plain;
@@ -137,7 +137,7 @@ fn a_program_can_run_in_pieces() {
     }
     // The last piece found the end, and it stays the end.
     assert!(!machine.run(&mut board, 5));
-    assert_eq!(pieces, instructions / 5);
+    assert_eq!(pieces, steps / 5);
     assert_eq!(String::from_utf8(output).unwrap(), " 1  2  3  4  5  6  7  8  9 ");
 }
 
@@ -224,8 +224,8 @@ fn a_listing_goes_through_the_whole_program() {
                     }
                     assert_eq!(position, next, "{line}");
                     next = match line.contains(" own variables: ") {
-                        true => position + 3,
-                        false => listing::Instruction::read(&program, position).end,
+                        true => position + 2,
+                        false => listing::next(&program, position),
                     };
                 }
             }
@@ -262,6 +262,26 @@ fn nothing_stops_a_program() {
     assert_eq!(output_of(labels), " 9  7  9 \n");
     // `return` without `gosub` does nothing, however often.
     assert_eq!(output_of("for i = 1 to 20 : return : next : print i"), " 21 \n");
+}
+
+/// The first variables and arrays have shorter instructions than the others, and all of them work.
+#[test]
+fn many_variables_and_arrays() {
+    let numbers = 0..15;
+    let each = |line: &dyn Fn(usize) -> String| numbers.clone().map(line).collect::<Vec<_>>().join("\n");
+    let text = [
+        each(&|number| format!("dim list{number}(2)")),
+        each(&|number| format!("read v{number} : list{number}(1) = v{number} * 3 : list{number}(2) = {number}")),
+        each(&|number| format!("for i{number} = 1 to v{number} : v{number} = v{number} + 1 : next")),
+        each(&|number| format!("print v{number}; i{number}; list{number}(0); list{number}(1); list{number}(2)")),
+        String::from("data 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15"),
+    ];
+    // The end of a `for` is worked out once, before the first round.
+    let expected = each(&|number| {
+        let first = number + 1;
+        format!(" {}  {}  0  {}  {number} ", 2 * first, first + 1, 3 * first)
+    });
+    assert_eq!(output_of(&text.join("\n")), expected + "\n");
 }
 
 /// More procedures inside each other than the memory holds: the innermost call gives 0.
@@ -415,11 +435,11 @@ fn a_run_ends() {
     assert_eq!(outcome("print 1", &limits).stop, Stop::Ended);
     assert_eq!(outcome("do : sleep 1 : loop", &limits).stop, Stop::Sleeps);
     assert_eq!(outcome("do : x = x + 1 : loop while x > 0", &limits).stop, Stop::Busy);
-    // Many instructions are fine as long as a `sleep` comes in between.
+    // Many steps are fine as long as a `sleep` comes in between.
     let limits = Limits { sleeps: 100, ..limits };
     let working = outcome("do : for i = 1 to 100 : x = x + i : next : sleep 1 : loop", &limits);
     assert_eq!(working.stop, Stop::Sleeps);
-    assert!(working.instructions > 10_000);
+    assert!(working.steps > 10_000);
 }
 
 #[test]

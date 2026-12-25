@@ -7,14 +7,14 @@
 //! [`crate::optimizer`]. What is used most gets the first number, because the instructions with small numbers are
 //! shorter: variables and arrays.
 
-use crate::assembler::{data_value, number, with_operand, Assembler, LimitByte};
+use crate::assembler::{data_value, with_operand, Assembler};
 use crate::complaint::{complaint, Complaint, Place};
-use crate::tree::{opposite, Expression, Label, Limit, Outline, Part, Step, Variable};
+use crate::tree::{opposite, Expression, Outline, Part, Step, Variable};
 use crate::Translation;
 use mote_machine::function::{Description, Function};
 use mote_machine::instruction as code;
 use mote_machine::program;
-use std::collections::{BTreeSet, HashSet};
+use std::collections::BTreeSet;
 
 /// How often something is used, and which number it gets in the program file.
 #[derive(Clone, Default)]
@@ -49,8 +49,6 @@ struct Generator<'a> {
     /// and then come the labels of each part, which count from 0 in every part. Those of the part that
     /// is being written begin here.
     first_label: usize,
-    /// The labels of this part that stand further up. A jump to one of them goes back.
-    passed: HashSet<Label>,
     /// Cells in use at the moment.
     depth: usize,
     measured: Measured,
@@ -244,12 +242,7 @@ fn each_value(step: &Step, look: &mut dyn FnMut(&Expression)) {
         // As if they were read, so that whoever looks finds all arrays and all device functions in one place.
         Step::SetElement(array, ..) => look(&Expression::Element(*array, Box::new(Expression::Number(0)))),
         Step::Device(description, _) => look(&Expression::Device(description, Vec::new())),
-        Step::Next(variable, limit, _) => {
-            look(&Expression::Variable(*variable));
-            if let Limit::Variable(limit) = limit {
-                look(&Expression::Variable(*limit));
-            }
-        }
+        Step::Next(variable, ..) => look(&Expression::Variable(*variable)),
         _ => {}
     }
     for value in step.values() {
@@ -329,7 +322,6 @@ impl<'a> Generator<'a> {
             own: Vec::new(),
             first_value: outline.parts.len(),
             first_label: outline.parts.len() + outline.data.len() + 1,
-            passed: HashSet::new(),
             depth: 0,
             measured: Measured::default(),
         }
@@ -350,7 +342,6 @@ impl<'a> Generator<'a> {
         let steps = &part.steps;
         self.depth = 0;
         self.measured = Measured::default();
-        self.passed.clear();
         self.own = vec![Use::default(); part.own.len()];
         for (_, step) in steps {
             let own = &mut self.own;
@@ -369,15 +360,21 @@ impl<'a> Generator<'a> {
             Some((place, _)) => *place,
             None => Place::default(),
         };
-        if part.arguments + self.measured.own > code::SLOTS {
-            let (name, limit) = (&part.name, code::SLOTS);
+        let name = &part.name;
+        let limits = code::Size::LIMITS;
+        if part.arguments > limits.arguments {
+            let text = format!("`{name}` has {} parameters, and {} is the limit", part.arguments, limits.arguments);
+            return Err(complaint(place, text));
+        }
+        if part.arguments + self.measured.own > limits.own {
+            let limit = limits.own;
             return Err(complaint(place, format!("`{name}` has more than {limit} parameters and variables")));
         }
 
         self.assembler.label(part_label(number));
-        // A procedure begins with three bytes about its size. How deep its calculations go is only known
+        // A procedure begins with two bytes about its size. How deep its calculations go is only known
         // at the end.
-        let head = if number > 0 { Some(self.assembler.fixed(&[0; 3])) } else { None };
+        let head = if number > 0 { Some(self.assembler.fixed(&[0; 2])) } else { None };
         let mut current = None;
         let mut labels = 0;
         for (place, step) in steps {
@@ -392,10 +389,16 @@ impl<'a> Generator<'a> {
         }
         self.first_label += labels;
         if let Some(head) = head {
-            let arguments = part.arguments as u8 | if part.gives_value { code::GIVES_VALUE } else { 0 };
-            // More than 255 cells are noticed when the whole stack is measured.
-            let bytes = [arguments, self.measured.own as u8, self.measured.deepest as u8];
-            self.assembler.fill(head, &bytes);
+            let (own, depth) = (self.measured.own, self.measured.deepest);
+            if depth > limits.depth {
+                let limit = limits.depth;
+                return Err(complaint(
+                    place,
+                    format!("a calculation in `{name}` holds more than {limit} values at once"),
+                ));
+            }
+            let size = code::Size { arguments: part.arguments, own, depth, gives_value: part.gives_value };
+            self.assembler.fill(head, &size.bytes());
         }
         Ok(std::mem::take(&mut self.measured))
     }
@@ -425,21 +428,17 @@ impl<'a> Generator<'a> {
 
     fn step(&mut self, step: &Step) {
         match step {
-            Step::Label(label) => {
-                self.passed.insert(*label);
-                self.assembler.label(self.first_label + label);
-            }
+            Step::Label(label) => self.assembler.label(self.first_label + label),
             Step::Jump(label) => self.assembler.jump(code::JUMP, self.first_label + label),
             Step::JumpIf(condition, wanted, label) => {
                 let (condition, mut wanted) = without_zero(condition, *wanted);
-                // Forward, `JUMP_ZERO` is the shortest one, and back it is `JUMP_NOT_ZERO`. Often the
-                // opposite condition is as long as this one, and then the program can choose.
-                let shortest = self.passed.contains(label);
-                let turned = if wanted == shortest { None } else { opposite(condition) };
+                // `JUMP_ZERO` can share its byte with a comparison. Often the opposite condition is as long as this
+                // one, and then the program can choose.
+                let turned = if wanted { opposite(condition) } else { None };
                 match turned {
                     Some(turned) => {
                         self.value(&turned);
-                        wanted = shortest;
+                        wanted = false;
                     }
                     None => self.value(condition),
                 }
@@ -448,20 +447,14 @@ impl<'a> Generator<'a> {
                 self.assembler.jump(instruction, self.first_label + label);
             }
             Step::Set(variable, value) => {
-                let place = self.place(*variable);
-                match (value, amount_added(*variable, value)) {
-                    (Expression::Number(0), _) => self.instruction(code::CLEAR, place),
-                    (_, Some(1)) => self.instruction(code::ADD_ONE, place),
-                    (_, Some(amount)) => {
-                        let instruction = with_operand(code::INCREASE, place);
-                        self.assembler.bytes(&[&instruction[..], &[amount as u8]].concat());
-                    }
-                    (_, None) => {
-                        self.value(value);
-                        self.pop(1);
-                        self.instruction(code::STORE, place);
-                    }
-                }
+                // `x = x + 5` needs only the 5.
+                let (value, instruction) = match added(*variable, value) {
+                    Some(amount) => (amount, code::ADD_TO),
+                    None => (value.clone(), code::STORE),
+                };
+                self.value(&value);
+                self.pop(1);
+                self.instruction(instruction, self.place(*variable));
             }
             Step::SetElement(array, index, value) => {
                 // The value comes first, then the index. If both call functions, the order matters, and
@@ -472,17 +465,13 @@ impl<'a> Generator<'a> {
                 self.instruction(code::ELEMENT, self.arrays[*array].number as u8 * 2 + 1);
             }
             Step::Next(variable, limit, label) => {
-                let limit = match limit {
-                    Limit::Number(number) => LimitByte::Number(*number),
-                    Limit::Variable(variable) => LimitByte::Place(self.place(*variable)),
-                };
-                // The long form calculates with two cells.
-                self.push();
+                self.value(limit);
+                // The long form calculates with one more.
                 self.push();
                 self.pop(2);
-                self.assembler.next(self.place(*variable), limit, self.first_label + label);
+                self.assembler.next(self.place(*variable), self.first_label + label);
             }
-            Step::Gosub(label) => self.assembler.far(code::GOSUB, self.first_label + label),
+            Step::Gosub(label) => self.assembler.jump(code::GOSUB, self.first_label + label),
             Step::Return => self.assembler.bytes(&[code::RETURN]),
             Step::Call(procedure, arguments) => self.call(*procedure, arguments),
             Step::Device(description, arguments) => self.device(description, arguments),
@@ -506,7 +495,7 @@ impl<'a> Generator<'a> {
     fn value(&mut self, expression: &Expression) {
         match expression {
             Expression::Number(value) => {
-                self.assembler.bytes(&number(*value));
+                self.assembler.number(*value);
                 self.push();
             }
             Expression::Text(text) => {
@@ -553,7 +542,7 @@ impl<'a> Generator<'a> {
             self.value(argument);
         }
         self.pop(arguments.len());
-        self.assembler.far(code::CALL, part_label(procedure + 1));
+        self.assembler.jump(code::CALL, part_label(procedure + 1));
     }
 
     fn device(&mut self, description: &'static Description, arguments: &[Expression]) {
@@ -575,21 +564,32 @@ fn without_zero(condition: &Expression, wanted: bool) -> (&Expression, bool) {
     }
 }
 
-/// For `x = x + 5`, `x = 5 + x` and `x = x - 5` the number that is added, if it is a small one.
-fn amount_added(variable: Variable, value: &Expression) -> Option<i8> {
-    let (instruction, left, right) = match value {
-        Expression::Two(instruction, left, right) => (*instruction, left.as_ref(), right.as_ref()),
-        _ => return None,
-    };
+/// For `x = x + 5`, `x = 5 + x`, `x = x - 5` and `x = x + a - b` what is added.
+///
+/// The variable itself is then read behind everything else. So nothing in the calculation may change it.
+fn added(variable: Variable, value: &Expression) -> Option<Expression> {
+    let Expression::Two(instruction @ (code::ADD | code::SUBTRACT), left, right) = value else { return None };
     let itself = Expression::Variable(variable);
-    let amount = match (instruction, left, right) {
-        (code::ADD, left, Expression::Number(amount)) if *left == itself => *amount,
-        (code::ADD, Expression::Number(amount), right) if *right == itself => *amount,
-        (code::SUBTRACT, left, Expression::Number(amount)) if *left == itself => amount.wrapping_neg(),
-        _ => return None,
-    };
-    match i8::try_from(amount) {
-        Ok(amount) => Some(amount),
-        Err(_) => None,
+    if *instruction == code::ADD && **right == itself {
+        // It is read last anyway.
+        return Some(left.as_ref().clone());
     }
+    // A procedure can change the variables of the program, but not those of another procedure.
+    if matches!(variable, Variable::Program(_)) && calls(value) {
+        return None;
+    }
+    if **left != itself {
+        // What is added on the left side, and then the right side.
+        return Some(Expression::Two(*instruction, Box::new(added(variable, left)?), right.clone()));
+    }
+    Some(match right.as_ref() {
+        right if *instruction == code::ADD => right.clone(),
+        Expression::Number(number) => Expression::Number(number.wrapping_neg()),
+        right => Expression::One(code::NEGATIVE, Box::new(right.clone())),
+    })
+}
+
+/// Whether a procedure is called in a calculation.
+fn calls(value: &Expression) -> bool {
+    matches!(value, Expression::Call(..)) || value.inner().iter().any(|inner| calls(inner))
 }

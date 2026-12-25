@@ -81,7 +81,7 @@ fn no_program_can_stop_the_machine() {
     let mut random = Random(2026);
     let mut ran = 0u64;
     for round in 0..30_000 {
-        let length = 30 + random.below(300) as usize;
+        let length = 30 + random.below(1000) as usize;
         let bytes = program(&mut random, length, round % 2 == 0);
         let opened = match Program::open(&bytes) {
             Ok(opened) => opened,

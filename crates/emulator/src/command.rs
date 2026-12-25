@@ -68,9 +68,9 @@ fn run_command(file: &str, options: &[&str]) -> Result<(), String> {
     let reason = match outcome.stop {
         Stop::Ended => String::from("the program ended"),
         Stop::Sleeps => format!("stopped after {} sleeps", limits.sleeps),
-        Stop::Busy => format!("stopped: {} instructions without a `sleep`", limits.busy),
+        Stop::Busy => format!("stopped: {} steps without a `sleep`", limits.busy),
     };
-    eprintln!("\n{reason}, {clock} on its clock, {} instructions", outcome.instructions);
+    eprintln!("\n{reason}, {clock} on its clock, {} steps", outcome.steps);
     eprintln!("{}", size(&program, loaded.recursive));
     if !missing.is_empty() {
         eprintln!("missing here, so the program got their stubs: {}", missing.join(", "));

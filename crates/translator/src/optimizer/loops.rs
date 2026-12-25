@@ -6,7 +6,7 @@ use super::effects::{of_step, Effects};
 use super::{new_label, simplified};
 use crate::complaint::Place;
 use crate::generator::length;
-use crate::tree::{two, Expression, Label, Limit, Outline, Step, Variable};
+use crate::tree::{two, Expression, Label, Outline, Step, Variable};
 use mote_machine::instruction as code;
 
 /// `for i = 1 to n` asks before the first round whether there is one, and its `next` asks the same after every round.
@@ -57,11 +57,7 @@ fn find(steps: &[(Place, Step)], test: usize, effects: &[Effects]) -> Option<Loo
         }
         _ => false,
     })?;
-    let Step::Next(variable, limit, _) = &steps[next].1 else { return None };
-    let end = match limit {
-        Limit::Number(number) => Expression::Number(i32::from(*number)),
-        Limit::Variable(variable) => Expression::Variable(*variable),
-    };
+    let Step::Next(variable, end, _) = &steps[next].1 else { return None };
     // Between the first value and the question, only the end of the loop is calculated.
     let mut start = test.checked_sub(1)?;
     while !sets(&steps[start].1, *variable) {

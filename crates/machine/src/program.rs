@@ -187,11 +187,11 @@ impl<'a> Program<'a> {
         // Both bounds at once: its first cell, and the first one behind it.
         let bounds = self.long(BOUNDS + array * ARRAY) as u32;
         let (first, end) = (bounds & 0xffff, bounds >> 16);
-        // As a number without a sign, a negative index is very large, so one comparison is enough. Only in a
-        // damaged program an array ends before it begins, and then `saturating_sub` gives 0.
-        let index = index as u32;
-        if index < end.saturating_sub(first) {
-            (first + index) as usize
+        // `wrapping_add` goes round, so a negative index leads below the array or far above it.
+        let cell = first.wrapping_add(index as u32);
+        // Only in a damaged program an array ends before it begins, and then no cell is inside.
+        if (first..end).contains(&cell) {
+            cell as usize
         } else {
             usize::MAX
         }

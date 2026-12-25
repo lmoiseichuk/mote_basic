@@ -63,7 +63,7 @@ fn files(folder: &Path) -> Vec<String> {
     names
 }
 
-/// What a program prints with so much memory, and how many instructions it takes.
+/// What a program prints with so much memory, and how many steps it takes.
 fn run_with(source: &str, cells: usize) -> (String, usize) {
     let translation = match translate("benchmark.bas", source, &|_| None) {
         Ok(translation) => translation,
@@ -74,22 +74,10 @@ fn run_with(source: &str, cells: usize) -> (String, usize) {
     board.style = Style::Plain;
     let program = Program::open(&translation.bytes).ok().unwrap();
     let outcome = run(&program, &mut board, &Limits { cells, ..Limits::default() }).unwrap();
-    (String::from_utf8(output).unwrap(), outcome.instructions as usize)
+    (String::from_utf8(output).unwrap(), outcome.steps as usize)
 }
 
-/// The codes in a text such as `00 to 1f` or `48`.
-fn codes(text: &str) -> std::ops::RangeInclusive<u8> {
-    let number = |text: &str| match u8::from_str_radix(text.trim(), 16) {
-        Ok(number) => number,
-        Err(_) => panic!("`{text}` is no code"),
-    };
-    match text.split_once(" to ") {
-        Some((first, last)) => number(first)..=number(last),
-        None => number(text)..=number(text),
-    }
-}
-
-/// Every instruction has its row, and every other code is in the list of free ones.
+/// Every instruction has its row on the page, and every byte its meaning.
 #[test]
 fn the_page_has_all_instructions() {
     // The names and numbers from the source: `pub const LESS: u8 = 0x28 + 1;`
@@ -101,40 +89,21 @@ fn the_page_has_all_instructions() {
         let number = u8::from_str_radix(base, 16).unwrap() + more.parse::<u8>().unwrap();
         wanted.insert(name, number);
     }
-    // These are not instructions.
-    for other in ["SHORT", "GIVES_VALUE"] {
-        assert!(wanted.remove(other).is_some(), "{other}");
-    }
+    // These are no instructions, and the others have no number of their own.
+    let rows_begin = wanted.remove("ROWS").unwrap();
+    assert_eq!((rows_begin, wanted.remove("PAIRS").unwrap()), (code::ROWS, code::PAIRS));
+    let name_of = |number: u8| wanted.iter().find(|(_, other)| **other == number).map(|(name, _)| *name).unwrap();
 
-    let mut owner = vec![None; 256];
-    let mut own = |code: u8, name| {
-        assert_eq!(owner[usize::from(code)], None, "{code:02x} is in two rows");
-        owner[usize::from(code)] = Some(name);
-    };
+    // The instructions themselves: code, name, what stands behind it, what it does.
+    let mut on_page = Vec::new();
     for row in rows(BYTECODE) {
-        // The first table has two columns more, for the short form and for the operand.
-        let (code, short, name, behind) = match row[..] {
-            [code, name, behind, _] => (code, None, name, behind),
-            [code, short, name, _, behind, _] => (code, Some(short), name, behind),
-            _ => continue,
-        };
-        let Some(number) = wanted.remove(name) else { continue };
-        assert_eq!(codes(code), number..=number, "{name}");
-        own(number, name);
-        assert_eq!(short.is_some(), (code::NEXT_PLACE..=code::DEVICE).contains(&number), "{name}");
-        if let Some(short) = short {
-            for operand in 0..=15 {
-                match code::to_short(number, operand) {
-                    Some(byte) => {
-                        assert_eq!(codes(short).nth(usize::from(operand)), Some(byte), "{name}");
-                        own(byte, name);
-                    }
-                    None => assert_eq!(short, "", "{name}"),
-                }
-            }
+        let [number, name, behind, _] = row[..] else { continue };
+        if !wanted.contains_key(name) || number.contains(" to ") {
+            continue;
         }
-        // What stands behind it has one byte each, or as many as the number in brackets says. `letters`
-        // come on top.
+        let code = wanted[name];
+        assert_eq!(number, format!("{code:02x}"), "{name}");
+        // Each operand has one byte, or as many as the number in brackets says. `letters` come on top.
         let mut length = 0;
         for operand in behind.split(", ").filter(|operand| !operand.is_empty() && *operand != "letters") {
             length += match operand.split_once(" (") {
@@ -142,20 +111,54 @@ fn the_page_has_all_instructions() {
                 None => 1,
             };
         }
-        assert_eq!(code::bytes_behind(number), length, "{name}");
+        let operand = usize::from((code::TEXT..=code::ELEMENT).contains(&code));
+        assert_eq!(code::bytes_behind(code) + operand, length, "{name}");
+        on_page.push(code);
     }
-    assert!(wanted.is_empty(), "not on the page: {wanted:?}");
+    // All of them, in the order of their numbers.
+    let mut all: Vec<u8> = wanted.values().copied().filter(|code| *code < code::ROWS).collect();
+    all.sort_unstable();
+    assert_eq!(on_page, all);
 
-    let (_, free) = BYTECODE.split_once("the codes ").unwrap();
-    let (free, _) = free.split_once(" are free").unwrap();
-    for piece in free.replace(" and ", ", ").split(", ") {
-        for each in codes(piece) {
-            own(each, "free");
-        }
+    // The rows of eight bytes with one instruction.
+    let mut in_code = Vec::new();
+    for first in (code::ROWS..code::PAIRS).step_by(8) {
+        let (instruction, operand) = code::from_row(first);
+        in_code.push(format!(
+            "{first:02x} to {:02x} | {} | {operand} to {}",
+            first + 7,
+            name_of(instruction),
+            operand + 7
+        ));
     }
-    for (number, owner) in owner.iter().enumerate() {
-        assert!(owner.is_some(), "nothing is said about {number:02x}");
+    let on_page: Vec<_> = table(BYTECODE, "one instruction")[1..].iter().map(|row| row[..3].join(" | ")).collect();
+    assert_eq!(on_page, in_code);
+
+    // And those with two. In one of them, all eight bytes have a different instruction or operand.
+    let mut in_code = Vec::new();
+    for first in (code::PAIRS..=255).step_by(8) {
+        let halves = |at: usize| {
+            let (from, to) = (code::both(first)[at], code::both(first + 7)[at]);
+            let text = |byte: u8| match byte {
+                code::ROWS.. => {
+                    let (instruction, operand) = code::from_row(byte);
+                    (name_of(instruction), operand.to_string())
+                }
+                _ => (name_of(byte), String::new()),
+            };
+            let ((name, operand), (last_name, last_operand)) = (text(from), text(to));
+            match (name == last_name, operand == last_operand) {
+                (true, true) => format!("{name} {operand}"),
+                (true, false) => format!("{name} {operand} to {last_operand}"),
+                (false, _) => format!("{name} to {last_name}"),
+            }
+        };
+        let (one, two) = (halves(0), halves(1));
+        in_code.push(format!("{first:02x} to {:02x} | {} | {}", first.wrapping_add(7), one.trim(), two.trim()));
     }
+    let on_page: Vec<_> =
+        table(BYTECODE, "two instructions")[1..].iter().map(|row| row[..3].join(" | ").replace('`', "")).collect();
+    assert_eq!(on_page, in_code);
 }
 
 /// What one program may have, on the page and in the code.
@@ -163,7 +166,9 @@ fn the_page_has_all_instructions() {
 fn the_page_has_the_limits() {
     let at_most = |count: usize, of: &str| assert!(BYTECODE.contains(&format!("\n| {count} | {of}")), "{of}");
     at_most(code::VARIABLES, "variables outside");
-    at_most(code::SLOTS, "parameters and variables in one procedure");
+    at_most(code::Size::LIMITS.own, "parameters and variables in one procedure");
+    at_most(code::Size::LIMITS.arguments, "parameters of one procedure");
+    at_most(code::Size::LIMITS.depth, "values on the stack at once in one procedure");
     at_most(program::ARRAYS, "arrays");
     at_most(program::STUBS, "stubs other than 0");
 }
@@ -304,7 +309,7 @@ fn the_firmware_page_has_all_chips() {
     }
 }
 
-/// What a benchmark costs, measured again: how many instructions it takes, and how many lines and bytes it has.
+/// What a benchmark costs, measured again: how many steps it takes, and how many lines and bytes it has.
 #[test]
 fn the_benchmark_page_has_the_right_numbers() {
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -345,6 +350,10 @@ fn the_benchmark_page_has_the_right_numbers() {
             *sum += number(cell);
         }
     }
+    // The README has one of them as an example.
+    let row = names.iter().find(|row| row[0] == "irrigation").unwrap();
+    let example = format!("[`irrigation.bas`](examples/irrigation.bas), {} lines | {} |", row[1], row[3]);
+    assert!(README.contains(&example), "{example}");
     assert_eq!(last[0][1..].iter().map(|cell| number(cell)).collect::<Vec<_>>(), sums);
     for (cell, native) in last[1][4..].iter().zip(&sums[3..]) {
         assert_eq!(*cell, format!("{:.2}", *native as f64 / sums[2] as f64));

@@ -36,7 +36,7 @@ use mote_machine::interpreter::{Device, Machine};
 /// into the RAM beside everything else.
 static mut CELLS: [i32; chip::NUMBERS] = [0; chip::NUMBERS];
 
-/// How many instructions run before the core has a look around.
+/// How many steps the program runs before the core has a look around.
 const STEPS: u32 = 1000;
 
 #[qingke_rt::entry]

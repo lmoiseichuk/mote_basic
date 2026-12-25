@@ -1,48 +1,35 @@
 //! mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
 //!
-//! The assembler puts the instructions in a row and works out how far every jump has to go.
+//! The assembler puts the instructions in a row, writes two of them in one byte where there is one for them, and works
+//! out how far every jump has to go.
 //!
-//! A jump takes one, two or three bytes, depending on how far it goes. How far it goes depends on the
-//! length of the jumps between it and its label, so this is found out in rounds: all jumps begin as
-//! short as they can be, those that do not reach grow by one byte, and this is repeated until every jump
-//! reaches.
+//! A jump takes two or three bytes, depending on how far it goes. How far it goes depends on the length of the jumps
+//! between it and its label, so this is found out in rounds: all jumps begin short, those that do not reach get their
+//! long form, and this is repeated until every jump reaches.
 
 use crate::complaint::Place;
 use mote_machine::instruction as code;
 use std::collections::HashMap;
-
-/// The limit of a `for` loop, as it stands in the instruction.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-pub enum LimitByte {
-    Number(i8),
-    /// The place of a variable.
-    Place(u8),
-}
+use std::sync::OnceLock;
 
 /// A piece of the program.
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Item {
     /// An instruction with everything that belongs to it.
     Bytes(Vec<u8>),
-    /// Bytes that the program never runs through: the head of a procedure, or a `data` value.
+    /// Bytes that the program never runs through: the size of a procedure, or a `data` value.
     Fixed(Vec<u8>),
     Label(usize),
-    /// `size` is the number of bytes it has at the moment.
+    /// A jump or a call. The instruction is the one for a short way forward.
     Jump {
         code: u8,
         target: usize,
-        size: usize,
+        long: bool,
     },
-    /// `gosub` and calls have only one form, with two bytes for the distance.
-    Far {
-        code: u8,
-        target: usize,
-    },
+    /// The end of a `for` loop.
     Next {
         place: u8,
-        limit: LimitByte,
         target: usize,
-        long: bool,
     },
     /// The position of a label in the whole file, in two bytes.
     Address(usize),
@@ -85,8 +72,17 @@ impl Labels {
 }
 
 impl Assembler {
+    /// One instruction with everything that belongs to it. Two of them would look like a single one to
+    /// [`Assembler::sharing`].
     pub fn bytes(&mut self, bytes: &[u8]) {
         self.items.push(Item::Bytes(bytes.to_vec()));
+    }
+
+    /// The instructions that give a number.
+    pub fn number(&mut self, value: i32) {
+        for instruction in number(value) {
+            self.bytes(&instruction);
+        }
     }
 
     /// Bytes that the program never runs through. Gives their number for [`Assembler::fill`].
@@ -104,103 +100,135 @@ impl Assembler {
         self.items.push(Item::Label(label));
     }
 
-    /// `code` is [`code::JUMP`], [`code::JUMP_ZERO`] or [`code::JUMP_NOT_ZERO`].
+    /// `code` is [`code::JUMP`], [`code::JUMP_ZERO`], [`code::JUMP_NOT_ZERO`], [`code::CALL`] or [`code::GOSUB`].
     pub fn jump(&mut self, code: u8, target: usize) {
-        let size = if code == code::JUMP_ZERO { 1 } else { 2 };
-        self.items.push(Item::Jump { code, target, size });
-    }
-
-    pub fn far(&mut self, code: u8, target: usize) {
-        self.items.push(Item::Far { code, target });
+        // `gosub` has only the long form.
+        self.items.push(Item::Jump { code, target, long: code == code::GOSUB });
     }
 
     pub fn address(&mut self, target: usize) {
         self.items.push(Item::Address(target));
     }
 
-    pub fn next(&mut self, place: u8, limit: LimitByte, target: usize) {
-        self.items.push(Item::Next { place, limit, target, long: false });
+    pub fn next(&mut self, place: u8, target: usize) {
+        self.items.push(Item::Next { place, target });
     }
 
     pub fn line(&mut self, place: Place) {
         self.items.push(Item::Line(place));
     }
 
-    /// How many bytes there are so far, if every jump is as short as it can be.
+    /// How many bytes there are so far, if no jump goes far.
     pub fn length(&self) -> usize {
-        self.items.iter().map(size).sum()
+        self.layout(0).end
     }
 
     /// Work out all distances. `start` is the position of the first instruction in the file. `None`
     /// if a jump is too far even for its long form, 32 KB, or if the file grows beyond 64 KB.
     pub fn finish(mut self, start: usize) -> Option<Assembled> {
-        let mut labels = self.positions(start);
-        while self.lengthen(&labels, start) {
-            labels = self.positions(start);
+        let mut layout = self.layout(start);
+        while self.lengthen(&layout) {
+            layout = self.layout(start);
         }
         let mut bytes = Vec::new();
         let mut lines = Vec::new();
-        for item in &self.items {
-            // Distances count from the end of the instruction.
-            let end = start + bytes.len() + size(item);
-            match item {
-                Item::Bytes(piece) | Item::Fixed(piece) => bytes.extend(piece),
-                Item::Label(_) => {}
-                Item::Line(place) => lines.push((start + bytes.len(), *place)),
-                Item::Address(target) => match u16::try_from(labels.position(*target)) {
-                    Ok(position) => bytes.extend(position.to_le_bytes()),
+        for (index, item) in self.items.iter().enumerate() {
+            let mut piece = match item {
+                Item::Bytes(piece) | Item::Fixed(piece) => piece.clone(),
+                Item::Label(_) => Vec::new(),
+                Item::Line(place) => {
+                    lines.push((layout.positions[index], *place));
+                    Vec::new()
+                }
+                Item::Address(target) => match u16::try_from(layout.labels.position(*target)) {
+                    Ok(position) => position.to_le_bytes().to_vec(),
                     Err(_) => return None,
                 },
-                Item::Jump { code, target, size } => {
-                    bytes.extend(jump(*code, *size, distance(labels.position(*target), end))?);
-                }
-                Item::Far { code, target } => {
-                    bytes.push(*code);
-                    bytes.extend(two_bytes(distance(labels.position(*target), end))?);
-                }
-                Item::Next { place, limit, target, long: false } => {
-                    bytes.extend(short_next(*place, *limit));
-                    bytes.push(back(distance(labels.position(*target), end))?);
-                }
-                Item::Next { place, limit, target, long: true } => {
-                    bytes.extend(long_next(*place, *limit));
-                    bytes.extend(two_bytes(distance(labels.position(*target), end))?);
+                // `?` leaves this function with `None` if the label is out of reach.
+                Item::Jump { code, target, long: true } => far(*code, layout.distance(index, *target))?,
+                Item::Jump { code, target, long: false } => near(*code, layout.distance(index, *target))?,
+                Item::Next { place, target } => next(*place, layout.distance(index, *target))?,
+            };
+            match layout.sharing[index] {
+                Sharing::Alone => {}
+                Sharing::First(pair) => piece[0] = pair,
+                Sharing::Second => {
+                    piece.remove(0);
                 }
             }
+            bytes.extend(piece);
         }
-        Some(Assembled { bytes, lines, labels })
+        Some(Assembled { bytes, lines, labels: layout.labels })
     }
 
-    /// Where every label is if all items keep their present size.
-    fn positions(&self, start: usize) -> Labels {
-        let mut labels = Labels::default();
-        let mut position = start;
-        for item in &self.items {
+    /// Where everything is if all items keep their present form.
+    fn layout(&self, start: usize) -> Layout {
+        let sharing = self.sharing();
+        let mut layout = Layout { positions: Vec::new(), end: start, labels: Labels::default(), sharing: Vec::new() };
+        for (item, sharing) in self.items.iter().zip(&sharing) {
             if let Item::Label(label) = item {
-                labels.put(*label, position);
+                layout.labels.put(*label, layout.end);
             }
-            position += size(item);
+            layout.positions.push(layout.end);
+            // The second one of a pair has no first byte of its own.
+            layout.end += size(item) - usize::from(*sharing == Sharing::Second);
         }
-        labels
+        layout.sharing = sharing;
+        layout
     }
 
-    /// Give more bytes to every jump that does not reach its label. Gives whether there was one.
-    fn lengthen(&mut self, labels: &Labels, start: usize) -> bool {
-        let mut changed = false;
-        let mut end = start;
-        for item in &mut self.items {
-            end += size(item);
-            match item {
-                Item::Jump { code, target, size }
-                    if *size < 3 && jump(*code, *size, distance(labels.position(*target), end)).is_none() =>
-                {
-                    *size += 1;
-                    changed = true;
+    /// Find the instructions that share a byte with the next one. An instruction can only be in one pair. Going
+    /// through them from the first one to the last one, and taking every pair that comes, gives as many as possible.
+    fn sharing(&self) -> Vec<Sharing> {
+        let mut labels = HashMap::new();
+        for (index, item) in self.items.iter().enumerate() {
+            if let Item::Label(label) = item {
+                labels.insert(*label, index);
+            }
+        }
+        let mut sharing = vec![Sharing::Alone; self.items.len()];
+        let mut last: Option<(usize, u8)> = None;
+        for (index, item) in self.items.iter().enumerate() {
+            let byte = first_byte(item, index, &labels);
+            last = match (last, byte) {
+                (Some((before, first)), Some(second)) if pair(first, second).is_some() => {
+                    if let Some(pair) = pair(first, second) {
+                        sharing[before] = Sharing::First(pair);
+                        sharing[index] = Sharing::Second;
+                    }
+                    None
                 }
-                Item::Next { target, long, .. }
-                    if !*long && back(distance(labels.position(*target), end)).is_none() =>
-                {
-                    *long = true;
+                // A label is no instruction: something can jump in between two of them.
+                (_, byte) => byte.map(|byte| (index, byte)),
+            };
+        }
+        sharing
+    }
+
+    /// Give the long form to every jump that does not reach its label. Gives whether there was one.
+    fn lengthen(&mut self, layout: &Layout) -> bool {
+        let mut changed = false;
+        // From the end to the beginning, so that new items do not move those that are still to come.
+        for index in (0..self.items.len()).rev() {
+            match &mut self.items[index] {
+                Item::Jump { code, target, long } if !*long => {
+                    if near(*code, layout.distance(index, *target)).is_none() {
+                        *long = true;
+                        changed = true;
+                    }
+                }
+                Item::Next { place, target } if next(*place, layout.distance(index, *target)).is_none() => {
+                    // The same in single instructions. The limit is on the stack already.
+                    let (place, target) = (*place, *target);
+                    let instructions = [
+                        Item::Bytes(data_value(1)),
+                        Item::Bytes(with_operand(code::ADD_TO, place)),
+                        Item::Bytes(with_operand(code::LOAD, place)),
+                        Item::Bytes(vec![code::GREATER_OR_EQUAL]),
+                        Item::Jump { code: code::JUMP_NOT_ZERO, target, long: false },
+                    ];
+                    // `splice` replaces a piece of the list by another one.
+                    self.items.splice(index..=index, instructions);
                     changed = true;
                 }
                 _ => {}
@@ -210,15 +238,64 @@ impl Assembler {
     }
 }
 
+/// Where everything is.
+struct Layout {
+    /// The position of every item in the file,
+    positions: Vec<usize>,
+    /// and the one behind the last item.
+    end: usize,
+    labels: Labels,
+    sharing: Vec<Sharing>,
+}
+
+impl Layout {
+    /// How far it is from the end of an item to a label. Backwards it is negative.
+    fn distance(&self, index: usize, target: usize) -> i64 {
+        let end = self.positions.get(index + 1).unwrap_or(&self.end);
+        self.labels.position(target) as i64 - *end as i64
+    }
+}
+
+/// Whether an instruction shares its first byte with another one.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Sharing {
+    Alone,
+    /// With the next one. This is the byte for both.
+    First(u8),
+    /// With the one before it.
+    Second,
+}
+
+/// The byte that stands for two instructions. This is asked very often, so all of them are collected once.
+fn pair(first: u8, second: u8) -> Option<u8> {
+    static PAIRS: OnceLock<HashMap<[u8; 2], u8>> = OnceLock::new();
+    let pairs = PAIRS.get_or_init(|| (code::PAIRS..=255).map(|byte| (code::both(byte), byte)).collect());
+    pairs.get(&[first, second]).copied()
+}
+
+/// The first byte of an instruction. `None` for everything that is not an instruction.
+fn first_byte(item: &Item, index: usize, labels: &HashMap<usize, usize>) -> Option<u8> {
+    match item {
+        Item::Bytes(bytes) => bytes.first().copied(),
+        Item::Jump { long: true, .. } => None,
+        // A label that is not there yet comes later.
+        Item::Jump { code, target, long: false } => match labels.get(target) {
+            Some(label) if *label < index => Some(code + 1),
+            _ => Some(*code),
+        },
+        Item::Next { place, .. } => with_operand(code::NEXT, *place).first().copied(),
+        Item::Fixed(_) | Item::Label(_) | Item::Address(_) | Item::Line(_) => None,
+    }
+}
+
 fn size(item: &Item) -> usize {
     match item {
         Item::Bytes(bytes) | Item::Fixed(bytes) => bytes.len(),
         Item::Label(_) | Item::Line(_) => 0,
-        Item::Jump { size, .. } => *size,
+        Item::Jump { long: false, .. } => 2,
+        Item::Jump { long: true, .. } => 3,
         Item::Address(_) => 2,
-        Item::Far { .. } => 3,
-        Item::Next { place, limit, long: false, .. } => short_next(*place, *limit).len() + 1,
-        Item::Next { place, limit, long: true, .. } => long_next(*place, *limit).len() + 2,
+        Item::Next { place, .. } => with_operand(code::NEXT, *place).len() + 1,
     }
 }
 
@@ -252,8 +329,7 @@ impl Assembler {
             if kept > last {
                 self.items.insert(kept, Item::Label(label));
             }
-            // `splice` replaces a piece of the list by another one.
-            self.items.splice(first..=last, [Item::Jump { code: code::JUMP, target: label, size: 2 }]);
+            self.items.splice(first..=last, [Item::Jump { code: code::JUMP, target: label, long: false }]);
             if kept < first {
                 self.items.insert(kept, Item::Label(label));
             }
@@ -322,8 +398,9 @@ impl Assembler {
         for item in &mut items {
             match item {
                 Item::Label(label) => *label = first(label),
-                Item::Jump { target, size, .. } => (*target, *size) = (first(target), 0),
-                Item::Far { target, .. } | Item::Next { target, .. } | Item::Address(target) => *target = first(target),
+                Item::Jump { target, .. } | Item::Next { target, .. } | Item::Address(target) => {
+                    *target = first(target)
+                }
                 Item::Bytes(_) | Item::Fixed(_) | Item::Line(_) => {}
             }
         }
@@ -344,8 +421,8 @@ fn equal_items(items: &[Item], removed: usize, kept: usize, meeting: Meeting) ->
             return twice;
         }
         (twice.first, twice.kept) = (one, other);
-        // Every jump counts as the shortest one here. How long it is comes out later.
-        bytes += size(&items[one]).max(1);
+        // Every jump counts as a short one here. How long it is comes out later.
+        bytes += size(&items[one]);
         twice.saved = match meeting {
             // The jump is there already.
             Meeting::Label(_) => bytes,
@@ -371,7 +448,7 @@ fn item_before(items: &[Item], index: usize, through_labels: bool) -> Option<usi
 fn highest_label(item: &Item) -> usize {
     match item {
         Item::Label(label) => *label,
-        Item::Jump { target, .. } | Item::Far { target, .. } | Item::Next { target, .. } => *target,
+        Item::Jump { target, .. } | Item::Next { target, .. } => *target,
         Item::Address(target) => *target,
         _ => 0,
     }
@@ -379,113 +456,89 @@ fn highest_label(item: &Item) -> usize {
 
 // ---- Distances ----
 
-/// How far it is from the end of an instruction to a label. Backwards it is negative.
-fn distance(target: usize, end: usize) -> i64 {
-    target as i64 - end as i64
-}
-
-/// A jump with this many bytes, or `None` if it does not reach that far.
-fn jump(code: u8, size: usize, distance: i64) -> Option<Vec<u8>> {
-    match (code, size) {
-        // `ok()?` leaves this function with `None` if the number does not fit.
-        (code::JUMP_ZERO, 1) => Some(vec![code::to_short(code, u8::try_from(distance).ok()?)?]),
-        (code::JUMP_ZERO, 2) => Some(vec![code, u8::try_from(distance).ok()?]),
-        (_, 2) => Some(vec![code, i8::try_from(distance).ok()? as u8]),
-        _ => {
-            let [low, high] = two_bytes(distance)?;
-            let long = match code {
-                code::JUMP => code::JUMP_LONG,
-                code::JUMP_ZERO => code::JUMP_ZERO_LONG,
-                _ => code::JUMP_NOT_ZERO_LONG,
-            };
-            Some(vec![long, low, high])
-        }
+/// A jump with one byte for the distance, or `None` if it does not reach that far.
+fn near(code: u8, distance: i64) -> Option<Vec<u8>> {
+    match u8::try_from(distance) {
+        Ok(distance) => Some(vec![code, distance]),
+        // The next instruction is the same jump back.
+        Err(_) => Some(vec![code + 1, back(distance)?]),
     }
 }
 
-/// The distance in two bytes, if it fits.
-fn two_bytes(distance: i64) -> Option<[u8; 2]> {
-    match i16::try_from(distance) {
-        Ok(distance) => Some(distance.to_le_bytes()),
-        Err(_) => None,
-    }
-}
-
-/// The distance of a `next`, which only goes back, if it fits into one byte.
+/// A distance back from -256 to -1 in one byte.
 fn back(distance: i64) -> Option<u8> {
-    match u8::try_from(-distance) {
-        Ok(distance) => Some(distance),
-        Err(_) => None,
+    match distance {
+        -256..=-1 => Some((distance + 256) as u8),
+        _ => None,
     }
+}
+
+/// A jump with two bytes for the distance.
+fn far(code: u8, distance: i64) -> Option<Vec<u8>> {
+    let [low, high] = match i16::try_from(distance) {
+        Ok(distance) => distance.to_le_bytes(),
+        Err(_) => return None,
+    };
+    let long = if code == code::GOSUB { code } else { code + 2 };
+    Some(vec![long, low, high])
+}
+
+/// The end of a `for` loop, which only goes back.
+fn next(place: u8, distance: i64) -> Option<Vec<u8>> {
+    let mut bytes = with_operand(code::NEXT, place);
+    bytes.push(back(distance)?);
+    Some(bytes)
 }
 
 // ---- Instructions of several bytes ----
 
-/// An instruction with its operand, in the short form if there is one.
+/// An instruction with its operand, in one byte if there is one for both.
 pub fn with_operand(instruction: u8, operand: u8) -> Vec<u8> {
-    match code::to_short(instruction, operand) {
+    match code::to_row(instruction, operand) {
         Some(byte) => vec![byte],
         None => vec![instruction, operand],
     }
 }
 
-/// The end of a `for` loop, up to the distance of its jump.
-fn short_next(place: u8, limit: LimitByte) -> Vec<u8> {
-    let (instruction, limit) = match limit {
-        LimitByte::Number(limit) => (code::NEXT_NUMBER, limit as u8),
-        LimitByte::Place(limit) => (code::NEXT_PLACE, limit),
-    };
-    let mut bytes = with_operand(instruction, place);
-    bytes.push(limit);
-    bytes
-}
-
-/// The same for a long loop, in single instructions.
-fn long_next(place: u8, limit: LimitByte) -> Vec<u8> {
-    let mut bytes = with_operand(code::ADD_ONE, place);
-    bytes.extend(with_operand(code::LOAD, place));
-    match limit {
-        LimitByte::Number(limit) => bytes.extend(number(i32::from(limit))),
-        LimitByte::Place(limit) => bytes.extend(with_operand(code::LOAD, limit)),
-    }
-    bytes.extend([code::LESS_OR_EQUAL, code::JUMP_NOT_ZERO_LONG]);
-    bytes
-}
-
-/// The shortest way to give a number.
-pub fn number(value: i32) -> Vec<u8> {
+/// The shortest way to give a number: one instruction, or two of them.
+fn number(value: i32) -> Vec<Vec<u8>> {
     let usual = data_value(value);
     // -5 is 5 with its sign changed, and that is a byte shorter.
-    let mut turned = data_value(value.wrapping_neg());
-    turned.push(code::NEGATIVE);
-    if turned.len() < usual.len() {
-        turned
+    let turned = data_value(value.wrapping_neg());
+    if turned.len() + 1 < usual.len() {
+        vec![turned, vec![code::NEGATIVE]]
     } else {
-        usual
+        vec![usual]
     }
+}
+
+/// How many bytes it takes to give a number.
+pub fn length_of_number(value: i32) -> usize {
+    number(value).iter().map(Vec::len).sum()
 }
 
 /// The shortest single instruction that gives a number. A `data` value has to be a single one.
 pub fn data_value(value: i32) -> Vec<u8> {
-    let mut shortest = Vec::new();
-    if let Ok(value) = i16::try_from(value) {
-        shortest.push(code::NUMBER_SHORT);
-        shortest.extend(value.to_le_bytes());
-    } else {
-        shortest.push(code::NUMBER_LONG);
-        shortest.extend(value.to_le_bytes());
+    // From the shortest one to the longest one, so the first one that can hold the number is the right one.
+    let small = u8::try_from(value).ok().and_then(|value| code::to_row(code::NUMBER, value));
+    if let Some(byte) = small {
+        return vec![byte];
     }
-    // 100 fits into both forms with an operand, and the second one takes only one byte.
-    for (instruction, unit) in [(code::NUMBER, 1), (code::HUNDREDS, 100)] {
-        if value % unit != 0 {
-            continue;
-        }
-        if let Ok(operand) = u8::try_from(value / unit) {
-            let bytes = with_operand(instruction, operand);
-            if bytes.len() < shortest.len() {
-                shortest = bytes;
-            }
-        }
+    let hundreds = match u8::try_from(value / 100) {
+        Ok(operand) if value % 100 == 0 => Some(with_operand(code::HUNDREDS, operand)),
+        _ => None,
+    };
+    let upper = u8::try_from(value >> 8).ok().and_then(|upper| code::to_row(code::NUMBER_WIDE, upper));
+    let wide = upper.map(|byte| vec![byte, value as u8]);
+    match (hundreds, wide) {
+        // 800 takes one byte, and 2 as any number up to 2047.
+        (Some(hundreds), Some(wide)) => return if hundreds.len() <= wide.len() { hundreds } else { wide },
+        (Some(only), None) | (None, Some(only)) => return only,
+        (None, None) => {}
     }
-    shortest
+    let (instruction, bytes) = match i16::try_from(value) {
+        Ok(value) => (code::NUMBER_SHORT, value.to_le_bytes().to_vec()),
+        Err(_) => (code::NUMBER_LONG, value.to_le_bytes().to_vec()),
+    };
+    [&[instruction], &bytes[..]].concat()
 }

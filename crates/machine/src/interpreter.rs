@@ -19,7 +19,6 @@
 use crate::function::{shape, Function};
 use crate::instruction as code;
 use crate::program::Program;
-use core::cmp::Ordering;
 
 /// The hardware, as the interpreter sees it. A chip and the PC emulator each have their own.
 ///
@@ -78,8 +77,12 @@ pub struct Machine<'a> {
     frame: usize,
     /// The next `data` value.
     data: usize,
-    /// Where the waiting `gosub`s go on, the newest first. 0 means nothing.
+    /// Stands for every cell that does not exist.
+    nowhere: i32,
+    /// Where the waiting `gosub`s go on. 0 means nothing.
     returns: [u16; RETURNS],
+    /// The next one of them to use. They go round in a circle, so only the last bits of this number count.
+    waiting: u32,
 }
 
 // The small functions below carry `inline(never)`: the compiler keeps one copy of each and calls it,
@@ -103,11 +106,15 @@ impl<'a> Machine<'a> {
             frame: 0,
             // A program with data values goes to the first one before it reads. Here is nothing.
             data: program.length(),
+            // Any number would do for these two. With 0 there would be so many zeros side by side that the compiler
+            // calls a function to clear them, and that takes 110 bytes.
+            nowhere: -1,
+            waiting: 1,
             returns: [0; RETURNS],
         })
     }
 
-    /// Run a number of instructions. Gives `false` once the program has ended.
+    /// Run so many steps. Gives `false` once the program has ended.
     ///
     /// A firmware calls this in a loop and feeds its watchdog in between.
     pub fn run<D: Device>(&mut self, device: &mut D, steps: u32) -> bool {
@@ -119,14 +126,28 @@ impl<'a> Machine<'a> {
         true
     }
 
-    /// Run one instruction. Gives `false` if it was the program's end.
+    /// A step is the next byte: one instruction, or two of them. Gives `false` if it was the program's end.
     ///
     /// `D: Device` means "any type that keeps the promise of `Device`". The compiler makes a copy of
     /// this function for the one type a firmware uses, so the call costs nothing extra.
     pub fn step<D: Device>(&mut self, device: &mut D) -> bool {
-        let (instruction, operand) = self.instruction();
-        if instruction == code::DEVICE {
-            self.device(device, operand as Function);
+        let byte = self.operand();
+        if byte < code::PAIRS {
+            return self.single(device, byte);
+        }
+        let [first, second] = code::both(byte);
+        self.single(device, first);
+        self.single(device, second)
+    }
+
+    /// Run one instruction.
+    #[cfg_attr(not(feature = "fast"), inline(never))]
+    fn single<D: Device>(&mut self, device: &mut D, byte: u8) -> bool {
+        let (instruction, operand) = self.instruction(byte);
+        // Small numbers are the most frequent of all, so they do not wait for the questions below.
+        if instruction >= code::NUMBER {
+            let value = self.number(instruction, operand);
+            self.push(value);
             return true;
         }
         // Many instructions take a value from the stack. It is taken here, for all of them.
@@ -136,76 +157,61 @@ impl<'a> Machine<'a> {
         };
         // Every branch below either gives the value to put on the stack, or returns.
         let value = match instruction {
-            code::NUMBER | code::HUNDREDS | code::NUMBER_SHORT | code::NUMBER_LONG => self.number(instruction, operand),
-            code::LOAD => self.load(self.cell(operand)),
-            // `CLEAR` has taken nothing, which is 0.
-            code::STORE | code::CLEAR => {
-                self.store(self.cell(operand), taken);
+            code::NOT..=code::OR | code::ABSOLUTE | code::SIGN => {
+                // The right value was on top. Those that have only one value do not touch the next one.
+                let left = match instruction {
+                    code::ADD..=code::OR => self.pop(),
+                    _ => left_of_one(instruction),
+                };
+                calculate(instruction, left, taken)
+            }
+
+            code::LOAD | code::STORE | code::ADD_TO | code::NEXT => {
+                let cell = self.cell(operand);
+                let place = self.place(cell);
+                let value = match instruction {
+                    code::STORE => taken,
+                    code::NEXT => place.wrapping_add(1),
+                    // `wrapping_add` starts again at the other end when the number grows too large. `LOAD` has
+                    // taken nothing, which is 0, so it leaves the number as it is.
+                    _ => place.wrapping_add(taken),
+                };
+                *place = value;
+                match instruction {
+                    code::LOAD => value,
+                    code::NEXT => {
+                        self.go(instruction, value <= taken);
+                        return true;
+                    }
+                    _ => return true,
+                }
+            }
+            // `JUMP`, `CALL` and `GOSUB` have taken nothing, which is 0, so they always go.
+            code::JUMP..=code::CALL_LONG | code::JUMP_ZERO..=code::JUMP_ZERO_LONG => {
+                self.go(instruction, taken == 0);
                 return true;
             }
-            code::NEXT_PLACE..=code::ADD_ONE => {
-                self.increase(instruction, operand);
+            code::JUMP_NOT_ZERO..=code::JUMP_NOT_ZERO_LONG => {
+                self.go(instruction, taken != 0);
                 return true;
+            }
+
+            code::ELEMENT => {
+                let cell = self.program.element(operand / 2, taken);
+                if operand % 2 != 0 {
+                    let value = self.pop();
+                    *self.place(cell) = value;
+                    return true;
+                }
+                *self.place(cell)
             }
             code::TEXT => {
                 let position = self.position;
                 self.position += operand;
                 (position | operand << 16) as i32
             }
-            code::ELEMENT => {
-                let cell = self.program.element(operand / 2, taken);
-                if operand % 2 != 0 {
-                    let value = self.pop();
-                    self.store(cell, value);
-                    return true;
-                }
-                self.load(cell)
-            }
-
-            code::JUMP
-            | code::JUMP_LONG
-            | code::JUMP_ZERO
-            | code::JUMP_ZERO_LONG
-            | code::JUMP_NOT_ZERO
-            | code::JUMP_NOT_ZERO_LONG => {
-                let distance = match instruction {
-                    code::JUMP_ZERO => operand as i32,
-                    // An odd number has two bytes of distance.
-                    _ => self.operands(1 + usize::from(instruction % 2)),
-                };
-                let wanted = match instruction {
-                    code::JUMP_NOT_ZERO | code::JUMP_NOT_ZERO_LONG => taken != 0,
-                    // `JUMP` has taken nothing, which is 0, so it always jumps.
-                    _ => taken == 0,
-                };
-                if wanted {
-                    self.jump(distance);
-                }
-                return true;
-            }
-
-            code::GOSUB => {
-                let distance = self.operands(2);
-                // The new one goes to the front, every other one moves on, and the last one is lost.
-                let mut moving = self.position as u16;
-                for place in &mut self.returns {
-                    core::mem::swap(place, &mut moving);
-                }
-                self.jump(distance);
-                return true;
-            }
-            code::RETURN => {
-                let mut moving = 0;
-                for place in self.returns.iter_mut().rev() {
-                    core::mem::swap(place, &mut moving);
-                }
-                if moving != 0 {
-                    self.position = usize::from(moving);
-                }
-                return true;
-            }
-            code::CALL => {
-                self.call();
+            code::DEVICE => {
+                self.device(device, operand as Function);
                 return true;
             }
             code::LEAVE | code::LEAVE_WITH_VALUE => {
@@ -215,43 +221,73 @@ impl<'a> Machine<'a> {
                 }
                 taken
             }
+            code::RETURN => {
+                let newest = self.waiting.wrapping_sub(1);
+                let place = &mut self.returns[newest as usize % RETURNS];
+                if *place != 0 {
+                    self.position = usize::from(*place);
+                    *place = 0;
+                    self.waiting = newest;
+                }
+                return true;
+            }
             code::END => {
                 // Stay here, so that a further step ends again.
                 self.position -= 1;
                 return false;
             }
-
             code::READ => {
                 // A data value is written like a number in the program, so the machine goes there,
                 // reads it, and comes back.
                 core::mem::swap(&mut self.position, &mut self.data);
-                let (instruction, operand) = self.instruction();
+                let byte = self.operand();
+                let (instruction, operand) = self.instruction(byte);
                 let value = self.number(instruction, operand);
                 core::mem::swap(&mut self.position, &mut self.data);
                 value
             }
             code::RESTORE => {
-                self.data = place_in_program(self.operands(2));
+                self.data = place_in_program(self.word());
                 return true;
             }
-
-            code::NOT..=code::SIGN => convert(instruction, taken),
-            code::OR..=code::GREATER_OR_EQUAL => calculate(instruction, self.pop(), taken),
-
-            // There is no such instruction.
-            _ => return true,
+            _ => self.number(instruction, operand),
         };
         self.push(value);
         true
     }
 
-    /// The next instruction and its operand, from its short or its long form. Without an operand it is 0.
+    /// Everything that has a distance behind it. `wanted` says whether to go there.
     #[cfg_attr(not(feature = "fast"), inline(never))]
-    fn instruction(&mut self) -> (u8, usize) {
-        let byte = self.operand();
+    fn go(&mut self, instruction: u8, wanted: bool) {
+        // The last two bits say how the distance is written.
+        let distance = match instruction % 4 {
+            0 => i32::from(self.operand()),
+            1 => i32::from(self.operand()) - 256,
+            _ => self.word(),
+        };
+        if !wanted {
+            return;
+        }
+        let back = self.position;
+        self.position = place_in_program((back as i32).wrapping_add(distance));
+        match instruction {
+            code::GOSUB => {
+                // If all places are taken, this one belongs to the oldest `gosub`, which is lost.
+                self.returns[self.waiting as usize % RETURNS] = back as u16;
+                self.waiting = self.waiting.wrapping_add(1);
+            }
+            code::CALL..=code::CALL_LONG => self.call(back),
+            _ => {}
+        }
+    }
+
+    /// The instruction that a byte stands for, and its operand, which is in the same byte or in the next one.
+    /// Without an operand it is 0.
+    #[cfg_attr(not(feature = "fast"), inline(never))]
+    fn instruction(&mut self, byte: u8) -> (u8, usize) {
         let (instruction, operand) = match byte {
-            code::SHORT.. => code::from_short(byte),
-            code::NEXT_PLACE..=code::DEVICE => (byte, self.operand()),
+            code::ROWS.. => code::from_row(byte),
+            code::TEXT..=code::ELEMENT => (byte, self.operand()),
             _ => (byte, 0),
         };
         (instruction, usize::from(operand))
@@ -266,28 +302,33 @@ impl<'a> Machine<'a> {
         byte
     }
 
-    /// An operand of 1, 2 or 4 bytes, as a number with a sign.
+    /// Two bytes, as a number with a sign.
     #[cfg_attr(not(feature = "fast"), inline(never))]
-    fn operands(&mut self, count: usize) -> i32 {
+    fn word(&mut self) -> i32 {
         let value = self.program.long(self.position);
-        self.position += count;
-        // Move the wanted bytes to the upper end and back. Moving back copies the sign along.
-        let unwanted = 32 - 8 * count as u32;
-        value << unwanted >> unwanted
+        self.position += 2;
+        // Of the four bytes, `as i16` keeps the first two.
+        i32::from(value as i16)
     }
 
-    /// The value of a number instruction. Anything else, such as the END behind the data values, is
-    /// no number: it gives 0 and stays the next one.
+    /// The value of a number instruction.
     #[cfg_attr(not(feature = "fast"), inline(never))]
     fn number(&mut self, instruction: u8, operand: usize) -> i32 {
         match instruction {
             code::NUMBER => operand as i32,
+            code::NUMBER_WIDE => (operand << 8) as i32 | i32::from(self.operand()),
             code::HUNDREDS => operand as i32 * 100,
-            code::NUMBER_SHORT => self.operands(2),
-            code::NUMBER_LONG => self.operands(4),
-            _ => {
+            code::NUMBER_SHORT => self.word(),
+            // Behind the last `data` value. It stays the next one, so every further `read` gives 0 too.
+            code::END => {
                 self.position -= 1;
                 0
+            }
+            // `NUMBER_LONG`. In a damaged program it can be anything.
+            _ => {
+                let value = self.program.long(self.position);
+                self.position += 4;
+                value
             }
         }
     }
@@ -308,17 +349,13 @@ impl<'a> Machine<'a> {
     // ---- Memory. A cell that does not exist reads as 0 and swallows what is stored. ----
 
     #[cfg_attr(not(feature = "fast"), inline(never))]
-    fn load(&self, cell: usize) -> i32 {
-        match self.cells.get(cell) {
-            Some(value) => *value,
-            None => 0,
-        }
-    }
-
-    #[cfg_attr(not(feature = "fast"), inline(never))]
-    fn store(&mut self, cell: usize, value: i32) {
-        if let Some(place) = self.cells.get_mut(cell) {
-            *place = value;
+    fn place(&mut self, cell: usize) -> &mut i32 {
+        match self.cells.get_mut(cell) {
+            Some(place) => place,
+            None => {
+                self.nowhere = 0;
+                &mut self.nowhere
+            }
         }
     }
 
@@ -335,62 +372,25 @@ impl<'a> Machine<'a> {
     fn pop(&mut self) -> i32 {
         // `saturating_sub` stays at 0 where an ordinary subtraction would fall below it.
         self.top = self.top.saturating_sub(1);
-        match self.cells.get(self.top) {
-            Some(value) => *value,
-            None => 0,
-        }
-    }
-
-    fn jump(&mut self, distance: i32) {
-        self.position = place_in_program((self.position as i32).wrapping_add(distance));
-    }
-
-    /// `x = x + 5`, `x = x + 1`, and the end of a `for` loop.
-    fn increase(&mut self, instruction: u8, place: usize) {
-        let amount = match instruction {
-            code::INCREASE => self.operands(1),
-            _ => 1,
-        };
-        let cell = self.cell(place);
-        // `wrapping_add` starts again at the other end when the number grows too large.
-        let value = self.load(cell).wrapping_add(amount);
-        self.store(cell, value);
-        let limit = match instruction {
-            code::NEXT_NUMBER => self.operands(1),
-            code::NEXT_PLACE => {
-                let place = usize::from(self.operand());
-                self.load(self.cell(place))
-            }
-            _ => return,
-        };
-        let distance = i32::from(self.operand());
-        if value <= limit {
-            self.jump(-distance);
-        }
+        *self.place(self.top)
     }
 
     // ---- Procedures ----
 
-    fn call(&mut self) {
-        let distance = self.operands(2);
-        let back = self.position;
-        self.jump(distance);
-        // The three bytes at the beginning of the procedure.
-        let shape = self.operand();
-        let own = usize::from(self.operand());
-        let depth = usize::from(self.operand());
-        let arguments = usize::from(shape & !code::GIVES_VALUE);
-        let frame = self.top.saturating_sub(arguments);
-        if self.top + own + 2 + depth > self.cells.len() {
+    /// The beginning of a procedure. It ends at `back`.
+    fn call(&mut self, back: usize) {
+        let size = code::Size::new(self.word());
+        let frame = self.top.saturating_sub(size.arguments);
+        if self.top + size.own + 2 + size.depth > self.cells.len() {
             // Too many procedures inside each other. This one is passed over and gives 0.
             self.top = frame;
             self.position = back;
-            if shape & code::GIVES_VALUE != 0 {
+            if size.gives_value {
                 self.push(0);
             }
             return;
         }
-        for _ in 0..own {
+        for _ in 0..size.own {
             self.push(0);
         }
         // Two more cells keep the way back.
@@ -436,59 +436,59 @@ fn ask<D: Device>(device: &mut D, function: Function, arguments: &[i32], program
     device.call(function, arguments, program)
 }
 
-/// Positions and cells are numbers from 0 to 65535. Cutting off everything above keeps a damaged
-/// program from calculating with numbers that no longer fit, and whatever lies behind the program
-/// reads as its end.
+/// A position or a cell. In a damaged program it can be any number, and it is taken as one without a sign: whatever
+/// lies behind the program reads as its end.
 fn place_in_program(value: i32) -> usize {
-    usize::from(value as u16)
+    value as u32 as usize
 }
 
-/// A calculation with two values.
+/// A calculation with two values, or with one: then that is the right one, and [`left_of_one`] says what stands on
+/// the left.
 ///
 /// The translator uses this very function for calculations with fixed numbers, so `2 * 3` gives the
 /// same result whether it is worked out on the PC or on the sensor.
+#[cfg_attr(not(feature = "fast"), inline(never))]
 pub fn calculate(instruction: u8, left: i32, right: i32) -> i32 {
     match instruction {
         code::OR => left | right,
         code::XOR => left ^ right,
         code::AND => left & right,
         code::ADD => left.wrapping_add(right),
-        code::SUBTRACT => left.wrapping_sub(right),
+        code::SUBTRACT | code::NOT | code::NEGATIVE => left.wrapping_sub(right),
+        code::ABSOLUTE => right.wrapping_abs(),
+        code::SIGN => right.signum(),
         code::MULTIPLY => left.wrapping_mul(right),
+        code::DIVIDE | code::REMAINDER if right == 0 => 0,
         // Both cut the fraction off, and the remainder has the sign of the left number: -7 \ 2 is
         // -3, and -7 mod 2 is -1.
-        code::DIVIDE => match right {
-            0 => 0,
-            _ => left.wrapping_div(right),
-        },
-        code::REMAINDER => match right {
-            0 => 0,
-            _ => left.wrapping_rem(right),
-        },
+        code::DIVIDE => left.wrapping_div(right),
+        code::REMAINDER => left.wrapping_rem(right),
         // The comparisons have one bit for each of the three possibilities.
         _ => {
-            let relation = match left.cmp(&right) {
-                Ordering::Less => 1,
-                Ordering::Equal => 2,
-                Ordering::Greater => 4,
+            let bit = if left < right {
+                0
+            } else if left == right {
+                1
+            } else {
+                2
             };
             // BASIC's truth: -1 has every bit set, so `not`, `and` and `or` work on conditions and on
-            // bits alike.
-            if instruction & relation != 0 {
-                -1
-            } else {
-                0
-            }
+            // bits alike. The wanted bit goes to the upper end and back, and on its way back it fills all others.
+            i32::from(instruction) << (31 - bit) >> 31
         }
     }
 }
 
-/// A calculation with one value.
-pub fn convert(instruction: u8, value: i32) -> i32 {
+/// The left value of a calculation that has only one: `-x` is `0 - x`, and `not x` is `-1 - x`. The others do not
+/// look at it.
+fn left_of_one(instruction: u8) -> i32 {
     match instruction {
-        code::NOT => !value,
-        code::NEGATIVE => value.wrapping_neg(),
-        code::ABSOLUTE => value.wrapping_abs(),
-        _ => value.signum(),
+        code::NOT => -1,
+        _ => 0,
     }
+}
+
+/// A calculation with a single value, for the translator.
+pub fn convert(instruction: u8, value: i32) -> i32 {
+    calculate(instruction, left_of_one(instruction), value)
 }

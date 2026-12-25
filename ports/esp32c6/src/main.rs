@@ -26,7 +26,7 @@ esp_bootloader_esp_idf::esp_app_desc!();
 const NUMBERS: usize = 32_768;
 static mut CELLS: [i32; NUMBERS] = [0; NUMBERS];
 
-/// How many instructions run before the core has a look around.
+/// How many steps the program runs before the core has a look around.
 const STEPS: u32 = 1000;
 
 #[esp_hal::main]

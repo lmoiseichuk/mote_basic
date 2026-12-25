@@ -126,13 +126,6 @@ pub fn opposite(condition: &Expression) -> Option<Expression> {
 /// A place in a list of steps that jumps lead to.
 pub type Label = usize;
 
-/// Where a `for` loop ends.
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Limit {
-    Number(i8),
-    Variable(Variable),
-}
-
 /// One step of a program.
 #[derive(Clone, PartialEq, Debug)]
 pub enum Step {
@@ -143,8 +136,8 @@ pub enum Step {
     Set(Variable, Expression),
     /// Array, index, value.
     SetElement(usize, Expression, Expression),
-    /// Add 1 to the variable, and jump while it is not above the limit.
-    Next(Variable, Limit, Label),
+    /// Add 1 to the variable, and jump while it is not above the limit, which is a number or another variable.
+    Next(Variable, Expression, Label),
     Gosub(Label),
     Return,
     /// Call a `sub` of the program.
@@ -162,11 +155,12 @@ impl Step {
     /// The calculations of a step, in the order in which the machine does them.
     pub fn values(&self) -> Vec<&Expression> {
         match self {
-            Step::JumpIf(value, _, _) | Step::Set(_, value) | Step::Leave(Some(value)) => vec![value],
+            Step::JumpIf(value, _, _) | Step::Set(_, value) => vec![value],
+            Step::Next(_, value, _) | Step::Leave(Some(value)) => vec![value],
             // The value comes first. If both call functions, the order matters, and this is FreeBASIC's.
             Step::SetElement(_, index, value) => vec![value, index],
             Step::Call(_, arguments) | Step::Device(_, arguments) => arguments.iter().collect(),
-            Step::Label(_) | Step::Jump(_) | Step::Next(..) | Step::Gosub(_) | Step::Return => Vec::new(),
+            Step::Label(_) | Step::Jump(_) | Step::Gosub(_) | Step::Return => Vec::new(),
             Step::Restore(_) | Step::Leave(None) | Step::End => Vec::new(),
         }
     }
@@ -174,10 +168,11 @@ impl Step {
     /// The same, to change them.
     pub fn values_mut(&mut self) -> Vec<&mut Expression> {
         match self {
-            Step::JumpIf(value, _, _) | Step::Set(_, value) | Step::Leave(Some(value)) => vec![value],
+            Step::JumpIf(value, _, _) | Step::Set(_, value) => vec![value],
+            Step::Next(_, value, _) | Step::Leave(Some(value)) => vec![value],
             Step::SetElement(_, index, value) => vec![value, index],
             Step::Call(_, arguments) | Step::Device(_, arguments) => arguments.iter_mut().collect(),
-            Step::Label(_) | Step::Jump(_) | Step::Next(..) | Step::Gosub(_) | Step::Return => Vec::new(),
+            Step::Label(_) | Step::Jump(_) | Step::Gosub(_) | Step::Return => Vec::new(),
             Step::Restore(_) | Step::Leave(None) | Step::End => Vec::new(),
         }
     }

@@ -49,15 +49,15 @@ measures: the core, what a single module adds to it, and a firmware with all of 
 
 | bytes of flash | CH32V003 | CH32V002 | CH32X035 |
 |---|---|---|---|
-| the core | 2,646 | 2,606 | 2,514 |
-| `adc` | 306 | 218 | 248 |
-| `dac` | 168 | 184 | 184 |
-| `pin` | 502 | 502 | 572 |
-| `print_memory` | 436 | 418 | 404 |
-| `print_serial` | 528 | 512 | 470 |
-| `time` | 556 | 582 | 400 |
-| all but `print_memory` | 4,420 | 4,324 | 4,132 |
-| the same, built for speed | 5,034 | 5,014 | 4,792 |
+| the core | 2,758 | 2,738 | 2,752 |
+| `adc` | 326 | 236 | 212 |
+| `dac` | 188 | 204 | 150 |
+| `pin` | 532 | 532 | 544 |
+| `print_memory` | 448 | 430 | 392 |
+| `print_serial` | 546 | 528 | 456 |
+| `time` | 590 | 620 | 352 |
+| all but `print_memory` | 4,580 | 4,504 | 4,396 |
+| the same, built for speed | 5,296 | 5,260 | 5,060 |
 
 Together the modules need less than each for itself, because they share some code. On the ESP32-C6 the core has
 18 KB and a firmware with all modules 32 KB, nearly all of it for the chip itself. That is little there, with 4 MB of

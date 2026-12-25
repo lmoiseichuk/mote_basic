@@ -58,6 +58,8 @@ struct Author {
     parts: usize,
     part: Option<usize>,
     labels: usize,
+    /// How many arrays it has. The first four have shorter instructions than the others.
+    arrays: usize,
     /// A variable that has just got a value for the next statement.
     once: Option<String>,
 }
@@ -75,8 +77,13 @@ impl Author {
         match self.random.below(10) {
             0..=4 => format!("v{}", self.random.below(3)),
             5..=8 => format!("s{}", self.random.below(2)),
-            _ => format!("list({})", self.index()),
+            _ => self.element(),
         }
+    }
+
+    fn element(&mut self) -> String {
+        let array = self.random.below(self.arrays);
+        format!("list{array}({})", self.index())
     }
 
     fn index(&mut self) -> String {
@@ -97,7 +104,7 @@ impl Author {
             0..=4 => format!("v{}", self.random.below(3)),
             5..=8 => format!("s{}", self.random.below(2)),
             9 => format!("i{}", self.random.below(2)),
-            10 => format!("list({})", self.index()),
+            10 => self.element(),
             _ if parameters > 0 => format!("p{}", self.random.below(parameters)),
             _ => String::from("v0"),
         }
@@ -356,7 +363,15 @@ impl Author {
             self.procedures.push(Procedure { name: format!("{word}{number}"), parameters, gives_value });
         }
         self.parts = self.random.below(3);
-        self.line("dim shared list(3), s0, s1");
+        self.arrays = match self.random.below(4) {
+            0 => 7,
+            1 => 2,
+            _ => 1,
+        };
+        for array in 0..self.arrays {
+            self.line(&format!("dim shared list{array}(3)"));
+        }
+        self.line("dim shared s0, s1");
         let endless = self.random.percent(30);
         if endless {
             self.line("do");
@@ -370,7 +385,12 @@ impl Author {
             self.line("sleep 1\nloop");
         }
         // What is printed at the end cannot be left out before.
-        for name in ["v0", "v1", "v2", "s0", "s1", "i0", "list(0)", "list(1)"] {
+        let mut names: Vec<String> = ["v0", "v1", "v2", "s0", "s1", "i0"].map(String::from).to_vec();
+        for array in 0..self.arrays {
+            names.push(format!("list{array}(0)"));
+            names.push(format!("list{array}(1)"));
+        }
+        for name in names {
             if self.random.percent(40) {
                 self.line(&format!("print \"{name}\"; {name}"));
             }
@@ -410,15 +430,15 @@ impl Author {
     }
 }
 
-/// What a program prints in so many instructions, and whether it came to its end.
-fn run(translation: &Translation, instructions: usize) -> (String, bool) {
+/// What a program prints in so many steps, and whether it came to its end.
+fn run(translation: &Translation, steps: usize) -> (String, bool) {
     let program = Program::open(&translation.bytes).ok().unwrap();
     let mut output = Vec::new();
     let mut bench = Bench::new(&mut output);
     let mut cells = vec![0; 2048];
     let mut machine = Machine::new(program, &mut cells).ok().unwrap();
     let mut ended = false;
-    for _ in 0..instructions {
+    for _ in 0..steps {
         if bench.is_over() || !machine.step(&mut bench) {
             ended = true;
             break;
@@ -449,7 +469,7 @@ fn compare(name: &str, source: &str) -> (usize, usize) {
     let plain = translated(translate_as_written("test.bas", source, &|_| None));
     let short = translated(translate("test.bas", source, &|_| None));
     let (wanted, ended) = run(&plain, 20_000);
-    // The optimized one may take a few instructions more, but it gets to the same place.
+    // The optimized one may take a few steps more, but it gets to the same place.
     let (found, found_end) = run(&short, 30_000);
     // Without an end, both have to print the same as far as the first one came.
     let same = if ended { found_end && wanted == found } else { found.starts_with(&wanted) };
@@ -470,6 +490,7 @@ fn try_program(seed: u32) -> (usize, usize) {
         part: None,
         labels: 0,
         once: None,
+        arrays: 1,
     };
     compare(&format!("program {seed}"), &author.program())
 }

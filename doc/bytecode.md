@@ -12,17 +12,17 @@ A number has 32 bits, one of them the sign. The memory is one row of such number
 the program's variables, then its arrays, then the stack with the calculations and the procedures that
 are running.
 
-An instruction is one byte. Its operands follow, the low byte first. It takes its values from the top
-of the stack and puts its result back there: `total + 1` is *load total*, *number 1*, *+*. Between two
-BASIC statements the stack is empty, so a `goto` may jump anywhere.
+An instruction takes its values from the top of the stack and puts its result back there: `total + 1` is *load
+total*, *number 1*, *+*. Between two BASIC statements the stack is empty, so a `goto` may jump anywhere.
 
 Two of the operands need a word:
 
 - A **place** is a number from 0 to 255 that names a variable. Every fourth place, so 3, 7, 11 and so on,
   is a slot of the procedure that is running: its arguments come first, and then its own variables. All
   others, so 0, 1, 2, 4, 5, 6, 8 and so on, are the variables of the program.
-- A **distance** tells how far to jump. It counts in bytes from the end of the instruction, and
-  backwards it is negative.
+- A **distance** tells how far to jump. It counts in bytes from the end of the instruction. A jump forward has one byte
+  for it, 0 to 255. A jump back has one as well: 255 goes back by 1, 254 by 2, and 0 by 256. With two bytes the
+  distance is a number from -32768 to 32767.
 
 Nothing stops a program except its own end:
 
@@ -36,7 +36,7 @@ Nothing stops a program except its own end:
 | a ninth `gosub` inside eight others | forgets the oldest way back |
 | `return` without `gosub` | does nothing |
 | `read` behind the last `data` value | gives 0 |
-| an instruction that does not exist | goes on with the next byte, and the stack may have lost a value |
+| an instruction that does not exist | gives some number, and goes on |
 | a jump to somewhere behind the program | ends the program |
 
 ## The program file
@@ -71,104 +71,141 @@ What one program may have:
 |---|---|
 | 64 KB | program file, and 32 KB for a single jump |
 | 192 | variables outside of procedures |
-| 64 | parameters and variables in one procedure |
+| 63 | parameters and variables in one procedure |
+| 15 | parameters of one procedure |
 | 15 | arrays |
 | 15 | stubs other than 0 |
 | 255 | letters in a text |
 | 255 | values on the stack at once: calculations, and procedures inside each other |
+| 31 | values on the stack at once in one procedure |
 
 ## The instructions
 
-Small numbers, the first few variables and jumps over a few bytes are by far the most frequent. So these
-instructions have an operand from 0 to 255 and two forms, and nearly all of a program is written in the
-short one:
+What programs use most takes one byte:
 
-- **long**: the code, and the operand in the next byte. `11 2a` is the number 42.
-- **short**: both in one byte, if the operand is below 16. `95` is the number 5: the first digit stands
-  for the instruction, and the second one is the operand.
+- **00 to 2f** are the instructions. Some have operands behind them, the low byte first.
+- **30 to a7** stand for an instruction together with a small operand.
+- **a8 to ff** stand for two instructions that often follow each other.
 
-| long | short | name | operand | behind it | what it does |
-|---|---|---|---|---|---|
-| 0b | | `NEXT_PLACE` | place | limit's place, distance | the end of a `for`: adds 1 to the number in this place, and jumps back unless it is above the limit |
-| 0c | 40 to 4f | `NEXT_NUMBER` | place | limit, distance | the same with a limit from -128 to 127 |
-| 0d | 50 to 5f | `INCREASE` | place | amount | adds -128 to 127 to the number in this place |
-| 0e | 60 to 6f | `ADD_ONE` | place | | adds 1 to it |
-| 0f | 70 to 7f | `CLEAR` | place | | stores 0 there |
-| 10 | 80 to 8f | `LOAD` | place | | gives the number in this place |
-| 11 | 90 to 9f | `NUMBER` | number | | gives this number |
-| 12 | a0 to af | `HUNDREDS` | number | | gives it times 100: people like round numbers |
-| 13 | b0 to bf | `TEXT` | length | letters | gives this text, for a device function |
-| 14 | c0 to cf | `STORE` | place | | takes a value and stores it in this place |
-| 15 | d0 to df | `JUMP_ZERO` | distance | | takes a value and jumps if it is 0 |
-| 16 | e0 to ef | `ELEMENT` | array | | takes an index and gives this element of the array, or stores into it |
-| 17 | f0 to ff | `DEVICE` | function | | calls this [device function](#the-device-functions), and takes its arguments |
-
-The distance of the first two is how many bytes to go back, and that of `JUMP_ZERO` how many to go on, so
-both are 0 to 255. The operand of `ELEMENT` is twice the number of the array. With 1 added to it, it takes
-the index, and below it the value to store. The index counts from 0, whatever `dim` says.
-
-All other instructions have one code, and their operands stand behind it. An operand is one byte long if
-no other length stands behind it. These take nothing from the stack:
+An operand has one byte if no other length stands behind it. These instructions take nothing from the stack:
 
 | code | name | operands | what it does |
 |---|---|---|---|
 | 00 | `END` | | ends the program |
 | 01 | `READ` | | gives the next `data` value |
-| 02 | `JUMP` | distance | jumps |
-| 03 | `JUMP_LONG` | distance (2) | the same |
-| 04 | `NUMBER_SHORT` | number (2) | gives a number from -32768 to 32767 |
-| 05 | `NUMBER_LONG` | number (4) | gives any number |
-| 06 | `GOSUB` | distance (2) | remembers the way back, and jumps |
-| 07 | `RETURN` | | goes back behind the last `gosub` |
-| 08 | `CALL` | distance (2) | calls a procedure, see below |
-| 09 | `LEAVE` | | leaves a `sub` |
-| 0a | `RESTORE` | position (2) | makes this `data` value the next one. A program that reads begins with it |
+| 02 | `RETURN` | | goes back behind the last `gosub` |
+| 03 | `LEAVE` | | leaves a `sub` |
+| 05 | `NUMBER_SHORT` | number (2) | gives a number from -32768 to 32767 |
+| 06 | `NUMBER_LONG` | number (4) | gives any number |
+| 07 | `RESTORE` | position (2) | makes this `data` value the next one. A program that reads begins with it |
+| 08 | `JUMP` | distance | jumps forward |
+| 09 | `JUMP_BACK` | distance | jumps back |
+| 0a | `JUMP_LONG` | distance (2) | jumps anywhere |
+| 0b | `GOSUB` | distance (2) | remembers the way back, and jumps |
+| 0c | `CALL` | distance | calls a procedure further down, see [below](#procedures) |
+| 0d | `CALL_BACK` | distance | calls one further up |
+| 0e | `CALL_LONG` | distance (2) | calls one anywhere |
+| 0f | `TEXT` | length, letters | gives this text, for a device function |
+| 10 | `HUNDREDS` | number | gives this number times 100: people like round numbers |
+| 11 | `DEVICE` | function | calls this [device function](#the-device-functions), and takes its arguments |
+| 12 | `LOAD` | place | gives the number in this place |
 
 These take one value:
 
 | code | name | operands | what it does |
 |---|---|---|---|
-| 18 | `JUMP_NOT_ZERO` | distance | jumps if it is not 0 |
-| 19 | `JUMP_NOT_ZERO_LONG` | distance (2) | the same |
-| 1a | `LEAVE_WITH_VALUE` | | leaves a `function` with this value |
-| 1b | `JUMP_ZERO_LONG` | distance (2) | jumps if it is 0, also back |
-| 1c | `NOT` | | turns every bit around |
-| 1d | `NEGATIVE` | | changes the sign |
-| 1e | `ABSOLUTE` | | `abs` |
+| 13 | `STORE` | place | stores it in this place |
+| 14 | `ADD_TO` | place | adds it to the number in this place |
+| 15 | `NEXT` | place, distance | the end of a `for`: adds 1 to the number in this place, and jumps back unless it is above the value |
+| 16 | `ELEMENT` | array | takes it as an index, and gives this element of the array or stores into it |
+| 17 | `LEAVE_WITH_VALUE` | | leaves a `function` with this value |
+| 18 | `JUMP_ZERO` | distance | jumps forward if it is 0 |
+| 19 | `JUMP_ZERO_BACK` | distance | jumps back |
+| 1a | `JUMP_ZERO_LONG` | distance (2) | jumps anywhere |
+| 1b | `ABSOLUTE` | | `abs` |
+| 1c | `JUMP_NOT_ZERO` | distance | jumps forward if it is not 0 |
+| 1d | `JUMP_NOT_ZERO_BACK` | distance | jumps back |
+| 1e | `JUMP_NOT_ZERO_LONG` | distance (2) | jumps anywhere |
 | 1f | `SIGN` | | `sgn`: -1, 0 or 1 |
+| 20 | `NOT` | | turns every bit around |
+| 21 | `NEGATIVE` | | changes the sign |
+
+The operand of `ELEMENT` is twice the number of the array. With 1 added to it, it takes the index, and below it the
+value to store. The index counts from 0, whatever `dim` says.
 
 And these take two. The right one is on top:
 
 | code | name | operands | what it does |
 |---|---|---|---|
-| 20 | `OR` | | `or` |
-| 21 | `XOR` | | `xor` |
-| 22 | `AND` | | `and` |
-| 23 | `ADD` | | `+` |
-| 24 | `SUBTRACT` | | `-` |
-| 25 | `MULTIPLY` | | `*` |
-| 26 | `DIVIDE` | | `\`: drops the fraction, so `-7 \ 2` is -3 |
-| 27 | `REMAINDER` | | `mod`: with the sign of the left number, so `-7 mod 2` is -1 |
+| 22 | `ADD` | | `+` |
+| 23 | `SUBTRACT` | | `-` |
+| 24 | `MULTIPLY` | | `*` |
+| 25 | `DIVIDE` | | `\`: drops the fraction, so `-7 \ 2` is -3 |
+| 26 | `REMAINDER` | | `mod`: with the sign of the left number, so `-7 mod 2` is -1 |
+| 27 | `XOR` | | `xor` |
+| 28 | `AND` | | `and` |
 | 29 | `LESS` | | `<`: gives -1 if it is true and 0 if not, like all six |
 | 2a | `EQUAL` | | `=` |
 | 2b | `LESS_OR_EQUAL` | | `<=` |
 | 2c | `GREATER` | | `>` |
 | 2d | `NOT_EQUAL` | | `<>` |
 | 2e | `GREATER_OR_EQUAL` | | `>=` |
+| 2f | `OR` | | `or` |
 
-The numbers follow from the interpreter's size. All that take a value come from 14 on, so it is taken in
-one place for all of them. Jumps with two bytes have odd codes. The lower three bits of a comparison say
-when it is true: 1 for less, 2 for equal, 4 for greater.
+The numbers follow from the interpreter's size. All that take a value come from 13 on, so it is taken in one place for
+all of them. The last two bits of a jump say how its distance is written. The lower three bits of a comparison say when
+it is true: 1 for less, 2 for equal, 4 for greater.
+
+### An instruction and its operand in one byte
+
+`35` is the number 5. If the instruction has a second operand, that one stands behind this byte.
+
+| one instruction | name | operand | |
+|---|---|---|---|
+| 30 to 37 | `NUMBER` | 0 to 7 | gives this number |
+| 38 to 3f | `NUMBER` | 8 to 15 | |
+| 40 to 47 | `NUMBER_WIDE` | 0 to 7 | 256 times this, plus the byte behind it: a number up to 2047 |
+| 48 to 4f | `HUNDREDS` | 1 to 8 | |
+| 50 to 57 | `HUNDREDS` | 9 to 16 | |
+| 58 to 5f | `TEXT` | 3 to 10 | |
+| 60 to 67 | `LOAD` | 0 to 7 | |
+| 68 to 6f | `LOAD` | 8 to 15 | |
+| 70 to 77 | `DEVICE` | 0 to 7 | |
+| 78 to 7f | `DEVICE` | 8 to 15 | |
+| 80 to 87 | `STORE` | 0 to 7 | |
+| 88 to 8f | `STORE` | 8 to 15 | |
+| 90 to 97 | `ADD_TO` | 0 to 7 | |
+| 98 to 9f | `ELEMENT` | 0 to 7 | the first four arrays |
+| a0 to a7 | `NEXT` | 0 to 7 | |
+
+### Two instructions in one byte
+
+What belongs behind the first one stands behind this byte, and then what belongs behind the second one.
+
+| two instructions | first | second | for example |
+|---|---|---|---|
+| a8 to af | `LOAD` 0 to 7 | `DEVICE` 0 | `radio.send "x", x` |
+| b0 to b7 | `LOAD` 0 to 7 | `ELEMENT` 0 | `list(i)` |
+| b8 to bf | `LOAD` 0 to 7 | `NUMBER` 0 | `if x > 0` |
+| c0 to c7 | `LOAD` 0 to 7 | `NUMBER` 1 | `if x = 1` |
+| c8 to cf | `NUMBER` 0 to 7 | `DEVICE` 4 | `adc.read(2)` |
+| d0 to d7 | `AND` to `OR` | `JUMP_ZERO` | the end of every `if` |
+| d8 to df | `NUMBER` 0 | `STORE` 0 to 7 | `x = 0` |
+| e0 to e7 | `NUMBER` 0 | `STORE` 8 to 15 | |
+| e8 to ef | `NUMBER` 1 | `STORE` 0 to 7 | `x = 1`, `for i = 1` |
+| f0 to f7 | `NUMBER` 1 | `ADD_TO` 0 to 7 | `x = x + 1` |
+| f8 to ff | `NUMBER_WIDE` 0 | `DEVICE` 0 to 7 | `time.pause 20` |
 
 ### Procedures
 
-The caller puts the arguments on the stack, and then comes `CALL`. A procedure begins with three bytes:
+The caller puts the arguments on the stack, and then comes the call. A procedure begins with two bytes about its size:
 
-| byte | content |
+| bits | content |
 |---|---|
-| 1 | the number of its arguments, plus 128 if it gives a value |
-| 2 | the number of its own variables, which begin at 0 |
-| 3 | the cells that its calculations need |
+| 0 to 3 | the number of its arguments |
+| 4 to 9 | the number of its own variables, which begin at 0 |
+| 10 to 14 | the cells that its calculations need |
+| 15 | 1 if it gives a value |
 
 Behind the own variables the machine keeps the way back, in two more cells. `LEAVE` takes everything away,
 from the arguments up. `LEAVE_WITH_VALUE` puts the value in their place.
@@ -214,37 +251,33 @@ program, and in the upper 16 bits its length.
 [`examples/plant.bas`](../examples/plant.bas), as `mote list` shows it: position, bytes, meaning.
 
 ```
-54 bytes of flash, 20 bytes of memory
+49 bytes of flash, 20 bytes of memory
 plant.bas:5: do
 plant.bas:6: total = 0
-     10  70               store 0 in total
+     10  d8               number 0, store total
 plant.bas:7: for i = 1 to 8
-     11  91               number 1
-     12  c1               store i
+     11  e9               number 1, store i
 plant.bas:8: total = total + adc.read(probe)
-     13  80               load total
-     14  92               number 2
-     15  f4               adc.read
-     16  23               +
-     17  c0               store total
+     12  ca               number 2, adc.read
+     13  90               add to total
 plant.bas:9: next
-     18  41 08 08         next i up to 8, back to 13
+     14  38               number 8
+     15  a1 fb            next i, back to 12
 plant.bas:10: radio.send "moisture", total \ 8
-     21  b8 6d 6f 69 73   text "moisture"
-     30  80               load total
-     31  98               number 8
-     32  26               \
-     33  f0               radio.send
+     17  5d 6d 6f 69 73   text "moisture"
+     26  60               load total
+     27  38               number 8
+     28  25               \
+     29  70               radio.send
 plant.bas:11: radio.send "battery", adc.read(battery)
-     34  b7 62 61 74 74   text "battery"
-     42  93               number 3
-     43  f4               adc.read
-     44  f0               radio.send
+     30  5c 62 61 74 74   text "battery"
+     38  cb               number 3, adc.read
+     39  70               radio.send
 plant.bas:12: sleep 3600
-     45  12 24            number 3600
-     47  f7               sleep
+     40  10 24            number 3600
+     42  77               sleep
 plant.bas:13: loop
-     48  02 d8            jump to 10
+     43  09 dd            jump to 10
 ```
 
 The first 10 bytes are the header and one stub:
@@ -252,7 +285,7 @@ The first 10 bytes are the header and one stub:
 | bytes | meaning |
 |---|---|
 | `a1` | a program, version 1 |
-| `36 00` | 54 bytes |
+| `31 00` | 49 bytes |
 | `03` | 3 cells for the stack |
 | `10` | no arrays, one stub |
 | `02 00` | 2 cells for variables |
@@ -263,21 +296,19 @@ The first 10 bytes are the header and one stub:
 This bytecode works with a stack and not with registers, because that makes it short.
 
 - **The radio is what costs.** Every byte has to be sent and received. Running costs nearly nothing: one
-  measurement of [`plant.bas`](../examples/plant.bas) takes 62 instructions, about one and a half
+  measurement of [`plant.bas`](../examples/plant.bas) takes 45 steps, about one and a half
   milliseconds on a CH32V002 at 8 MHz, and then it sleeps for an hour.
 - **Whatever has to be fast is native,** behind a device function.
 - **Registers would not be faster on the smallest chips.** A CH32V003 or CH32V002 has 16 of them, and the
   interpreter needs them itself. So a program's registers would lie in RAM, just as its stack does.
 
-`total = total + x` takes four instructions and four bytes here: *load total*, *load x*, *+*, *store total*.
-With registers it would be one instruction of about four bytes as well, and calculations with brackets
-and calls would become longer. `INCREASE` and `NEXT_NUMBER` name their variables all the same, because
-nearly every loop needs them and is shorter with them.
+`total = total + x` takes two instructions and two bytes here: *load x*, *add to total*. With registers it would be
+one instruction of about four bytes, and calculations with brackets and calls would become longer.
 
-The short form came from counting what programs are made of. Two rules decided what got in: it must not
-make the interpreter larger than what it saves is worth, and it must not make the rest harder to read. A
-comparison and its jump in one instruction did not pass, for example: it would save about two bytes a
-program and cost the interpreter about thirty.
+What has a byte of its own came from counting what programs are made of: the [examples](../examples) and the
+[benchmarks](../benchmarks) have 711 lines. Two rules decided what got in: it must not make the interpreter larger than
+what it saves is worth, and it must not make the rest harder to read. So an instruction always has whole bytes, and
+nothing is packed.
 
 ## How it may grow
 
@@ -287,4 +318,4 @@ program and cost the interpreter about thirty.
 3. **A new instruction needs a new version**, because an old interpreter would do something wrong with
    it. The translator writes the lowest version that is enough for a program, so the others still run
    everywhere. An interpreter refuses a program with a higher version than its own.
-4. **There is room:** the codes 28 and 2f to 3f are free, and so are most numbers of device functions.
+4. **There is room** for device functions: most of their numbers are free. Of the instructions only 04 is.

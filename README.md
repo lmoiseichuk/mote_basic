@@ -58,8 +58,8 @@ $ mote run examples/plant.bas adc.read.2=521,530,518 --sleeps 2
   1:00:00   radio.send "battery", 999
   1:00:00   sleep 3600
 
-stopped after 2 sleeps, 2:00:00 on its clock, 125 instructions
-54 bytes of flash, 20 bytes of memory
+stopped after 2 sleeps, 2:00:00 on its clock, 89 steps
+49 bytes of flash, 20 bytes of memory
 missing here, so the program got their stubs: adc.read.3
 ```
 
@@ -74,13 +74,14 @@ Because of the radio. An HC-12 takes 9,600 baud by default, and every byte costs
 | what is sent | bytes | time at 9,600 baud |
 |---|---|---|
 | firmware that fills a 16 KB chip | 16,384 | 17 s |
-| BASIC programs with 68 lines together | 502 | 0.5 s |
+| [`irrigation.bas`](examples/irrigation.bas), 54 lines | 244 | 0.25 s |
 
 Listening costs even more. An HC-12 draws [about 16 mA](https://www.elecrow.com/download/HC-12.pdf)
 while it listens in its default mode. Five seconds an hour take 0.5 mAh a day; listening all the time
 takes 384. So a sensor listens for a few seconds after each report and sleeps the rest of the time.
 
-Native code could be sent in pieces too, and would be only 1.6 to 2 times as long as the bytecode. But it
+Native code could be sent in pieces too, and would be [about twice as long as the
+bytecode](benchmarks/README.md#how-dense-the-bytecode-is). But it
 has to be built for one chip and one version of the firmware, and a single mistake in it can overwrite
 anything, boot included. A BASIC program is one file for every chip and every version, and it can
 only reach its own variables and the device functions.
@@ -188,14 +189,14 @@ There are also the results of other languages, and of every single program.
 
 | | CH32V003 | CH32V002 | CH32X035, ESP32-C6 | Cortex-M0 | Cortex-M3 |
 |---|---|---|---|---|---|
-| small build | 1,966 | 1,914 | 1,726 | 1,956 | 1,592 |
-| fast build | 2,476 | 2,444 | 2,280 | 2,086 | 1,892 |
+| small build | 2,188 | 2,160 | 2,028 | 2,124 | 1,738 |
+| fast build | 2,764 | 2,720 | 2,592 | 2,550 | 2,128 |
 
-Checking a program file before it starts takes 74 to 128 bytes more, and printing numbers 114 to 320. A whole
-firmware for a CH32 chip has [about 2.5 KB, and 4.0 to 4.3 KB with its modules](doc/firmware.md#the-modules).
+Checking a program file before it starts takes 58 to 124 bytes more, and printing numbers 114 to 320. A whole
+firmware for a CH32 chip has [about 2.8 KB, and 4.4 to 4.6 KB with its modules](doc/firmware.md#the-modules).
 
 A line of BASIC takes about [5 bytes, and 9 in native code](benchmarks/README.md#how-dense-the-bytecode-is). So BASIC
-saves flash only from about 600 lines on. A shorter program costs flash, and what it buys is the update by radio.
+saves flash only from about 500 lines on. A shorter program costs flash, and what it buys is the update by radio.
 
 **RAM:** 48 bytes for the interpreter, up to 88 for its stack, and 4 for every number the program keeps.
 The plant sensor needs 20.

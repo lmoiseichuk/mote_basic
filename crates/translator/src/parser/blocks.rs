@@ -8,7 +8,7 @@
 use super::Parser;
 use crate::complaint::{complaint, Complaint, Place};
 use crate::lexer::{describe, Token};
-use crate::tree::{two, Expression, Label, Limit, Step, Variable};
+use crate::tree::{two, Expression, Label, Step, Variable};
 use mote_machine::instruction as code;
 
 /// A block that is still open.
@@ -48,7 +48,7 @@ enum Kind {
 /// The end of one round of a `for` loop.
 enum Turn {
     /// Add 1 and compare, which is one instruction.
-    Next(Limit),
+    Next(Expression),
     /// Add a step, and stay in the loop while the condition is true.
     Add { step: Expression, stay: Expression },
 }
@@ -264,16 +264,8 @@ impl Parser<'_> {
         let current = Expression::Variable(variable);
         let (stay, turn) = match step {
             Expression::Number(1) => {
-                let limit = match limit {
-                    // The end fits into the instruction, or it gets a variable of its own.
-                    Expression::Number(number) if i8::try_from(number).is_ok() => Limit::Number(number as i8),
-                    limit => Limit::Variable(self.hidden(format!("end of {name}"), limit)),
-                };
-                let end = match limit {
-                    Limit::Number(number) => Expression::Number(i32::from(number)),
-                    Limit::Variable(end) => Expression::Variable(end),
-                };
-                (two(code::LESS_OR_EQUAL, current, end), Turn::Next(limit))
+                let limit = self.fixed(format!("end of {name}"), limit);
+                (two(code::LESS_OR_EQUAL, current, limit.clone()), Turn::Next(limit))
             }
             Expression::Number(0) => return Err(complaint(place, "a loop with `step 0` never ends")),
             Expression::Number(number) => {

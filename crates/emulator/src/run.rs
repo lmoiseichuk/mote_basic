@@ -9,7 +9,7 @@ use mote_machine::program::Program;
 pub struct Limits {
     /// Stop after so many `sleep`s.
     pub sleeps: u32,
-    /// Stop after so many instructions without a `sleep`.
+    /// Stop after so many steps without a `sleep`.
     pub busy: u64,
     /// The memory for the program, in cells of 4 bytes.
     pub cells: usize,
@@ -32,7 +32,8 @@ pub enum Stop {
 
 pub struct Outcome {
     pub stop: Stop,
-    pub instructions: u64,
+    /// How many bytes of the program were run: one instruction each, or two of them.
+    pub steps: u64,
 }
 
 pub fn run(program: &Program, board: &mut Board, limits: &Limits) -> Result<Outcome, String> {
@@ -44,23 +45,23 @@ pub fn run(program: &Program, board: &mut Board, limits: &Limits) -> Result<Outc
             return Err(format!("the program needs {needed} bytes of memory, and there are {given}"));
         }
     };
-    let mut instructions = 0;
+    let mut steps = 0;
     let mut last_sleep = 0;
     let mut sleeps = 0;
     loop {
         if !machine.step(board) {
-            return Ok(Outcome { stop: Stop::Ended, instructions });
+            return Ok(Outcome { stop: Stop::Ended, steps });
         }
-        instructions += 1;
+        steps += 1;
         if board.sleeps > sleeps {
             sleeps = board.sleeps;
-            last_sleep = instructions;
+            last_sleep = steps;
         }
         if sleeps >= limits.sleeps {
-            return Ok(Outcome { stop: Stop::Sleeps, instructions });
+            return Ok(Outcome { stop: Stop::Sleeps, steps });
         }
-        if instructions - last_sleep >= limits.busy {
-            return Ok(Outcome { stop: Stop::Busy, instructions });
+        if steps - last_sleep >= limits.busy {
+            return Ok(Outcome { stop: Stop::Busy, steps });
         }
     }
 }

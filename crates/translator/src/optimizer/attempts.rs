@@ -7,7 +7,7 @@ use super::effects::{self, comes_before, of_value, Effects};
 use super::{new_label, shorten};
 use crate::complaint::Place;
 use crate::generator::generate;
-use crate::tree::{Expression, Limit, Outline, Step, Variable};
+use crate::tree::{Expression, Outline, Step, Variable};
 
 /// Write procedures in the place of their calls, wherever that is shorter: a procedure that is called only once, or one
 /// that is hardly longer than its call.
@@ -156,13 +156,7 @@ fn put_here(outline: &mut Outline, part: usize, index: usize, procedure: usize, 
             Step::Label(label) => Step::Label(first_label + label),
             Step::Jump(label) => Step::Jump(first_label + label),
             Step::JumpIf(condition, wanted, label) => Step::JumpIf(condition, wanted, first_label + label),
-            Step::Next(variable, limit, label) => {
-                let limit = match limit {
-                    Limit::Variable(limit) => Limit::Variable(renamed(limit, &variables)),
-                    limit => limit,
-                };
-                Step::Next(renamed(variable, &variables), limit, first_label + label)
-            }
+            Step::Next(variable, limit, label) => Step::Next(renamed(variable, &variables), limit, first_label + label),
             Step::Set(variable, value) => Step::Set(renamed(variable, &variables), value),
             Step::Leave(value) => {
                 if let (Some(result), Some(value)) = (result, value) {

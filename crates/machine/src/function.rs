@@ -106,8 +106,9 @@ pub fn shape(function: Function) -> Shape {
         Some(shape) => *shape,
         None => function,
     };
-    // No function has the shapes 0 and 8. `saturating_sub` makes them harmless: it stays at 0.
-    Shape { arguments: usize::from(shape >> 4 & 7).saturating_sub(1), gives_value: shape & GIVES != 0 }
+    // No function has the shapes 0 and 8. `wrapping_sub` goes round to the largest number there is, so such a
+    // function would take whatever is on the stack.
+    Shape { arguments: usize::from(shape >> 4 & 7).wrapping_sub(1), gives_value: shape & GIVES != 0 }
 }
 
 /// What an argument is.
@@ -206,7 +207,7 @@ mod tests {
         {
             assert_eq!((shape(number).arguments, shape(number).gives_value), (arguments, gives_value), "{number:02x}");
         }
-        // The two shapes that no function has.
-        assert_eq!((shape(0x8f).arguments, shape(0x8f).gives_value), (0, true));
+        // A shape that no function has.
+        assert_eq!((shape(0x8f).arguments, shape(0x8f).gives_value), (usize::MAX, true));
     }
 }

@@ -4,7 +4,7 @@
 
 use super::effects::{comes_before, of_step, of_value, Effects};
 use super::paths::ways;
-use crate::assembler::number;
+use crate::assembler::length_of_number;
 use crate::complaint::Place;
 use crate::generator::{length, length_of_value};
 use crate::tree::{one, two, Expression, Outline, Step, Variable};
@@ -30,9 +30,15 @@ pub fn use_known(outline: &mut Outline, part: usize, effects: &[Effects]) {
             for value in better.values_mut() {
                 *value = put_in(outline, value, &known);
             }
-            // `x = x + 1` is a single instruction, and `x = 5` is two.
+            // `x = x + 1` can be shorter than `x = 5`.
             if length(outline, &better) <= length(outline, &step) {
                 step = better;
+            }
+            // A condition that is always the same goes away together with its jump, so its length does not matter.
+            if let Step::JumpIf(condition, ..) = &mut step {
+                if let Some(number) = fixed(condition, &known) {
+                    *condition = Expression::Number(number);
+                }
             }
             if let Step::Set(variable, value) = &step {
                 let already = known.get(variable);
@@ -186,7 +192,7 @@ fn fixed(value: &Expression, known: &Known) -> Option<i32> {
 /// The same calculation with everything put in that is known and no longer than what it replaces.
 fn put_in(outline: &Outline, value: &Expression, known: &Known) -> Expression {
     if let Some(result) = fixed(value, known) {
-        if number(result).len() <= length_of_value(outline, value) {
+        if length_of_number(result) <= length_of_value(outline, value) {
             return Expression::Number(result);
         }
     }

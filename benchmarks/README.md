@@ -5,12 +5,12 @@ into a chip with 512 KB of RAM. Here they are in BASIC with the same constants, 
 wren-rs, and also with [Wren](https://wren.io) in C and with [MicroPython](https://micropython.org), which were measured
 with the same programs.
 
-| program | what it does | instructions |
+| program | what it does | steps |
 |---|---|---|
-| [`fib`](fib.bas) | calculates the 24th Fibonacci number in the slowest way, five times | 7,502,457 |
-| [`list_build`](list_build.bas) | fills a list with 10,000 numbers and adds them up | 120,017 |
-| [`method_call`](method_call.bas) | calls small functions, 130,000 times | 820,031 |
-| [`binary_trees`](binary_trees.bas) | builds 1,346 trees and walks through them | 4,690,795 |
+| [`fib`](fib.bas) | calculates the 24th Fibonacci number in the slowest way, five times | 6,377,096 |
+| [`list_build`](list_build.bas) | fills a list with 10,000 numbers and adds them up | 110,011 |
+| [`method_call`](method_call.bas) | calls small functions, 130,000 times | 770,027 |
+| [`binary_trees`](binary_trees.bas) | builds 1,346 trees and walks through them | 3,893,918 |
 
 The programs print a line before and after their work, and the PC that receives these lines takes the time. The short
 ones run many times in a row. `fib` was timed for one of its five equal rounds, except on the ESP32-C6 at 160 MHz.
@@ -76,29 +76,29 @@ the table.
 
 | in bytes | lines | as text | bytecode | native, CH32V003 | CH32V002 | CH32X035, ESP32-C6 |
 |---|---|---|---|---|---|---|
-| `fib` | 7 | 154 | 47 | 80 | 90 | 94 |
-| `list_build` | 8 | 222 | 56 | 62 | 62 | 62 |
-| `method_call` | 35 | 905 | 122 | 200 | 200 | 200 |
-| `binary_trees` | 39 | 1,213 | 298 | 505 | 501 | 513 |
-| `alarm` | 66 | 1,671 | 229 | 380 | 380 | 372 |
-| `button` | 69 | 1,596 | 252 | 498 | 502 | 498 |
-| `calibrate` | 45 | 1,234 | 320 | 619 | 615 | 623 |
-| `chart` | 22 | 609 | 144 | 320 | 320 | 260 |
-| `game` | 31 | 1,099 | 216 | 382 | 378 | 334 |
-| `garden_light` | 40 | 1,140 | 206 | 318 | 318 | 314 |
-| `greenhouse` | 55 | 1,633 | 295 | 558 | 546 | 510 |
-| `irrigation` | 54 | 1,593 | 262 | 528 | 520 | 480 |
-| `plant` | 11 | 220 | 54 | 84 | 84 | 88 |
-| `pump` | 36 | 988 | 129 | 249 | 245 | 233 |
-| `rain` | 44 | 937 | 169 | 338 | 338 | 306 |
-| `solar` | 46 | 1,286 | 260 | 513 | 505 | 485 |
-| `tank` | 57 | 1,468 | 232 | 412 | 408 | 388 |
-| `thermostat` | 46 | 1,201 | 227 | 372 | 352 | 332 |
-| all | 711 | 19,169 | 3,518 | 6,418 | 6,364 | 6,092 |
-| times the bytecode | | | | 1.82 | 1.81 | 1.73 |
+| `fib` | 7 | 154 | 41 | 80 | 90 | 94 |
+| `list_build` | 8 | 222 | 45 | 62 | 62 | 62 |
+| `method_call` | 35 | 905 | 108 | 200 | 200 | 200 |
+| `binary_trees` | 39 | 1,213 | 267 | 505 | 501 | 513 |
+| `alarm` | 66 | 1,671 | 214 | 380 | 380 | 372 |
+| `button` | 69 | 1,596 | 223 | 498 | 502 | 498 |
+| `calibrate` | 45 | 1,234 | 306 | 619 | 615 | 623 |
+| `chart` | 22 | 609 | 143 | 320 | 320 | 260 |
+| `game` | 31 | 1,099 | 207 | 382 | 378 | 334 |
+| `garden_light` | 40 | 1,140 | 187 | 318 | 318 | 314 |
+| `greenhouse` | 55 | 1,633 | 279 | 558 | 546 | 510 |
+| `irrigation` | 54 | 1,593 | 244 | 528 | 520 | 480 |
+| `plant` | 11 | 220 | 49 | 84 | 84 | 88 |
+| `pump` | 36 | 988 | 119 | 249 | 245 | 233 |
+| `rain` | 44 | 937 | 157 | 338 | 338 | 306 |
+| `solar` | 46 | 1,286 | 245 | 513 | 505 | 485 |
+| `tank` | 57 | 1,468 | 209 | 412 | 408 | 388 |
+| `thermostat` | 46 | 1,201 | 218 | 372 | 352 | 332 |
+| all | 711 | 19,169 | 3,261 | 6,418 | 6,364 | 6,092 |
+| times the bytecode | | | | 1.97 | 1.95 | 1.87 |
 
-- **A line of BASIC takes about 5 bytes on average.** That is a fifth of its text, and what the radio has to carry.
+- **A line of BASIC takes about 5 bytes on average.** That is a sixth of its text, and what the radio has to carry.
 - **Native code takes more, except for `list_build`:** a loop over an array is as small in native code, and the bytecode
-  also has a header and a checksum. In a program as short as this one they are a fifth of the bytes.
-- **Wren's bytecode takes 5 to 10 times as much:** 589 bytes for `fib`, 509 for `list_build`, 1,497 for `method_call`
+  also has a header and a checksum. In a program as short as this one they are more than a quarter of the bytes.
+- **Wren's bytecode takes 6 to 14 times as much:** 589 bytes for `fib`, 509 for `list_build`, 1,497 for `method_call`
   and 1,673 for `binary_trees`. It also has the names of the methods and variables in it.

@@ -4,7 +4,7 @@
 //!
 //! Every calculation cuts off what does not fit into 32 bits, so a sum may be put together in any order.
 
-use crate::assembler::number;
+use crate::assembler::length_of_number;
 use crate::tree::{is_comparison, one, opposite, two, Expression, Outline, Step};
 use mote_machine::function::{self, by_number};
 use mote_machine::instruction as code;
@@ -154,7 +154,7 @@ fn shorter_number(instruction: u8, right: i32) -> (u8, i32) {
         _ => None,
     };
     match other {
-        Some((instruction, other)) if number(other).len() < number(right).len() => (instruction, other),
+        Some((instruction, other)) if length_of_number(other) < length_of_number(right) => (instruction, other),
         _ => (instruction, right),
     }
 }
