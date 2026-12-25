@@ -11,6 +11,7 @@ use mote_emulator::run::{run_files, Limits, Stop};
 use mote_machine::function;
 use mote_machine::interpreter::Device;
 use mote_machine::program::{checksum, Program};
+use mote_modules::esp32::length_of_files;
 use mote_modules::files::{Files, Flash, CHANGE, SUPERBLOCKS};
 use mote_modules::programs::{name, Name, OnlyMain, Programs, Store};
 use mote_translator::translate;
@@ -118,8 +119,15 @@ fn the_power_can_fail_at_every_step() {
 fn failures(chip: Chip, programs: &[Vec<u8>], boot: &[u8]) {
     let (mut changes, mut cuts) = (0, 0);
     let mut flash = with_boot(chip, boot);
-    // The large pages take their time.
-    let rounds = if chip.page_size > 1000 { 60 } else { 300 };
+    // The large pages take their time. There, all other files lie behind a large one, so that their pages have numbers that
+    // need two bytes.
+    let is_large = chip.page_size > 1000;
+    if is_large {
+        let mut files = Files::new(flash, CELLS);
+        assert!(files.create(name(b"large"), 300 * 1024));
+        flash = files.into_flash();
+    }
+    let rounds = if is_large { 60 } else { 300 };
     for number in 0..rounds {
         let mut files = Files::new(flash.clone(), CELLS);
         let before = contents(&files);
@@ -195,6 +203,64 @@ data               5      2           8  numbers 0 305419896
     );
 }
 
+/// With large pages the list has the whole page, and longer entries.
+#[test]
+fn the_bytes_of_a_large_superblock() {
+    let chip = CHIPS[3];
+    let mut files = Files::new(with_boot(chip, &program("sleep 60")), CELLS);
+    // 300,000 numbers are 1,200,000 bytes, so 293 pages. The next file begins behind them, in page 296.
+    assert!(files.save(name(b"data"), 0, &vec![5; 1_200_000]));
+    assert!(files.create(name(b"log"), 20));
+    let mut expected = vec![0xf1, 64, 0x80, 0x03];
+    expected.extend(b"boot\0\0\0\0");
+    expected.extend([2, 0, 1, 0, 14, 0, 0, 0]);
+    expected.extend(b"data\0\0\0\0");
+    expected.extend([3, 0, 0x25, 0x01, 0x80, 0x4f, 0x12, 0x00]);
+    expected.extend(b"log\0\0\0\0\0");
+    expected.extend([0x28, 0x01, 1, 0, 0, 0, 0, 0]);
+    // The other 252 entries are free, and 8 bytes are left for nothing.
+    expected.extend([0; 252 * 16 + 8]);
+    expected.extend(checksum(&expected).to_le_bytes());
+    assert_eq!(expected.len(), 4096);
+    let bytes = files.flash().bytes();
+    assert_eq!(bytes[..4096], expected);
+    assert_eq!(bytes[4096..8192], expected);
+    assert_eq!(recognise(bytes).unwrap().chip, chip);
+    // A number in this file, far behind the first 64 KB. The file moves to other pages with it.
+    assert!(files.write(name(b"data"), 299_999, 77));
+    let numbers = [0, 299_998, 299_999, 300_000].map(|index| files.read(name(b"data"), index));
+    assert_eq!(numbers, [0x0505_0505, 0x0505_0505, 77, 0]);
+    assert_eq!(files.find(name(b"data")).first_page(), 297);
+    assert_eq!(files.find(name(b"data")).length(), 1_200_000);
+}
+
+/// The same firmware can be on a flash of any size, and the files get all that is there.
+#[test]
+fn every_size_of_an_esp32() {
+    let chip = CHIPS[3];
+    for (code, megabytes) in [1_usize, 2, 4, 8, 16].into_iter().enumerate() {
+        // What espflash writes in front of the boot loader.
+        let mut firmware = vec![0xff; 0x2_0000];
+        firmware[..4].copy_from_slice(&[0xe9, 3, 2, (code as u8) << 4]);
+        let (_, chip) = with_chip(&firmware, chip).unwrap();
+        assert_eq!((chip.files_at, chip.end()), (0x8_0000, megabytes << 20));
+        // One file takes all that is there, up to the last byte of the flash.
+        let mut files = Files::new(Memory::new(chip), CELLS);
+        let numbers = (chip.size - 2 * 4096) as i32 / 4;
+        assert!(!files.create(name(b"all"), numbers + 1) && files.create(name(b"all"), numbers), "{megabytes} MB");
+        assert!(files.delete(name(b"all")) && files.save(name(b"all"), 0, &vec![9; numbers as usize * 4]));
+        assert_eq!(files.read(name(b"all"), numbers - 1), 0x0909_0909);
+        assert_eq!(files.flash().bytes().last(), Some(&9));
+        assert_eq!(recognise(files.flash().bytes()).unwrap().chip, chip);
+        assert!(!files.create(name(b"more"), 1));
+    }
+    // More than the processor can see, no boot loader, and nothing.
+    for beginning in [&[0xe9, 3, 2, 0x50][..], &[0xe8, 3, 2, 0x20], &[0xff; 4], &[0xe9, 3, 2], &[]] {
+        assert_eq!(length_of_files(beginning), 0);
+        assert!(with_chip(beginning, chip).is_err());
+    }
+}
+
 /// Numbers that are not there are 0, and what does not fit changes nothing.
 #[test]
 fn numbers_in_files() {
@@ -209,7 +275,7 @@ fn numbers_in_files() {
         assert!(files.create(name(b"data"), 3) && files.create(name(b"longname"), 1));
         assert!(!files.create(name(b"data"), 100), "it is there already");
         let last = (files.find(name(b"data")).pages() * chip.page_size / 4) as i32 - 1;
-        for index in [-1, last + 1, 0x4000_0000, i32::MIN, i32::MAX] {
+        for index in [-1, last + 1, 0x0fff_ffff, 0x3fff_ffff, 0x4000_0000, i32::MIN, i32::MAX] {
             assert!(!files.write(name(b"data"), index, 5), "{index}");
             assert_eq!(files.read(name(b"data"), index), 0, "{index}");
         }
@@ -240,7 +306,7 @@ fn numbers_in_files() {
         assert!(files.create(name(b"data"), 3));
         assert_eq!([0, 1, 2].map(|index| files.read(name(b"data"), index)), [0; 3]);
         // More files than there are entries.
-        let made = (0..200).filter(|number| files.create(name(format!("f{number}").as_bytes()), 1)).count();
+        let made = (0..300).filter(|number| files.create(name(format!("f{number}").as_bytes()), 1)).count();
         assert_eq!(made, files.entries().count().min(chip.size / chip.page_size - SUPERBLOCKS) - 3, "{}", chip.name);
     }
 }
@@ -410,19 +476,22 @@ fn a_running_program_stays() {
 fn any_bytes() {
     let mut random = Random(99);
     let programs = [program("sleep 5"), program("print 1 : sleep 5")];
+    // Small pages, and sometimes large ones with less flash, because there are so many bytes in it.
+    let large = CHIPS[3].with_size(0x8_0000).unwrap();
     for round in 0..400 {
-        let chip = CHIPS[round % 2];
+        let chip = if round % 8 == 7 { large } else { CHIPS[round % 2] };
+        let entry_length = if chip == large { 16 } else { 12 };
         let mut bytes: Vec<u8> = (0..chip.size).map(|_| random.below(256) as u8).collect();
         // Most of them have a superblock with any entries and the right checksum.
         if round % 8 > 1 {
             bytes[..3].copy_from_slice(&[0xf1, (chip.page_size / 64) as u8, (chip.size / chip.page_size) as u8]);
-            let length = 4 + (chip.page_size - 8) / 12 * 12;
+            let length = chip.page_size - 4;
             for name in [&b"data\0\0\0\0"[..], b"main\0\0\0\0", b"change\0\0"].iter().enumerate() {
-                bytes[4 + name.0 * 12..][..8].copy_from_slice(name.1);
+                bytes[4 + name.0 * entry_length..][..8].copy_from_slice(name.1);
             }
             let sum = checksum(&bytes[..length]).to_le_bytes();
             bytes[length..length + 4].copy_from_slice(&sum);
-            let change = 256 * usize::from(bytes[4 + 2 * 12 + 8]) % chip.size;
+            let change = 256 * usize::from(bytes[4 + 2 * entry_length + 8]) % chip.size;
             bytes[change] = CHANGE;
         }
         let mut files = Files::new(Memory::with(chip, bytes), CELLS);
@@ -558,24 +627,27 @@ fn the_first_flash() {
     }
 }
 
-/// The first flash of an ESP32: the files have a place of their own in the middle.
+/// The first flash of an ESP32: the files always begin at the same place.
 #[test]
 fn the_first_flash_with_partitions() {
     for chip in CHIPS.iter().filter(|chip| !chip.is_behind_firmware) {
         let files = Files::new(with_boot(*chip, &program("run \"main\"")), CELLS);
-        // Behind the files there is more, and there it stays.
-        let mut whole = vec![0xff; chip.end() + 100];
+        // The boot loader and the firmware end somewhere in front of the files.
+        let mut whole = vec![0xff; chip.files_at - 100];
         whole[..200].fill(3);
-        whole[chip.end()..].fill(7);
+        whole[..4].copy_from_slice(&[0xe9, 3, 2, 0x20]);
+        let beginning = whole.clone();
         let (image, same) = with_chip(&whole, *chip).unwrap();
         assert_eq!(same, *chip);
         let image = together(image, *chip, used(files.flash())).unwrap();
-        assert_eq!(image.len(), whole.len());
-        assert_eq!(image[..200], [3; 200]);
-        assert_eq!(image[chip.end()..], [7; 100]);
-        assert_eq!(recognise(&image[chip.files_at..chip.end()]).unwrap().bytes(), files.flash().bytes());
-        // But nothing may be where the files go.
-        whole[chip.end() - 1] = 0;
+        // Two superblocks and boot.
+        assert_eq!(image.len(), chip.files_at + 3 * chip.page_size);
+        assert_eq!(image[..beginning.len()], beginning);
+        let flash = with_nothing(&image, chip.end())[chip.files_at..].to_vec();
+        assert_eq!(recognise(&flash).unwrap().bytes(), files.flash().bytes());
+        // Nothing may be where the files go.
+        whole.resize(chip.files_at, 0xff);
+        whole.push(0);
         assert!(together(whole, *chip, used(files.flash())).is_err());
         assert!(with_chip(&elf(&[1; 200], 0), *chip).is_err(), "the boot loader is missing");
     }
@@ -597,7 +669,8 @@ fn the_chips_are_as_in_their_firmware() {
     };
     for chip in CHIPS {
         if chip.name == "esp32c6" {
-            let row = format!("program,  data, undefined, {:#x},  {:#x}\n", chip.files_at, chip.size);
+            // The firmware ends where the files begin.
+            let row = format!("firmware, app,  factory,   0x10000, {:#x}\n", chip.files_at - 0x1_0000);
             assert!(read(String::from("esp32c6/partitions.csv")).contains(&row), "{row}");
             assert_eq!(constant(&read(String::from("esp32c6/src/main.rs")), "NUMBERS"), chip.numbers);
             continue;

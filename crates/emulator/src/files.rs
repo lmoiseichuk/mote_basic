@@ -171,7 +171,7 @@ pub fn list(files: &Files<Memory>) -> String {
 }
 
 /// A program, a change, or the numbers.
-fn what(files: &Files<Memory>, file: File) -> String {
+fn what(files: &Files<Memory>, file: File<u64>) -> String {
     let bytes = files.from(file.first_page()).get(..file.length()).unwrap_or(&[]);
     if let Ok(program) = Program::open(bytes) {
         return format!("program {:08x}", program.identity());

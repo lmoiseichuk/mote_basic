@@ -298,8 +298,6 @@ What may come later:
   32 bits, so it fits into the memory of a variable as it is. None of these chips can calculate with it by itself: that
   takes about 2.6 KB of flash, and printing, `sqr` and `sin` come on top. So it should be a module like any other. `+` for
   such numbers is a device function then, only the firmware that needs it has it, and the bytecode stays as it is.
-- **More files in a large flash.** The ESP32-C6 has room for hundreds, and [14 is what it can keep
-  now](doc/files.md#how-many-files).
 - **The processor's speed and its rest** in the hands of the program: a module `cpu`, with `cpu.speed` and `cpu.standby`.
 - **Passing programs on**, from sensor to sensor as Maté does, or between several small processors on an I²C bus.
 - **A console** on the larger chips, with the translator on the device itself.

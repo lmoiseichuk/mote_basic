@@ -1,5 +1,10 @@
-# What lies where in the flash. The boot loader reads this table at 0x8000. The tools put it right in front of the
-# first partition, so that one has to begin at 0x9000. src/program.rs has to fit to this table.
+# What lies where in the flash. The boot loader reads this table at 0x8000, and starts the firmware.
+#
+# The tools put the table right in front of the first partition, so that one has to begin at 0x9000. Nothing uses it so
+# far: it is the usual place for settings.
+#
+# Everything behind the firmware belongs to the BASIC programs and files, from 0x80000 to the end of the flash, however
+# large that is. crates/modules/src/esp32.rs has to fit to this table.
 # name,   type, subtype,   offset,  size
-program,  data, undefined, 0x9000,  0x10000
-firmware, app,  factory,   0x20000, 0x100000
+settings, data, nvs,       0x9000,  0x7000
+firmware, app,  factory,   0x10000, 0x70000

@@ -4,11 +4,13 @@
 //! that is written by cable once. After that, everything but the firmware can change over the air.
 //!
 //! This is the same for every chip, and the firmware does not have to be built again for another boot or main. On a CH32
-//! the files begin with the next page behind the firmware, wherever that ends.
+//! the files begin with the next page behind the firmware, wherever that ends. On an ESP32 the firmware tells how large the
+//! flash is.
 
 use crate::files;
 use crate::flash::{Chip, Memory};
 use crate::load::load;
+use mote_modules::esp32::length_of_files;
 use mote_modules::files::Flash;
 
 /// What flash without anything in it looks like.
@@ -59,7 +61,10 @@ pub fn command(firmware: &str, output: &str, words: &[&str]) -> Result<(), Strin
 /// The firmware as it lies in the flash, and the chip with the place that this firmware leaves for the files.
 pub fn with_chip(firmware: &[u8], chip: Chip) -> Result<(Vec<u8>, Chip), String> {
     let error = match (chip.is_behind_firmware, firmware.starts_with(ELF)) {
-        (false, false) => return Ok((firmware.to_vec(), chip)),
+        (false, false) => match chip.with_size(length_of_files(firmware)) {
+            Some(chip) => return Ok((firmware.to_vec(), chip)),
+            None => "this does not begin with a boot loader: espflash save-image --merge puts one there",
+        },
         (true, true) => {
             let image = from_elf(firmware, chip)?;
             match chip.with_firmware(image.len()) {

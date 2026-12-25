@@ -295,6 +295,13 @@ fn the_firmware_page_has_all_modules() {
 fn the_firmware_page_has_all_chips() {
     let ports = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ports");
     let chips = files(&ports.join("ch32/chips"));
+    // The flash of each chip as `mote` knows it.
+    let numbers = |cell: &str| cell.split(' ').next().unwrap().replace(',', "").parse::<usize>().unwrap();
+    let in_table = table(FIRMWARE, "for a program");
+    for (name, cell) in in_table[0].iter().zip(&in_table[2]).skip(1) {
+        let chip = CHIPS.iter().find(|chip| chip.name == name.to_lowercase().replace('-', "")).unwrap();
+        assert_eq!(numbers(cell), if chip.is_behind_firmware { chip.end() } else { chip.size }, "{name}");
+    }
     let on_page = |row: &[&str]| {
         let mut names: Vec<_> = row[1..].iter().map(|name| name.to_lowercase()).collect();
         names.sort();

@@ -11,11 +11,13 @@
 //! - [`pin`] -- which pin `&hC4` is, and the ways to set one
 //! - [`programs`] -- which program runs: boot, main, or the one that another program asks for
 //! - [`files`] -- the files of a sensor: programs, updates of them, and numbers that are kept
+//! - [`esp32`] -- where the files lie in the flash of an ESP32-C6, and how much of it they have
 //! - [`sleep`] -- a long sleep, made of the short periods that a chip can count
 
 #![no_std]
 #![forbid(unsafe_code)]
 
+pub mod esp32;
 pub mod files;
 pub mod pin;
 pub mod print;

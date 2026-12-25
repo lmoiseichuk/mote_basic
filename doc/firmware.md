@@ -26,10 +26,11 @@ What each chip has for a program:
 | for a program | CH32V003 | CH32V002 | CH32X035 | ESP32-C6 |
 |---|---|---|---|---|
 | numbers in the RAM | 320 | 704 | 4,096 | 32,768 |
-| flash in bytes | 16,384 | 16,384 | 63,488 | 65,536 for programs |
+| flash in bytes | 16,384 | 16,384 | 63,488 | 3,670,016 of 4 MB |
 
 On the CH32 chips the program, or all files, have what the firmware leaves of the flash. They begin with the next page
-behind it.
+behind it. On the ESP32-C6 the first 512 KB are for the native part, and everything behind them is for programs and files,
+up to the end of the flash. The programs run in the flash on every chip, and take no RAM for themselves.
 
 ## The modules
 
@@ -66,7 +67,7 @@ measures: the core, what a single module adds to it, and a firmware with all of 
 | the same, built for speed | 8,176 | 8,132 | 7,830 |
 
 Together the modules need less than each for itself, because they share some code. On the ESP32-C6 the core has
-18 KB and a firmware with all modules 33 KB, nearly all of it for the chip itself. That is little there, with 4 MB of
+18 KB and a firmware with all modules 36 KB, nearly all of it for the chip itself. That is little there, with 4 MB of
 flash.
 
 **`adc.read` compares with the supply on the CH32 chips,** so 4095 is the supply voltage, whatever that is at the
@@ -125,6 +126,9 @@ espflash save-image --chip esp32c6 --merge --skip-padding --flash-size 4mb targe
 ../../tools/linux64/mote image firmware.bin sensor.bin --chip esp32c6 ../../examples/plant.bas
 esptool --chip esp32c6 write-flash 0x0 sensor.bin
 ```
+
+`--flash-size` is that of the board: `4mb`, `8mb` or `16mb`. espflash writes it in front of the boot loader, and there the
+firmware and `mote image` find it. Nothing else is different, and the files get all of it.
 
 ## On the workbench
 

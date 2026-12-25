@@ -60,25 +60,28 @@ that is saved. With `--power 7` the power fails in the middle of the seventh ste
 
 ## In the flash
 
-The first two pages are the list and its backup, called superblocks. A page is what a chip erases at once. A superblock
-has at most 256 bytes, also in a larger page. All numbers have their lowest byte first.
+The first two pages are the list and its backup, called superblocks. A page is what a chip erases at once, and a superblock
+has all of it. All numbers have their lowest byte first.
 
 | bytes | what |
 |---|---|
 | 1 | `f1`: `f` for files, and the version of this format |
 | 1 | the size of a page, divided by 64 |
 | 2 | the number of pages |
-| 12 for each file | its entry |
-| 4 | at the end of the page, or of the 256 bytes: the CRC-32 of everything in front of it |
+| 12 or 16 for each file | its entry |
+| 4 | at the end of the page: the CRC-32 of everything in front of it |
 
-An entry is
+An entry is longer where the pages are large:
 
-| bytes | what |
-|---|---|
-| 8 | the name, with zeros behind a shorter one |
-| 1 | the first page |
-| 1 | how many pages are allocated |
-| 2 | how many bytes of them are used |
+| bytes with pages up to 256 bytes | with pages of 4,096 bytes | what |
+|---|---|---|
+| 8 | 8 | the name, with zeros behind a shorter one |
+| 1 | 2 | the first page |
+| 1 | 2 | how many pages are allocated |
+| 2 | 4 | how many bytes of them are used |
+
+So a file on a CH32 chip can have up to 64 KB, and on the ESP32-C6 as much as there is. A program has [64 KB at
+most](bytecode.md#the-program-file) everywhere.
 
 A free entry has only zeros. This is the superblock of the example above:
 
@@ -101,31 +104,21 @@ chip      bytes for a program  bytes of flash  in a page  files at most
 ch32v002                 2816           16384        256             20
 ch32v003                 1280           16384         64              4
 ch32x035                16384           63488        256             20
-esp32c6                131072           65536       4096             14
+esp32c6                131072         3670016       4096            255
 ```
 
-- **The page decides about the files.** The list has to fit into one, as nothing smaller can be erased. The 64 bytes of a
-  CH32V003 have places for 4 files, and 256 bytes have places for 20.
-- **On the ESP32-C6 the pages run out first.** Every file takes at least one, and the files have only 64 KB of the 4 MB
-  there. That makes 16 pages, and two of them are the list and its backup.
+- **The list decides about the number.** It has to fit into one page: 64 bytes have places for 4 files, 256 bytes for 20,
+  and 4,096 bytes for 255.
+- **Every file has at least one page of its own,** because nothing smaller can be erased. So on the ESP32-C6 even the
+  shortest program takes 4 KB, and there is room for hundreds of them.
 - **On the CH32 chips the firmware has a part of this flash,** and the files have the rest.
+- **On the ESP32-C6 the files have everything behind the first 512 KB.** The table is for a flash of 4 MB. With 8 MB they
+  get 7.5 MB, and with 16 MB they get 15.5 MB. `mote image` learns [from the firmware](firmware.md#building-and-writing-it)
+  how large the flash is.
 - **The memory is what `mote run plant.bas --chip ch32v003` gives to a program.** One that needs more does not start, just
   as on the sensor.
 
 `mote files` and `mote run sensor.files` need no `--chip` for a file that exists: its list tells the size of a page.
-
-**A flash of 4 to 16 MB could hold hundreds of files.** The firmware with all modules takes less than 100 KB of it, and
-one page is long enough for a list of 340. Three things are in the way, all of them chosen because boot, main, a change
-and some numbers are only four files:
-
-| now | for a large flash |
-|---|---|
-| the firmware of the ESP32-C6 copies all files into the RAM at the start, and programs run there | they are read and run in the flash, as on the CH32 |
-| the list has 256 bytes, also in a larger page | it has the whole page |
-| an entry has one byte for the page and two for the length: enough for 1 MB, and for files of 64 KB | two bytes for each of the two page numbers and four for the length. That makes 16 bytes for an entry, and 255 files in a page of 4 KB |
-
-The CH32 would keep the short entry, because with the long one a CH32V003 would have places for only 3 files. All of
-this has to be settled before the first ESP32-C6 goes out as a sensor.
 
 ## One way to change anything
 
@@ -139,8 +132,8 @@ So nothing is overwritten that is still needed, and one of the two lists is good
 sensor has either the old version or the new one, and the next start puts the lists in order.
 
 The tests let the power fail at every single step of some hundred changes, and also once more during the repair. And on
-each of the three CH32 chips the supply was really cut 30 times while a program saved numbers without a pause. Every start
-found all that was saved before.
+each of the three CH32 chips the supply was really cut 30 times while a program saved numbers without a pause. The ESP32-C6
+was reset 100 times in the same way, with its supply on. Every start found all that was saved before.
 
 This needs room for two versions of the largest file.
 
@@ -153,7 +146,11 @@ that is there already costs nothing.
 | CH32V002 | 100,000 times at 70 °C, 300,000 times at 25 °C | 11 to 34 years | 29 ms |
 | CH32X035 | 100,000 times at 70 °C, 300,000 times at 25 °C | 11 to 34 years | 27 ms |
 
-The times were measured with a file of one page. In that time the chip is awake.
+The times were measured with a file of one page. In that time the chip is awake. On the ESP32-C6 it takes 85 ms, because
+its pages are large.
+
+**The whole file is written again** for every number in it. On the ESP32-C6 that takes 1.3 seconds for a file of 240 KB. So
+a number that changes often belongs into a small file of its own.
 
 A page that has worn out keeps its old bytes or gets wrong ones. The check of the superblock finds both, and then nothing
 is written any more: the sensor goes on with the files that it has.

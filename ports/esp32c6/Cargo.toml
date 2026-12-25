@@ -18,7 +18,7 @@ description = "The firmware of mote_basic for the ESP32-C6"
 # that calls it gets the program's own answer.
 adc = []
 dac = []
-files = []
+files = ["dep:esp-storage"]
 pin = []
 print = [] # comes with its form, of which there is only one so far
 print_usb = ["print"]
@@ -31,8 +31,8 @@ mote_modules = { path = "../../crates/modules" }
 # The chip's hardware. `unstable` stands for the parts that may still change with a later version, and most of
 # the ones that are needed here belong to them.
 esp-hal = { version = "1.2", features = ["esp32c6", "unstable"] }
-# Reading the flash.
-esp-storage = { version = "0.10", features = ["esp32c6"] }
+# Writing the flash.
+esp-storage = { version = "0.10", features = ["esp32c6"], optional = true }
 # What the boot loader wants to know about a firmware.
 esp-bootloader-esp-idf = { version = "0.6", features = ["esp32c6"] }
 

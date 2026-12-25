@@ -2,6 +2,7 @@
 //!
 //! The flash of a chip, played by the PC. The power can fail while it is written.
 
+use mote_modules::esp32::FILES_AT;
 use mote_modules::files::Flash;
 
 /// What a chip gives to the programs and their files: what `--chip` chooses, and what `mote chips` shows.
@@ -14,7 +15,7 @@ pub struct Chip {
     pub size: usize,
     pub files_at: usize,
     /// Whether they begin with the next page behind the firmware. Then the two numbers above are only an example, for a
-    /// firmware of 8 KB. Otherwise the files always have the same place.
+    /// firmware of 8 KB. Otherwise the files always begin at the same place, and `size` is that of a flash with 4 MB.
     pub is_behind_firmware: bool,
     /// The memory for the numbers of a program, four bytes each.
     pub numbers: usize,
@@ -28,8 +29,8 @@ pub const CHIPS: &[Chip] = &[
     Chip {
         name: "esp32c6",
         page_size: 4096,
-        size: 0x1_0000,
-        files_at: 0x9000,
+        size: (4 << 20) - FILES_AT,
+        files_at: FILES_AT,
         is_behind_firmware: false,
         numbers: 32_768,
     },
@@ -51,7 +52,9 @@ impl Chip {
             // `then` calculates this only if it is right, and `then_some` would always do it.
             is_right.then(|| Chip { size, files_at: self.end() - size, ..self })
         } else {
-            (size == self.size).then_some(self)
+            // From 1 MB to 16 MB, always twice as much.
+            let whole = self.files_at + size;
+            (whole.is_power_of_two() && (1 << 20..=16 << 20).contains(&whole)).then_some(Chip { size, ..self })
         }
     }
 
@@ -136,6 +139,9 @@ impl Memory {
 }
 
 impl Flash for Memory {
+    /// The PC plays small and large pages, and this is enough for both.
+    type Place = u64;
+
     fn page_size(&self) -> usize {
         self.chip.page_size
     }

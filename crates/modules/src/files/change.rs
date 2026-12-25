@@ -18,7 +18,7 @@
 //! copying begins behind them. The program ends with its checksum: if the change does not fit the old program, or
 //! was damaged on the way, the new program is not good and the old one stays.
 
-use super::{place, Files, Flash, NONE};
+use super::{Files, Flash, Place, NONE};
 use crate::programs::Name;
 use mote_machine::program::FIRST;
 
@@ -46,7 +46,7 @@ impl<F: Flash> Files<F> {
             // The new program keeps the room of the old one, so that the next one finds the same room again.
             let pages = old.pages().max(length.div_ceil(self.page_size()));
             let first_page = self.room(pages);
-            new = place(first_page, pages, length);
+            new = Place::new(first_page, pages, length);
             if first_page != 0 {
                 self.apply(
                     old.first_page() * self.page_size(),
@@ -57,11 +57,11 @@ impl<F: Flash> Files<F> {
                 );
             }
         }
-        // The lowest byte is the first page. If there was no room, no program begins there.
-        let good = self.is_program(new as usize & 0xff) && self.finish(name, new, change.entry);
+        // If there was no room, the first page is 0, and no program begins there.
+        let good = self.is_program(new.first_page()) && self.finish(name, new, change.entry);
         if !good {
             // Otherwise boot would try it again and again.
-            self.change(change.entry, NONE, 0, 0);
+            self.change(change.entry, NONE, 0, Place::new(0, 0, 0));
         }
         good
     }

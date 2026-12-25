@@ -27,6 +27,8 @@ const CLEAR_BUFFER: u32 = 1 << 19;
 pub struct OwnFlash;
 
 impl Flash for OwnFlash {
+    type Place = u32;
+
     fn page_size(&self) -> usize {
         chip::PAGE_SIZE
     }

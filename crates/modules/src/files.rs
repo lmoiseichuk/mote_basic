@@ -33,6 +33,8 @@ use crate::programs::{name, Name, Store, LETTERS};
 
 /// The flash of a chip, as far as it belongs to the files.
 pub trait Flash {
+    /// Where a file lies, in one number: `u32` is enough for small pages, and large ones need `u64`.
+    type Place: Place;
     /// How many bytes are erased and written at once: 64 on one chip, 4,096 on another.
     fn page_size(&self) -> usize;
     /// Everything there is, to read.
@@ -46,68 +48,105 @@ pub trait Flash {
 pub const SUPERBLOCKS: usize = 2;
 /// The first byte of a superblock: `f` for files, and the version of this format.
 const SUPERBLOCK: u32 = 0xf1;
-/// How much of a large page it uses.
-const LONGEST: usize = 256;
-/// Lengths in it: what stands in front of the entries, one entry, and the checksum in the last bytes.
+/// Pages up to this size are small. A chip has few of them, so an entry has only one byte for a page.
+const SMALL: usize = 256;
+/// Lengths in it: what stands in front of the entries, and the checksum in the last bytes.
 const HEAD: usize = 4;
-const ENTRY: usize = 12;
 const CHECKSUM: usize = 4;
-/// This stands for no entry. It is behind the end of every superblock.
-const NONE: usize = LONGEST;
-/// A page behind the end of every flash. What is read there is 0. An entry has one byte for a page, so files use only
-/// pages below this one.
-const NOWHERE: usize = 255;
-/// An entry has two bytes for the length of a file.
-const LONGEST_FILE: usize = 0xffff;
+/// This stands for no entry. It is behind the end of every superblock, because no page is larger.
+const NONE: usize = 4096;
+/// No file has so many numbers. This is only here so that nothing is multiplied to more than 32 bits.
+const TOO_MANY: usize = 0x0fff_ffff;
 
-/// A file as its entry has it, without the name.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct File {
-    /// Where the entry is in the superblock.
-    entry: usize,
-    /// From the lowest byte on: the first page, the pages that are allocated, and in two bytes how much is used. If
-    /// there is no such file, all of this is 0.
-    place: u32,
+/// Where a file lies: its first page, the pages that are allocated, and how many bytes of them are used. If there is no
+/// such file, all three are 0.
+pub trait Place: Copy {
+    fn new(first_page: usize, pages: usize, length: usize) -> Self;
+    fn first_page(self) -> usize;
+    fn pages(self) -> usize;
+    fn length(self) -> usize;
 }
 
-impl File {
+/// From the lowest byte on: one byte, one byte and two bytes. An entry for small pages has the same. No length is too long
+/// for two bytes, because 255 pages of 256 bytes are less than 64 KB.
+impl Place for u32 {
+    fn new(first_page: usize, pages: usize, length: usize) -> u32 {
+        (first_page | pages << 8 | length << 16) as u32
+    }
+
+    fn first_page(self) -> usize {
+        self as usize & 0xff
+    }
+
+    fn pages(self) -> usize {
+        self as usize >> 8 & 0xff
+    }
+
+    fn length(self) -> usize {
+        self as usize >> 16
+    }
+}
+
+/// Twice as much for each of them, as in an entry for large pages.
+impl Place for u64 {
+    fn new(first_page: usize, pages: usize, length: usize) -> u64 {
+        (first_page | pages << 16) as u64 | (length as u64) << 32
+    }
+
+    fn first_page(self) -> usize {
+        self as usize & 0xffff
+    }
+
+    fn pages(self) -> usize {
+        self as usize >> 16 & 0xffff
+    }
+
+    fn length(self) -> usize {
+        (self >> 32) as usize
+    }
+}
+
+/// A file as its entry has it, without the name.
+#[derive(Clone, Copy)]
+pub struct File<P> {
+    /// Where the entry is in the superblock.
+    entry: usize,
+    place: P,
+}
+
+impl<P: Place> File<P> {
     pub fn exists(self) -> bool {
-        self.place != 0
+        self.place.first_page() != 0
     }
 
     pub fn first_page(self) -> usize {
-        self.place as usize & 0xff
+        self.place.first_page()
     }
 
     /// The pages that belong to it.
     pub fn pages(self) -> usize {
-        self.place as usize >> 8 & 0xff
+        self.place.pages()
     }
 
     /// How many bytes of them are used.
     pub fn length(self) -> usize {
-        self.place as usize >> 16
+        self.place.length()
     }
-}
-
-/// These three as an entry has them.
-fn place(first_page: usize, pages: usize, length: usize) -> u32 {
-    (first_page | pages << 8 | length << 16) as u32
 }
 
 /// All files, and what runs. `F` is the flash of a chip, or the one that the PC plays.
 ///
-/// Pages are kept in one byte each. So all of this is small, and the chip needs no function that copies memory.
+/// Pages are kept in two bytes each. So all of this is small, and the chip needs no function that copies memory.
 pub struct Files<F> {
     flash: F,
     /// The memory that programs have here, in cells. A program that needs more does not get in.
     cells: usize,
     /// The page of the good superblock: 0, or 1 for the backup.
-    superblock: u8,
+    superblock: u16,
     /// The first page of the program that runs. Nobody may take it away.
-    running: u8,
+    running: u16,
     /// The first page of the program that `run` asked for, or 0.
-    next: u8,
+    next: u16,
     /// The flash did not take a superblock. From then on nothing is written, so that all files stay readable.
     worn_out: bool,
 }
@@ -116,18 +155,19 @@ impl<F: Flash> Files<F> {
     /// Look for the files. If the power failed during a change, this puts the superblocks in order. In a new flash it
     /// writes two empty ones.
     pub fn new(flash: F, cells: usize) -> Files<F> {
-        let mut files = Files { flash, cells, superblock: 0, running: NOWHERE as u8, next: 0, worn_out: false };
+        let mut files = Files { flash, cells, superblock: 0, running: 0, next: 0, worn_out: false };
+        files.running = files.nowhere() as u16;
         // Both describe files that are still there. So if the power failed between the two, either of them will do.
         if files.sum(0).is_none() {
             files.superblock = 1;
             if files.sum(1).is_none() {
                 // The first one is made of nothing but zeros.
-                files.superblock = NOWHERE as u8;
-                files.write_superblock(NONE, NONE, 0, 0);
+                files.superblock = files.running;
+                files.write_superblock(NONE, NONE, 0, Place::new(0, 0, 0));
             }
         }
         if files.sum(0) != files.sum(1) {
-            files.write_superblock(NONE, NONE, 0, 0);
+            files.write_superblock(NONE, NONE, 0, Place::new(0, 0, 0));
         }
         files
     }
@@ -143,6 +183,21 @@ impl<F: Flash> Files<F> {
 
     fn page_size(&self) -> usize {
         self.flash.page_size()
+    }
+
+    /// Whether the pages are large, as on the ESP32-C6. A chip has only one kind, and the compiler leaves everything out
+    /// that is for the other one.
+    fn is_large(&self) -> bool {
+        self.page_size() > SMALL
+    }
+
+    /// A page behind the end of every flash. What is read there is 0. An entry can only have pages below this one.
+    fn nowhere(&self) -> usize {
+        if self.is_large() {
+            0xffff
+        } else {
+            0xff
+        }
     }
 
     /// How many pages files can use.
@@ -171,7 +226,7 @@ impl<F: Flash> Files<F> {
         }
     }
 
-    fn is_running(&self, file: File) -> bool {
+    fn is_running(&self, file: File<F::Place>) -> bool {
         file.first_page() == usize::from(self.running)
     }
 
@@ -181,7 +236,7 @@ impl<F: Flash> Files<F> {
     }
 
     /// The number at this place of a file, if there is one.
-    fn number(&self, file: File, at: usize) -> Option<u32> {
+    fn number(&self, file: File<F::Place>, at: usize) -> Option<u32> {
         match at + 4 <= file.length() {
             true => Some(self.word(file.first_page() * self.page_size() + at)),
             false => None,
@@ -193,7 +248,7 @@ impl<F: Flash> Files<F> {
         let file = self.find(name);
         let place_of_value = bytes_before(index);
         let end = place_of_value + 4;
-        if end > file.pages() * self.page_size() || end > LONGEST_FILE {
+        if end > file.pages() * self.page_size() {
             return false;
         }
         if self.number(file, place_of_value) == Some(value as u32) {
@@ -213,19 +268,19 @@ impl<F: Flash> Files<F> {
             at += 4;
         }
         self.fill(start + at);
-        self.finish(name, place(first_page, file.pages(), length), NONE)
+        self.finish(name, Place::new(first_page, file.pages(), length), NONE)
     }
 
     /// `file.create "data", 40`: allocate room for so many numbers. If there is such a file, it stays as it is.
     pub fn create(&mut self, name: Name, numbers: i32) -> bool {
         let pages = bytes_before(numbers).div_ceil(self.page_size());
-        !self.find(name).exists() && self.finish(name, place(self.room(pages), pages, 0), NONE)
+        !self.find(name).exists() && self.finish(name, Place::new(self.room(pages), pages, 0), NONE)
     }
 
     /// `file.delete "data"`. A program that runs cannot be deleted.
     pub fn delete(&mut self, name: Name) -> bool {
         let file = self.find(name);
-        file.exists() && !self.is_running(file) && self.change(file.entry, NONE, 0, 0)
+        file.exists() && !self.is_running(file) && self.change(file.entry, NONE, 0, Place::new(0, 0, 0))
     }
 
     // How files get into the flash
@@ -234,7 +289,7 @@ impl<F: Flash> Files<F> {
     pub fn save(&mut self, name: Name, pages: usize, bytes: &[u8]) -> bool {
         let pages = pages.max(bytes.len().div_ceil(self.page_size()));
         let first_page = self.room(pages);
-        if first_page == 0 || bytes.len() > LONGEST_FILE {
+        if first_page == 0 {
             return false;
         }
         let mut position = first_page * self.page_size();
@@ -246,17 +301,17 @@ impl<F: Flash> Files<F> {
             position += 4;
         }
         self.fill(position);
-        self.finish(name, place(first_page, pages, bytes.len()), NONE)
+        self.finish(name, Place::new(first_page, pages, bytes.len()), NONE)
     }
 
     /// All bytes of a new file are written: put it into the list. At the same moment the old file with this name
     /// disappears, and also the one with the entry `without`.
-    fn finish(&mut self, name: Name, place: u32, without: usize) -> bool {
+    fn finish(&mut self, name: Name, place: F::Place, without: usize) -> bool {
         let old = self.find(name);
         // An entry that is free has the name 0.
         let entry = if old.exists() { old.entry } else { self.find(0).entry };
-        // The lowest byte is the first page, and 0 means that there was no room.
-        if place as u8 == 0 || entry == NONE || self.is_running(old) {
+        // The first page is 0 if there was no room.
+        if place.first_page() == 0 || entry == NONE || self.is_running(old) {
             return false;
         }
         self.change(without, entry, name, place)
@@ -270,13 +325,13 @@ impl<F: Flash> Files<F> {
         while self.is_entry(entry) {
             let file = self.file(entry);
             let behind = file.first_page() + file.pages();
-            entry += ENTRY;
+            entry += self.entry_length();
             if file.first_page() < first + pages && first < behind {
                 first = behind;
                 entry = HEAD;
             }
         }
-        if self.worn_out || pages == 0 || first + pages > self.pages().min(NOWHERE) {
+        if self.worn_out || pages == 0 || first + pages > self.pages().min(self.nowhere()) {
             return 0;
         }
         first
@@ -284,18 +339,23 @@ impl<F: Flash> Files<F> {
 
     // The superblock
 
-    fn superblock_length(&self) -> usize {
-        self.page_size().min(LONGEST)
+    /// A name with 8 bytes, and then the place: 4 bytes for small pages, and 8 for large ones.
+    fn entry_length(&self) -> usize {
+        if self.is_large() {
+            16
+        } else {
+            12
+        }
     }
 
     /// Whether a whole entry can stand here.
     fn is_entry(&self, entry: usize) -> bool {
-        entry + ENTRY + CHECKSUM <= self.superblock_length()
+        entry + self.entry_length() + CHECKSUM <= self.page_size()
     }
 
     /// The places of all entries.
     pub fn entries(&self) -> impl Iterator<Item = usize> + use<'_, F> {
-        (HEAD..).step_by(ENTRY).take_while(|entry| self.is_entry(*entry))
+        (HEAD..).step_by(self.entry_length()).take_while(|entry| self.is_entry(*entry))
     }
 
     /// The first bytes of a superblock. They also tell the PC what kind of flash this is.
@@ -306,7 +366,7 @@ impl<F: Flash> Files<F> {
     /// The checksum of a superblock, if it is a good one.
     fn sum(&self, page: usize) -> Option<u32> {
         let start = page * self.page_size();
-        let end = start + self.superblock_length() - CHECKSUM;
+        let end = start + self.page_size() - CHECKSUM;
         let sum = checksum(self.flash.bytes().get(start..end)?);
         // `then_some` gives the sum if this is true, and otherwise nothing.
         (self.word(start) == self.head() && self.word(end) == sum).then_some(sum)
@@ -318,8 +378,14 @@ impl<F: Flash> Files<F> {
     }
 
     /// The file with this entry.
-    pub fn file(&self, entry: usize) -> File {
-        File { entry, place: self.listed(entry + LETTERS) }
+    pub fn file(&self, entry: usize) -> File<F::Place> {
+        let word = self.listed(entry + LETTERS) as usize;
+        let place = if self.is_large() {
+            Place::new(word & 0xffff, word >> 16, self.listed(entry + LETTERS + 4) as usize)
+        } else {
+            Place::new(word & 0xff, word >> 8 & 0xff, word >> 16)
+        };
+        File { entry, place }
     }
 
     /// The name of the file with this entry.
@@ -327,28 +393,28 @@ impl<F: Flash> Files<F> {
         Name::from(self.listed(entry + 4)) << 32 | Name::from(self.listed(entry))
     }
 
-    pub fn find(&self, name: Name) -> File {
+    pub fn find(&self, name: Name) -> File<F::Place> {
         let mut entry = HEAD;
         while self.is_entry(entry) {
             if self.name(entry) == name {
                 return self.file(entry);
             }
-            entry += ENTRY;
+            entry += self.entry_length();
         }
-        File { entry: NONE, place: 0 }
+        File { entry: NONE, place: Place::new(0, 0, 0) }
     }
 
     /// Change the list in both superblocks: the entry `without` becomes empty, and `entry` gets a file.
-    fn change(&mut self, without: usize, entry: usize, name: Name, place: u32) -> bool {
+    fn change(&mut self, without: usize, entry: usize, name: Name, place: F::Place) -> bool {
         // If the flash did not take the backup, the superblock is still there and the old files still count.
-        self.write_superblock(without, entry, name, place) && self.write_superblock(NONE, NONE, 0, 0)
+        self.write_superblock(without, entry, name, place) && self.write_superblock(NONE, NONE, 0, Place::new(0, 0, 0))
     }
 
     /// Write the one of the two that does not count now, and check it. Then it is the one that counts.
-    fn write_superblock(&mut self, without: usize, entry: usize, name: Name, place: u32) -> bool {
+    fn write_superblock(&mut self, without: usize, entry: usize, name: Name, place: F::Place) -> bool {
         let page = usize::from(self.superblock == 0);
         let start = page * self.page_size();
-        let end = self.superblock_length() - CHECKSUM;
+        let end = self.page_size() - CHECKSUM;
         let mut sum = 0;
         let mut at = 0;
         while at < end {
@@ -357,8 +423,10 @@ impl<F: Flash> Files<F> {
                 _ if at == 0 => self.head(),
                 0 => name as u32,
                 4 => (name >> 32) as u32,
-                8 => place,
-                _ if at.wrapping_sub(without) < ENTRY => 0,
+                8 if self.is_large() => (place.first_page() | place.pages() << 16) as u32,
+                12 if self.is_large() => place.length() as u32,
+                8 => (place.first_page() | place.pages() << 8 | place.length() << 16) as u32,
+                _ if at.wrapping_sub(without) < self.entry_length() => 0,
                 _ => self.listed(at),
             };
             sum = checksum_of_more(sum, &word.to_le_bytes());
@@ -366,11 +434,10 @@ impl<F: Flash> Files<F> {
             at += 4;
         }
         self.flash.write(start + at, sum);
-        self.fill(start + at + 4);
         // A page that has worn out may still have its old bytes, which look good as well.
         self.worn_out = self.sum(page) != Some(sum);
         if !self.worn_out {
-            self.superblock = page as u8;
+            self.superblock = page as u16;
         }
         !self.worn_out
     }
@@ -391,7 +458,7 @@ impl<F: Flash> Store for Files<F> {
         let first_page = self.find(name).first_page();
         let good = self.is_program(first_page);
         if good {
-            self.next = first_page as u8;
+            self.next = first_page as u16;
         }
         good
     }
@@ -428,5 +495,5 @@ impl<F: Flash> Store for Files<F> {
 
 /// The bytes in front of a number in its file. As an unsigned number, a negative index is far behind the end.
 fn bytes_before(index: i32) -> usize {
-    (index as u32 as usize).min(LONGEST_FILE) * 4
+    (index as u32 as usize).min(TOO_MANY) * 4
 }
