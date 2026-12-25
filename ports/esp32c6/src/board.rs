@@ -8,6 +8,8 @@
 
 #[cfg(feature = "adc")]
 use crate::modules::adc::Adc;
+#[cfg(feature = "dac")]
+use crate::modules::dac::Dac;
 #[cfg(feature = "pin")]
 use crate::modules::pin::Pin;
 #[cfg(feature = "print")]
@@ -25,6 +27,8 @@ pub fn new() -> impl Device {
     let board = NoDevice;
     #[cfg(feature = "adc")]
     let board = (Adc::new(), board);
+    #[cfg(feature = "dac")]
+    let board = (Dac::new(), board);
     #[cfg(feature = "pin")]
     let board = (Pin::new(), board);
     #[cfg(feature = "print")]

@@ -17,6 +17,7 @@ description = "The firmware of mote_basic for the ESP32-C6"
 # Every module is a file of its own in src/modules. What is not named here is not in the flash, and a program
 # that calls it gets the program's own answer.
 adc = []
+dac = []
 pin = []
 print = [] # comes with its form, of which there is only one so far
 print_usb = ["print"]

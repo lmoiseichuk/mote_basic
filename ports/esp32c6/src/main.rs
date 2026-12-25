@@ -11,7 +11,7 @@
 
 mod board;
 mod modules;
-#[cfg(feature = "pin")]
+#[cfg(any(feature = "dac", feature = "pin"))]
 mod pins;
 mod program;
 
