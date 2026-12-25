@@ -2,6 +2,15 @@
 #   cargo build --release --config chips/ch32v002.toml
 [unstable]
 build-std = ["core"]
+profile-rustflags = true
+
+# The interpreter asks one question after the other which instruction it has. The compiler would rather look the answer
+# up in a table. That takes about 100 bytes more and is hardly faster, by 3 percent at most.
+[profile.release]
+rustflags = ["-C", "jump-tables=off"]
+
+[profile.fast]
+rustflags = ["-C", "jump-tables=on"]
 
 [target.'cfg(target_arch = "riscv32")']
 rustflags = [

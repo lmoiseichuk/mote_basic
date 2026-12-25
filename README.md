@@ -189,11 +189,11 @@ There are also the results of other languages, and of every single program.
 
 | | CH32V003 | CH32V002 | CH32X035, ESP32-C6 | Cortex-M0 | Cortex-M3 |
 |---|---|---|---|---|---|
-| small build | 2,128 | 2,100 | 1,984 | 2,092 | 1,750 |
+| small build | 2,030 | 2,002 | 1,884 | 2,016 | 1,750 |
 | fast build | 2,674 | 2,642 | 2,486 | 2,566 | 2,162 |
 
 Checking a program file before it starts takes 70 to 140 bytes more, and printing numbers 114 to 320. A whole
-firmware for a CH32 chip has [about 2.7 KB, and 4.3 to 4.5 KB with its modules](doc/firmware.md#the-modules).
+firmware for a CH32 chip has [about 2.6 KB, and 4.2 to 4.4 KB with its modules](doc/firmware.md#the-modules).
 
 A line of BASIC takes about [5 bytes, and 9 in native code](benchmarks/README.md#how-dense-the-bytecode-is). So BASIC
 saves flash only from about 500 lines on. A shorter program costs flash, and what it buys is the update by radio.
