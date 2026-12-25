@@ -206,6 +206,12 @@ from the stack and whether a value has to come back, and the stub is that value.
 | 3 | 0 | `adc.read` | number | yes |
 | 4 | 0 | `dac.write` | number, number | no |
 | 5 | 0 | `radio.send` | text, number | no |
+| 6 | 0 | `screen.clear` | | no |
+| 6 | 1 | `screen.show` | | no |
+| 6 | 2 | `screen.text` | number, number, text | no |
+| 6 | 3 | `screen.number` | number, number, number | no |
+| 6 | 4 | `screen.box` | number, number, number, number | no |
+| 7 | 0 | `tone.play` | number, number | no |
 
 `sleep` counts in seconds and `time.pause` in milliseconds. The three parts of `print` have no name of
 their own in BASIC. For a text the function gets one number: the position of its first letter in the
@@ -294,4 +300,4 @@ program and cost the interpreter about thirty.
    it. The translator writes the lowest version that is enough for a program, so the others still run
    everywhere. An interpreter refuses a program with a higher version than its own.
 4. **There is room:** the codes 28 and 2f to 3f are free, and so are the
-   modules 6 to 255.
+   modules 8 to 255.

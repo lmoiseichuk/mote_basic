@@ -185,6 +185,12 @@ There are no text variables: a text stands in `print` or in the call of a device
 | `pin.read(pin)` | gives 0 or 1 |
 | `pin.write pin, level` | sets a pin to 0 or 1 |
 | `radio.send "name", value` | sends a named value |
+| `screen.clear` | clears the picture |
+| `screen.text x, y, "text"` | writes a text into it, with its upper left corner there |
+| `screen.number x, y, value` | writes a number |
+| `screen.box x, y, width, height` | fills a box |
+| `screen.show` | brings the picture to the screen |
+| `tone.play frequency, milliseconds` | plays a tone |
 
 What gives a value needs brackets. All else can be written in three ways: `pin.write 4, 1`,
 `pin.write(4, 1)` and `call pin.write(4, 1)`.

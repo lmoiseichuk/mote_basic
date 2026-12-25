@@ -49,6 +49,16 @@ pub const DAC_WRITE: Function = Function { module: 4, number: 0 };
 /// The radio: a named value to whoever listens.
 pub const RADIO_SEND: Function = Function { module: 5, number: 0 };
 
+/// A small screen. Everything is drawn into memory, and `screen.show` makes it visible.
+pub const SCREEN_CLEAR: Function = Function { module: 6, number: 0 };
+pub const SCREEN_SHOW: Function = Function { module: 6, number: 1 };
+pub const SCREEN_TEXT: Function = Function { module: 6, number: 2 };
+pub const SCREEN_NUMBER: Function = Function { module: 6, number: 3 };
+pub const SCREEN_BOX: Function = Function { module: 6, number: 4 };
+
+/// A buzzer.
+pub const TONE_PLAY: Function = Function { module: 7, number: 0 };
+
 /// What an argument is.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Argument {
@@ -84,6 +94,12 @@ pub static FUNCTIONS: &[Description] = &[
     Description { name: "adc.read", function: ADC_READ, arguments: &[Number], gives_value: true },
     Description { name: "dac.write", function: DAC_WRITE, arguments: &[Number, Number], gives_value: false },
     Description { name: "radio.send", function: RADIO_SEND, arguments: &[Text, Number], gives_value: false },
+    Description { name: "screen.clear", function: SCREEN_CLEAR, arguments: &[], gives_value: false },
+    Description { name: "screen.show", function: SCREEN_SHOW, arguments: &[], gives_value: false },
+    Description { name: "screen.text", function: SCREEN_TEXT, arguments: &[Number, Number, Text], gives_value: false },
+    Description { name: "screen.number", function: SCREEN_NUMBER, arguments: &[Number; 3], gives_value: false },
+    Description { name: "screen.box", function: SCREEN_BOX, arguments: &[Number; 4], gives_value: false },
+    Description { name: "tone.play", function: TONE_PLAY, arguments: &[Number, Number], gives_value: false },
 ];
 
 /// Find a function by the name it has in BASIC.

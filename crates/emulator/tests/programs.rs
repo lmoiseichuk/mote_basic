@@ -34,7 +34,7 @@ fn programs() -> Vec<PathBuf> {
             }
         }
     }
-    assert!(programs.len() >= 13);
+    assert!(programs.len() >= 25);
     programs
 }
 

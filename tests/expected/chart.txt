@@ -1,0 +1,101 @@
+screen.clear
+screen.text 0, 0, "now"
+screen.number 40, 0, 1385
+screen.text 0, 8, "min"
+screen.number 40, 8, 1385
+screen.text 0, 16, "max"
+screen.number 40, 16, 1385
+screen.show
+screen.clear
+screen.text 0, 0, "now"
+screen.number 40, 0, 1424
+screen.text 0, 8, "min"
+screen.number 40, 8, 1385
+screen.text 0, 16, "max"
+screen.number 40, 16, 1424
+screen.box 126, 24, 1, 40
+screen.show
+screen.clear
+screen.text 0, 0, "now"
+screen.number 40, 0, 1464
+screen.text 0, 8, "min"
+screen.number 40, 8, 1385
+screen.text 0, 16, "max"
+screen.number 40, 16, 1464
+screen.box 124, 45, 1, 19
+screen.box 126, 24, 1, 40
+screen.show
+screen.clear
+screen.text 0, 0, "now"
+screen.number 40, 0, 1503
+screen.text 0, 8, "min"
+screen.number 40, 8, 1385
+screen.text 0, 16, "max"
+screen.number 40, 16, 1503
+screen.box 122, 51, 1, 13
+screen.box 124, 38, 1, 26
+screen.box 126, 24, 1, 40
+screen.show
+screen.clear
+screen.text 0, 0, "now"
+screen.number 40, 0, 1543
+screen.text 0, 8, "min"
+screen.number 40, 8, 1385
+screen.text 0, 16, "max"
+screen.number 40, 16, 1543
+screen.box 120, 55, 1, 9
+screen.box 122, 44, 1, 20
+screen.box 124, 35, 1, 29
+screen.box 126, 24, 1, 40
+screen.show
+screen.clear
+screen.text 0, 0, "now"
+screen.number 40, 0, 1583
+screen.text 0, 8, "min"
+screen.number 40, 8, 1385
+screen.text 0, 16, "max"
+screen.number 40, 16, 1583
+screen.box 118, 57, 1, 7
+screen.box 120, 49, 1, 15
+screen.box 122, 41, 1, 23
+screen.box 124, 33, 1, 31
+screen.box 126, 24, 1, 40
+screen.show
+screen.clear
+screen.text 0, 0, "now"
+screen.number 40, 0, 1622
+screen.text 0, 8, "min"
+screen.number 40, 8, 1385
+screen.text 0, 16, "max"
+screen.number 40, 16, 1622
+screen.box 116, 58, 1, 6
+screen.box 118, 51, 1, 13
+screen.box 120, 45, 1, 19
+screen.box 122, 38, 1, 26
+screen.box 124, 31, 1, 33
+screen.box 126, 24, 1, 40
+screen.show
+screen.clear
+screen.text 0, 0, "now"
+screen.number 40, 0, 1663
+screen.text 0, 8, "min"
+screen.number 40, 8, 1385
+screen.text 0, 16, "max"
+screen.number 40, 16, 1663
+screen.box 114, 59, 1, 5
+screen.box 116, 53, 1, 11
+screen.box 118, 48, 1, 16
+screen.box 120, 42, 1, 22
+screen.box 122, 36, 1, 28
+screen.box 124, 30, 1, 34
+screen.box 126, 24, 1, 40
+screen.show
+screen.clear
+screen.text 0, 0, "now"
+screen.number 40, 0, 1702
+screen.text 0, 8, "min"
+screen.number 40, 8, 1385
+screen.text 0, 16, "max"
+screen.number 40, 16, 1702
+screen.box 112, 60, 1, 4
+and so on: 20000 lines, checksum 2771298053

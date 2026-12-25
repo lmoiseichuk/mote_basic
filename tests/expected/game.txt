@@ -1,0 +1,101 @@
+screen.clear
+screen.number 0, 0, 0
+screen.number 110, 0, 3
+screen.box 65, 12, 3, 3
+screen.box 57, 124, 24, 3
+screen.show
+screen.clear
+screen.number 0, 0, 0
+screen.number 110, 0, 3
+screen.box 66, 14, 3, 3
+screen.box 54, 124, 24, 3
+screen.show
+screen.clear
+screen.number 0, 0, 0
+screen.number 110, 0, 3
+screen.box 67, 16, 3, 3
+screen.box 51, 124, 24, 3
+screen.show
+screen.clear
+screen.number 0, 0, 0
+screen.number 110, 0, 3
+screen.box 68, 18, 3, 3
+screen.box 48, 124, 24, 3
+screen.show
+screen.clear
+screen.number 0, 0, 0
+screen.number 110, 0, 3
+screen.box 69, 20, 3, 3
+screen.box 45, 124, 24, 3
+screen.show
+screen.clear
+screen.number 0, 0, 0
+screen.number 110, 0, 3
+screen.box 70, 22, 3, 3
+screen.box 42, 124, 24, 3
+screen.show
+screen.clear
+screen.number 0, 0, 0
+screen.number 110, 0, 3
+screen.box 71, 24, 3, 3
+screen.box 39, 124, 24, 3
+screen.show
+screen.clear
+screen.number 0, 0, 0
+screen.number 110, 0, 3
+screen.box 72, 26, 3, 3
+screen.box 36, 124, 24, 3
+screen.show
+screen.clear
+screen.number 0, 0, 0
+screen.number 110, 0, 3
+screen.box 73, 28, 3, 3
+screen.box 36, 124, 24, 3
+screen.show
+screen.clear
+screen.number 0, 0, 0
+screen.number 110, 0, 3
+screen.box 74, 30, 3, 3
+screen.box 36, 124, 24, 3
+screen.show
+screen.clear
+screen.number 0, 0, 0
+screen.number 110, 0, 3
+screen.box 75, 32, 3, 3
+screen.box 36, 124, 24, 3
+screen.show
+screen.clear
+screen.number 0, 0, 0
+screen.number 110, 0, 3
+screen.box 76, 34, 3, 3
+screen.box 36, 124, 24, 3
+screen.show
+screen.clear
+screen.number 0, 0, 0
+screen.number 110, 0, 3
+screen.box 77, 36, 3, 3
+screen.box 36, 124, 24, 3
+screen.show
+screen.clear
+screen.number 0, 0, 0
+screen.number 110, 0, 3
+screen.box 78, 38, 3, 3
+screen.box 36, 124, 24, 3
+screen.show
+screen.clear
+screen.number 0, 0, 0
+screen.number 110, 0, 3
+screen.box 79, 40, 3, 3
+screen.box 36, 124, 24, 3
+screen.show
+screen.clear
+screen.number 0, 0, 0
+screen.number 110, 0, 3
+screen.box 80, 42, 3, 3
+screen.box 36, 124, 24, 3
+screen.show
+screen.clear
+screen.number 0, 0, 0
+screen.number 110, 0, 3
+screen.box 81, 44, 3, 3
+and so on: 20000 lines, checksum 2389433348

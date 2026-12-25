@@ -67,3 +67,33 @@ sub radio.send (what as string, value)
   print "radio.send "; chr$(34); what; chr$(34); ", "; digits(value)
   called 1
 end sub
+
+sub screen.clear ()
+  print "screen.clear"
+  called 1
+end sub
+
+sub screen.show ()
+  print "screen.show"
+  called 1
+end sub
+
+sub screen.text (x, y, what as string)
+  print "screen.text "; digits(x); ", "; digits(y); ", "; chr$(34); what; chr$(34)
+  called 1
+end sub
+
+sub screen.number (x, y, value)
+  print "screen.number "; digits(x); ", "; digits(y); ", "; digits(value)
+  called 1
+end sub
+
+sub screen.box (x, y, wide, high)
+  print "screen.box "; digits(x); ", "; digits(y); ", "; digits(wide); ", "; digits(high)
+  called 1
+end sub
+
+sub tone.play (frequency, milliseconds)
+  print "tone.play "; digits(frequency); ", "; digits(milliseconds)
+  called 1
+end sub
