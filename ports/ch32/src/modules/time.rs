@@ -2,8 +2,8 @@
 //!
 //! The module `time`: `sleep` in seconds, as deep as the chip can, and `time.pause` in milliseconds.
 //!
-//! In deep sleep, which the manual calls standby, only the slow clock runs. The memory and the pins stay as
-//! they are, and the wake-up unit counts until it is time to go on.
+//! In deep sleep only the slow clock runs. The memory and the pins stay as they are, and the wake-up unit counts
+//! until it is time to go on.
 //!
 //! **The slow clock is not exact.** On the CH32V002 it may have 90,000 to 172,000 ticks a second. So it is measured
 //! before every sleep, against the processor's clock.
@@ -17,8 +17,8 @@ use mote_machine::interpreter::Device;
 use mote_machine::program::Program;
 use mote_modules::sleep::{next_period, Period};
 
-/// This register says how deep a deep sleep is, and with this bit it is standby. It has the same place on all of
-/// these chips, but ch32-metapac does not know it on all of them.
+/// This register says how deep a deep sleep is. The manuals call it standby with this bit and stop without. The
+/// register has the same place on all of these chips, but ch32-metapac does not know it on all of them.
 const POWER: Reg<u32, RW> = register(0x4000_7000);
 const STANDBY: u32 = 1 << 1;
 
@@ -42,7 +42,9 @@ impl Time {
         deep_sleep::start();
         EXTI.evenr().modify(|w| w.set_mr(WAKE_UP_EVENT, true));
         EXTI.ftenr().modify(|w| w.set_tr(WAKE_UP_EVENT, true));
-        POWER.modify(|w| *w |= STANDBY);
+        if deep_sleep::IS_STANDBY {
+            POWER.modify(|w| *w |= STANDBY);
+        }
         // In deep sleep the probe cannot reach the chip. So there is a second after the start in which it
         // can, whatever the program does.
         pause(1000);

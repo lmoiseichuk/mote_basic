@@ -55,9 +55,9 @@ measures: the core, what a single module adds to it, and a firmware with all of 
 | `pin` | 490 | 490 | 526 |
 | `print_memory` | 448 | 430 | 410 |
 | `print_serial` | 540 | 524 | 474 |
-| `time` | 570 | 594 | 394 |
-| all but `print_memory` | 4,312 | 4,216 | 4,036 |
-| the same, built for speed | 4,924 | 4,904 | 4,646 |
+| `time` | 570 | 594 | 382 |
+| all but `print_memory` | 4,312 | 4,216 | 4,024 |
+| the same, built for speed | 4,924 | 4,904 | 4,634 |
 
 Together the modules need less than each for itself, because they share some code. On the ESP32-C6 the core has
 18 KB and a firmware with all modules 32 KB, nearly all of it for the chip itself. That is little there, with 4 MB of
@@ -74,9 +74,10 @@ print 1200 * 4096 \ adc.read(inside); "mV"
 On the ESP32-C6, 4095 stands for 3.3 volts, however high the supply is.
 
 **`sleep` is as exact as the processor's clock.** That of the CH32 chips may be wrong by 2 %, as their datasheets say.
-On the CH32V002 that was tried, `sleep` took 0.8 % too long. The CH32X035 takes about half a milliamp in deep
-sleep, many times as much as the other two, so it is not a chip for batteries. The ESP32-C6 cannot sleep
-without cutting its USB cable off. While a computer is connected, `sleep` only waits there.
+On the ones that were tried, 20 seconds took 19.8 on the CH32V003, 20.2 on the CH32V002 and 19.9 on the CH32X035. The
+CH32X035 takes about half a milliamp in deep sleep, many times as much as the other two, so it is not a chip for
+batteries. The ESP32-C6 cannot sleep without cutting its USB cable off. While a computer is connected, `sleep` only
+waits there.
 
 ## Building and writing it
 

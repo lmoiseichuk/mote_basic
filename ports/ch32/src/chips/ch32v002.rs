@@ -107,6 +107,9 @@ pub mod deep_sleep {
     /// The slow clock has at least and at most so many ticks a second, says the datasheet.
     pub const SLOW_CLOCK: (u32, u32) = (90_000, 172_000);
 
+    /// There are two kinds of deep sleep. Standby is the deeper one, and stop is the other.
+    pub const IS_STANDBY: bool = true;
+
     /// Two settings of the voltage regulator for the processor core: 1.2 V, as after a reset, and 1.0 V. The
     /// manual advises against running a program at 1.0 V only in a third one, 0b11.
     const NORMAL_VOLTAGE: u8 = 0b10;

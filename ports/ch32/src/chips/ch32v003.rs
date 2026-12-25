@@ -99,6 +99,7 @@ pub mod deep_sleep {
     pub const WAKE_UP_UNIT: usize = 0x4000_7008;
     pub const WAKE_UP_EVENT: usize = 9;
     pub const SLOW_CLOCK: (u32, u32) = (100_000, 150_000);
+    pub const IS_STANDBY: bool = true;
 
     pub fn start() {
         RCC.apb1pcenr().modify(|w| w.set_pwren(true));

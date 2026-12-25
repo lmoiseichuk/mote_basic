@@ -132,6 +132,9 @@ pub mod deep_sleep {
     pub const WAKE_UP_EVENT: usize = 27;
     /// The slow clock is made from the chip's own clock of 48 MHz: a 1024th of it.
     pub const SLOW_CLOCK: (u32, u32) = (46_875, 46_875);
+    /// In standby this chip turns its own supply down, and then its clock becomes 3.4 percent slower. Stop takes the
+    /// same current as long as the wake-up unit is on, and the clock stays right.
+    pub const IS_STANDBY: bool = false;
 
     pub fn start() {
         RCC.apb1pcenr().modify(|w| w.set_pwren(true));
