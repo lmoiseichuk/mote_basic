@@ -1,0 +1,211 @@
+' 207 bytes of flash, 48 bytes of memory
+
+a1                 '     0  a program, version 1 of the bytecode
+cf 00              '     1  207 bytes
+04                 '     3  cells for the stack: 4
+00                 '     4  arrays: 0, stubs: 0
+08 00              '     5  cells for variables: 8
+
+' examples/game.bas:12: x = 64
+40 40              '     7  number 64
+82                 '     9  store x
+' examples/game.bas:13: y = 10
+3a                 '    10  number 10
+84                 '    11  store y
+' examples/game.bas:14: paddle = 60
+40 3c              '    12  number 60
+80                 '    14  store paddle
+' examples/game.bas:15: dx = 1                          ' dots for every picture
+31                 '    15  number 1
+88                 '    16  store dx
+' examples/game.bas:16: dy = 2
+32                 '    17  number 2
+81                 '    18  store dy
+' examples/game.bas:17: lives = 3
+33                 '    19  number 3
+85                 '    20  store lives
+' examples/game.bas:19: do
+' examples/game.bas:21: if pin.read(key.left) = 0 and paddle > 0 then paddle = paddle - 3
+fe c1              '    21  number 193, pin.read
+30                 '    23  number 0
+2a                 '    24  =
+b8                 '    25  load paddle, number 0
+2c                 '    26  >
+d0 03              '    27  and, if false, jump to 32
+33                 '    29  number 3
+21                 '    30  change the sign
+90                 '    31  add to paddle
+' examples/game.bas:22: if pin.read(key.right) = 0 and paddle < 128 - paddle.width then paddle = paddle + 3
+fe c2              '    32  number 194, pin.read
+30                 '    34  number 0
+2a                 '    35  =
+60                 '    36  load paddle
+40 68              '    37  number 104
+29                 '    39  <
+d0 02              '    40  and, if false, jump to 44
+33                 '    42  number 3
+90                 '    43  add to paddle
+' examples/game.bas:25: x = x + dx
+68                 '    44  load dx
+92                 '    45  add to x
+' examples/game.bas:26: y = y + dy
+61                 '    46  load dy
+94                 '    47  add to y
+' examples/game.bas:27: if x < 1 or x > 125 then
+c2                 '    48  load x, number 1
+29                 '    49  <
+62                 '    50  load x
+40 7d              '    51  number 125
+2c                 '    53  >
+d7 06              '    54  or, if false, jump to 62
+' examples/game.bas:28: dx = -dx
+68                 '    56  load dx
+21                 '    57  change the sign
+88                 '    58  store dx
+' examples/game.bas:29: tone.play 800, 10
+4f                 '    59  number 800
+3a                 '    60  number 10
+7d                 '    61  tone.play
+' examples/game.bas:30: end if
+' examples/game.bas:31: if y < 9 then
+64                 '    62  load y
+39                 '    63  number 9
+d1 06              '    64  <, if false, jump to 72
+' examples/game.bas:32: dy = -dy
+61                 '    66  load dy
+21                 '    67  change the sign
+81                 '    68  store dy
+' examples/game.bas:33: tone.play 800, 10
+4f                 '    69  number 800
+3a                 '    70  number 10
+7d                 '    71  tone.play
+' examples/game.bas:34: end if
+' examples/game.bas:36: if y > 120 then
+64                 '    72  load y
+40 78              '    73  number 120
+d4 61              '    75  >, if false, jump to 174
+' examples/game.bas:37: if x >= paddle and x < paddle + paddle.width then
+62                 '    77  load x
+60                 '    78  load paddle
+2e                 '    79  >=
+62                 '    80  load x
+60                 '    81  load paddle
+40 18              '    82  number 24
+22                 '    84  +
+29                 '    85  <
+d0 18              '    86  and, if false, jump to 112
+' examples/game.bas:38: dy = -dy
+61                 '    88  load dy
+21                 '    89  change the sign
+81                 '    90  store dy
+' examples/game.bas:39: score = score + 1
+f6                 '    91  number 1, add to score
+' examples/game.bas:40: tone.play 1200, 20
+53                 '    92  number 1200
+40 14              '    93  number 20
+7d                 '    95  tone.play
+' examples/game.bas:41: if score mod 5 = 0 and dy > -6 then dy = dy - 1
+66                 '    96  load score
+35                 '    97  number 5
+26                 '    98  mod
+30                 '    99  number 0
+2a                 '   100  =
+61                 '   101  load dy
+36                 '   102  number 6
+21                 '   103  change the sign
+2c                 '   104  >
+d0 03              '   105  and, if false, jump to 110
+31                 '   107  number 1
+21                 '   108  change the sign
+91                 '   109  add to dy
+' examples/game.bas:42: else
+08 3e              '   110  jump to 174
+' examples/game.bas:43: lives = lives - 1
+31                 '   112  number 1
+21                 '   113  change the sign
+95                 '   114  add to lives
+' examples/game.bas:44: tone.play 200, 300
+49                 '   115  number 200
+4a                 '   116  number 300
+7d                 '   117  tone.play
+' examples/game.bas:46: seed = (seed * 75 + 74) mod 65537
+69                 '   118  load seed
+40 4b              '   119  number 75
+24                 '   121  *
+40 4a              '   122  number 74
+22                 '   124  +
+06 01 00 01 00     '   125  number 65537
+26                 '   130  mod
+89                 '   131  store seed
+' examples/game.bas:47: x = seed mod 100 + 10
+69                 '   132  load seed
+48                 '   133  number 100
+26                 '   134  mod
+3a                 '   135  number 10
+22                 '   136  +
+82                 '   137  store x
+' examples/game.bas:48: y = 10
+3a                 '   138  number 10
+84                 '   139  store y
+' examples/game.bas:49: dy = 2
+32                 '   140  number 2
+81                 '   141  store dy
+' examples/game.bas:50: if lives = 0 then
+65                 '   142  load lives
+1c 1d              '   143  if true, jump to 174
+' examples/game.bas:51: screen.text 30, 60, "GAME OVER"
+40 1e              '   145  number 30
+40 3c              '   147  number 60
+5e 47 41 4d 45 20  '   149  text "GAME OVER"
+4f 56 45 52
+7c                 '   159  screen.text
+' examples/game.bas:52: screen.number 50, 70, score
+40 32              '   160  number 50
+40 46              '   162  number 70
+66                 '   164  load score
+7b                 '   165  screen.number
+' examples/game.bas:53: screen.show
+11 11              '   166  screen.show
+' examples/game.bas:54: time.pause 3000
+10 1e              '   168  number 3000
+75                 '   170  time.pause
+' examples/game.bas:55: score = 0
+de                 '   171  number 0, store score
+' examples/game.bas:56: lives = 3
+33                 '   172  number 3
+85                 '   173  store lives
+' examples/game.bas:57: end if
+' examples/game.bas:58: end if
+' examples/game.bas:59: end if
+' examples/game.bas:62: screen.clear
+11 10              '   174  screen.clear
+' examples/game.bas:63: screen.number 0, 0, score
+30                 '   176  number 0
+30                 '   177  number 0
+66                 '   178  load score
+7b                 '   179  screen.number
+' examples/game.bas:64: screen.number 110, 0, lives
+40 6e              '   180  number 110
+30                 '   182  number 0
+65                 '   183  load lives
+7b                 '   184  screen.number
+' examples/game.bas:65: screen.box x, y, 3, 3
+62                 '   185  load x
+64                 '   186  load y
+33                 '   187  number 3
+33                 '   188  number 3
+7f                 '   189  screen.box
+' examples/game.bas:66: screen.box paddle, 124, paddle.width, 3
+60                 '   190  load paddle
+40 7c              '   191  number 124
+40 18              '   193  number 24
+33                 '   195  number 3
+7f                 '   196  screen.box
+' examples/game.bas:67: screen.show
+11 11              '   197  screen.show
+' examples/game.bas:68: time.pause 20
+fd 14              '   199  number 20, time.pause
+' examples/game.bas:69: loop
+09 4a              '   201  jump to 21
+
+72 c3 87 73        '   203  the checksum, and so the name of this program: 7387c372

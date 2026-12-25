@@ -1,0 +1,137 @@
+' 122 bytes of flash, 148 bytes of memory
+
+a1                 '     0  a program, version 1 of the bytecode
+7a 00              '     1  122 bytes
+03                 '     3  cells for the stack: 3
+01                 '     4  arrays: 1, stubs: 0
+0a 00              '     5  cells for variables: 10
+22 00              '     7  array 0 with 24 elements ends here
+
+' examples/rain.bas:17: do
+' examples/rain.bas:19: level = pin.read(contact)
+fe c1              '     9  number 193, pin.read
+88                 '    11  store level
+' examples/rain.bas:20: if level <> before then
+68                 '    12  load level
+6c                 '    13  load before
+d5 1b              '    14  <>, if false, jump to 43
+' examples/rain.bas:21: time.pause 20
+fd 14              '    16  number 20, time.pause
+' examples/rain.bas:22: if pin.read(contact) = level then
+fe c1              '    18  number 193, pin.read
+68                 '    20  load level
+d2 14              '    21  =, if false, jump to 43
+' examples/rain.bas:23: before = level
+68                 '    23  load level
+8c                 '    24  store before
+' examples/rain.bas:24: if level = 0 then
+68                 '    25  load level
+1c 0f              '    26  if true, jump to 43
+' examples/rain.bas:25: hour(now) = hour(now) + tip
+b0                 '    28  load now, load element of array 0
+40 1c              '    29  number 28
+22                 '    31  +
+60                 '    32  load now
+99                 '    33  store element of array 0
+' examples/rain.bas:26: tips = tips + 1
+f1                 '    34  number 1, add to tips
+' examples/rain.bas:27: if tips = 1 then radio.send "rain begins", 1
+c1                 '    35  load tips, number 1
+d2 04              '    36  =, if false, jump to 42
+40 19              '    38  number 25
+31                 '    40  number 1
+70                 '    41  radio.send
+' examples/rain.bas:28: quiet = 0
+dd                 '    42  number 0, store quiet
+' examples/rain.bas:29: end if
+' examples/rain.bas:30: end if
+' examples/rain.bas:31: end if
+' examples/rain.bas:34: time.pause 200
+49                 '    43  number 200
+75                 '    44  time.pause
+' examples/rain.bas:35: fifths = fifths + 1
+f6                 '    45  number 1, add to fifths
+' examples/rain.bas:36: if fifths = 5 then
+66                 '    46  load fifths
+35                 '    47  number 5
+d2 13              '    48  =, if false, jump to 69
+' examples/rain.bas:37: fifths = 0
+de                 '    50  number 0, store fifths
+' examples/rain.bas:38: second = second + 1
+f2                 '    51  number 1, add to second
+' examples/rain.bas:39: quiet = quiet + 1
+f5                 '    52  number 1, add to quiet
+' examples/rain.bas:40: if quiet = dry.time and tips > 0 then
+65                 '    53  load quiet
+10 12              '    54  number 1800
+2a                 '    56  =
+b9                 '    57  load tips, number 0
+2c                 '    58  >
+d0 08              '    59  and, if false, jump to 69
+' examples/rain.bas:41: radio.send "rain over", tips * tip
+40 1a              '    61  number 26
+61                 '    63  load tips
+40 1c              '    64  number 28
+24                 '    66  *
+70                 '    67  radio.send
+' examples/rain.bas:42: tips = 0
+d9                 '    68  number 0, store tips
+' examples/rain.bas:43: end if
+' examples/rain.bas:44: end if
+' examples/rain.bas:46: if second = 3600 then
+62                 '    69  load second
+10 24              '    70  number 3600
+d2 0d              '    72  =, if false, jump to 87
+' examples/rain.bas:47: second = 0
+da                 '    74  number 0, store second
+' examples/rain.bas:48: gosub report
+0b 0b 00           '    75  gosub 89
+' examples/rain.bas:49: now = (now + 1) mod 24
+c0                 '    78  load now, number 1
+22                 '    79  +
+40 18              '    80  number 24
+26                 '    82  mod
+80                 '    83  store now
+' examples/rain.bas:50: hour(now) = 0
+30                 '    84  number 0
+60                 '    85  load now
+99                 '    86  store element of array 0
+' examples/rain.bas:51: end if
+' examples/rain.bas:52: loop
+09 b0              '    87  jump to 9
+' examples/rain.bas:54: report:
+' examples/rain.bas:55: total = 0
+e1                 '    89  number 0, store total
+' examples/rain.bas:56: most = 0
+e2                 '    90  number 0, store most
+' examples/rain.bas:57: for i = 0 to 23
+dc                 '    91  number 0, store i
+' examples/rain.bas:58: total = total + hour(i)
+b4                 '    92  load i, load element of array 0
+14 09              '    93  add to total
+' examples/rain.bas:59: if hour(i) > most then most = hour(i)
+b4                 '    95  load i, load element of array 0
+6a                 '    96  load most
+d4 02              '    97  >, if false, jump to 101
+b4                 '    99  load i, load element of array 0
+8a                 '   100  store most
+' examples/rain.bas:60: next
+40 17              '   101  number 23
+a4 f3              '   103  next i, back to 92
+' examples/rain.bas:61: radio.send "hour", hour(now)
+40 1b              '   105  number 27
+b0                 '   107  load now, load element of array 0
+70                 '   108  radio.send
+' examples/rain.bas:62: radio.send "day", total
+32                 '   109  number 2
+69                 '   110  load total
+70                 '   111  radio.send
+' examples/rain.bas:63: radio.send "strongest", most
+40 1c              '   112  number 28
+6a                 '   114  load most
+70                 '   115  radio.send
+' examples/rain.bas:64: return
+02                 '   116  return
+00                 '   117  end
+
+da 38 09 76        '   118  the checksum, and so the name of this program: 760938da

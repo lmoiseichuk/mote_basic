@@ -25,3 +25,12 @@ it does, and how to try it on a PC with [the command `mote`](../README.md#a-firs
 
 [`names.txt`](names.txt) is [the list of names](../doc/language.md#names-on-the-radio) that all of them use on the
 radio.
+
+## As bytecode
+
+The folder [`bytecode`](bytecode) has each program as the file for a sensor (`.mote`), and as a listing (`.txt`) with a
+comment behind every byte. They are what the translator makes today. When it changes, `tools/write_bytecode.sh` writes them
+anew, and git shows which programs became shorter or longer, and where.
+
+How large they are, and how large the same programs are in C, is on the page about
+[the benchmarks](../benchmarks/README.md#how-dense-the-bytecode-is).

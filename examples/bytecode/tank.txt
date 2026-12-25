@@ -1,0 +1,202 @@
+' 195 bytes of flash, 140 bytes of memory
+
+a1                 '     0  a program, version 1 of the bytecode
+c3 00              '     1  195 bytes
+05                 '     3  cells for the stack: 5
+03                 '     4  arrays: 3, stubs: 0
+09 00              '     5  cells for variables: 9
+12 00              '     7  array 0 with 9 elements ends here
+18 00              '     9  array 1 with 6 elements ends here
+1e 00              '    11  array 2 with 6 elements ends here
+
+07 ab 00           '    13  read the data from 171 on
+' examples/tank.bas:23: for i = 0 to points - 1
+' examples/tank.bas:24: read reading(i), litres(i)
+01                 '    16  next data value
+60                 '    17  load i
+9b                 '    18  store element of array 1
+01                 '    19  next data value
+60                 '    20  load i
+9d                 '    21  store element of array 2
+' examples/tank.bas:25: next
+35                 '    22  number 5
+a0 f7              '    23  next i, back to 16
+' examples/tank.bas:26: last = -1000                    ' so the first result counts as a change
+51                 '    25  number 1000
+21                 '    26  change the sign
+88                 '    27  store last
+' examples/tank.bas:28: do
+' examples/tank.bas:29: for i = 0 to samples - 1
+d8                 '    28  number 0, store i
+' examples/tank.bas:30: sample(i) = adc.read(sensor)
+ca                 '    29  number 2, adc.read
+60                 '    30  load i
+99                 '    31  store element of array 0
+' examples/tank.bas:31: time.pause 20
+fd 14              '    32  number 20, time.pause
+' examples/tank.bas:32: next
+38                 '    34  number 8
+a0 f8              '    35  next i, back to 29
+' examples/tank.bas:35: for i = 1 to samples - 1
+e8                 '    37  number 1, store i
+' examples/tank.bas:36: value = sample(i)
+b0                 '    38  load i, load element of array 0
+89                 '    39  store value
+' examples/tank.bas:37: j = i - 1
+c0                 '    40  load i, number 1
+23                 '    41  -
+84                 '    42  store j
+' examples/tank.bas:38: do while j >= 0
+08 0b              '    43  jump to 56
+' examples/tank.bas:39: if sample(j) <= value then exit do
+b4                 '    45  load j, load element of array 0
+69                 '    46  load value
+d4 0b              '    47  >, if false, jump to 60
+' examples/tank.bas:40: sample(j + 1) = sample(j)
+b4                 '    49  load j, load element of array 0
+c4                 '    50  load j, number 1
+22                 '    51  +
+99                 '    52  store element of array 0
+' examples/tank.bas:41: j = j - 1
+31                 '    53  number 1
+21                 '    54  change the sign
+94                 '    55  add to j
+' examples/tank.bas:42: loop
+bc                 '    56  load j, number 0
+29                 '    57  <
+19 f1              '    58  if false, jump to 45
+' examples/tank.bas:43: sample(j + 1) = value
+69                 '    60  load value
+c4                 '    61  load j, number 1
+22                 '    62  +
+99                 '    63  store element of array 0
+' examples/tank.bas:44: next
+38                 '    64  number 8
+a0 e3              '    65  next i, back to 38
+' examples/tank.bas:46: spread = sample(samples - 2) - sample(1)
+37                 '    67  number 7
+98                 '    68  load element of array 0
+31                 '    69  number 1
+98                 '    70  load element of array 0
+23                 '    71  -
+8a                 '    72  store spread
+' examples/tank.bas:48: volume = litres.for(median)
+34                 '    73  number 4
+98                 '    74  load element of array 0
+85                 '    75  store litres.for.x
+d9                 '    76  number 0, store litres.for.litres.for
+' examples/tank.bas:76: if x <= reading(0) then exit function
+bd                 '    77  load litres.for.x, number 0
+9a                 '    78  load element of array 1
+d4 25              '    79  >, if false, jump to 118
+' examples/tank.bas:78: for i = 1 to points - 1
+ea                 '    81  number 1, store litres.for.i
+' examples/tank.bas:79: if x < reading(i) then
+65                 '    82  load litres.for.x
+62                 '    83  load litres.for.i
+9a                 '    84  load element of array 1
+d1 19              '    85  <, if false, jump to 112
+' examples/tank.bas:81: litres.for = litres(i - 1) + (litres(i) - litres(i - 1)) * (x - reading(i - 1)) \ span
+c2                 '    87  load litres.for.i, number 1
+23                 '    88  -
+9c                 '    89  load element of array 2
+62                 '    90  load litres.for.i
+9c                 '    91  load element of array 2
+c2                 '    92  load litres.for.i, number 1
+23                 '    93  -
+9c                 '    94  load element of array 2
+23                 '    95  -
+65                 '    96  load litres.for.x
+c2                 '    97  load litres.for.i, number 1
+23                 '    98  -
+9a                 '    99  load element of array 1
+23                 '   100  -
+24                 '   101  *
+62                 '   102  load litres.for.i
+9a                 '   103  load element of array 1
+c2                 '   104  load litres.for.i, number 1
+23                 '   105  -
+9a                 '   106  load element of array 1
+23                 '   107  -
+25                 '   108  \
+22                 '   109  +
+08 05              '   110  jump to 117
+' examples/tank.bas:83: end if
+' examples/tank.bas:84: next
+35                 '   112  number 5
+a2 df              '   113  next litres.for.i, back to 82
+' examples/tank.bas:85: litres.for = litres(points - 1)
+35                 '   115  number 5
+9c                 '   116  load element of array 2
+81                 '   117  store litres.for.litres.for
+' examples/tank.bas:48: volume = litres.for(median)
+' examples/tank.bas:49: waited = waited + check.every
+40 3c              '   118  number 60
+96                 '   120  add to waited
+' examples/tank.bas:50: if abs(volume - last) >= change or waited >= report.every then
+61                 '   121  load litres.for.litres.for
+68                 '   122  load last
+23                 '   123  -
+1b                 '   124  abs
+40 14              '   125  number 20
+2e                 '   127  >=
+66                 '   128  load waited
+10 24              '   129  number 3600
+2e                 '   131  >=
+d7 16              '   132  or, if false, jump to 156
+' examples/tank.bas:51: radio.send "litres", volume
+40 26              '   134  number 38
+a9                 '   136  load litres.for.litres.for, radio.send
+' examples/tank.bas:52: radio.send "spread", spread
+40 27              '   137  number 39
+6a                 '   139  load spread
+70                 '   140  radio.send
+' examples/tank.bas:53: if volume < last - much then radio.send "used", last - volume
+61                 '   141  load litres.for.litres.for
+68                 '   142  load last
+48                 '   143  number 100
+23                 '   144  -
+d1 06              '   145  <, if false, jump to 153
+40 28              '   147  number 40
+68                 '   149  load last
+61                 '   150  load litres.for.litres.for
+23                 '   151  -
+70                 '   152  radio.send
+' examples/tank.bas:54: last = volume
+61                 '   153  load litres.for.litres.for
+88                 '   154  store last
+' examples/tank.bas:55: waited = 0
+de                 '   155  number 0, store waited
+' examples/tank.bas:56: end if
+' examples/tank.bas:58: if volume < almost.empty then
+61                 '   156  load litres.for.litres.for
+40 32              '   157  number 50
+d1 04              '   159  <, if false, jump to 165
+' examples/tank.bas:59: pin.write lamp, 1
+f9 c4              '   161  number 196, pin.high
+' examples/tank.bas:60: else
+08 02              '   163  jump to 167
+' examples/tank.bas:61: pin.write lamp, 0
+fa c4              '   165  number 196, pin.low
+' examples/tank.bas:62: end if
+' examples/tank.bas:63: sleep check.every
+ff 3c              '   167  number 60, sleep
+' examples/tank.bas:64: loop
+09 71              '   169  jump to 28
+
+' data
+41 9a              '   171  number 410
+30                 '   173  number 0
+4e                 '   174  number 700
+40 78              '   175  number 120
+52                 '   177  number 1100
+4b                 '   178  number 400
+10 12              '   179  number 1800
+51                 '   181  number 1000
+10 1a              '   182  number 2600
+46 72              '   184  number 1650
+10 21              '   186  number 3300
+10 14              '   188  number 2000
+00                 '   190  end
+
+6e 7b 96 4c        '   191  the checksum, and so the name of this program: 4c967b6e

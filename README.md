@@ -236,13 +236,14 @@ milliseconds on a CH32V002 at 8 MHz.
 | `ports/ch32` | the firmware for CH32 chips |
 | `ports/esp32c6` | the firmware for the ESP32-C6 |
 | `doc` | [the language](doc/language.md), [the files](doc/files.md), [the firmware](doc/firmware.md), [pins and wires](doc/pinmap.md) and [the bytecode](doc/bytecode.md) |
-| `examples` | [programs for sensors](examples/README.md) |
-| `benchmarks` | programs to compare the speed and the size with other languages, and [the results](benchmarks/README.md) |
+| `examples` | [programs for sensors](examples/README.md), and what they are as bytecode |
+| `benchmarks` | programs to compare the speed and the size with other languages, [the results](benchmarks/README.md), and the bytecode |
 | `tests` | programs that try every part of the language, what each has to print, and what the translator refuses |
 | `freebasic` | the device functions for FreeBASIC on a PC |
 | `tools` | the comparison with FreeBASIC, and the drawings of the wires |
 
-`cargo test` checks the crates and compares these pages with them.
+`cargo test` checks the crates, and compares these pages and the stored bytecode with them. After a change of the translator
+it asks for `tools/write_bytecode.sh`, and then git shows what has become of every example.
 `tools/compare_with_freebasic.sh` runs all examples and tests with FreeBASIC, which wrote the expected
 output.
 

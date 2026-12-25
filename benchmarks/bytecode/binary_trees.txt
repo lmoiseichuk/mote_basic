@@ -1,0 +1,210 @@
+' 265 bytes of flash, 24640 bytes of memory, more when a procedure calls itself
+
+a1                 '     0  a program, version 1 of the bytecode
+09 01              '     1  265 bytes
+0b                 '     3  cells for the stack: 11
+03                 '     4  arrays: 3, stubs: 0
+08 00              '     5  cells for variables: 8
+07 08              '     7  array 0 with 2047 elements ends here
+06 10              '     9  array 1 with 2047 elements ends here
+05 18              '    11  array 2 with 2047 elements ends here
+
+' benchmarks/binary_trees.bas:21: print "stretch tree of depth"; stretch.depth; "check:"; check(tree(0, stretch.depth))
+0f 15 73 74 72 65  '    13  text "stretch tree of depth"
+74 63 68 20 74 72
+65 65 20 6f 66 20
+64 65 70 74 68
+78                 '    36  print text
+3a                 '    37  number 10
+73                 '    38  print number
+5b 63 68 65 63 6b  '    39  text "check:"
+3a
+78                 '    46  print text
+30                 '    47  number 0
+3a                 '    48  number 10
+0c a8              '    49  call 219
+0c 8b              '    51  call 192
+73                 '    53  print number
+79                 '    54  print line
+' benchmarks/binary_trees.bas:22: used = 0
+d8                 '    55  number 0, store used
+' benchmarks/binary_trees.bas:24: long.lived = tree(0, max.depth)
+30                 '    56  number 0
+39                 '    57  number 9
+0c 9f              '    58  call 219
+88                 '    60  store long.lived
+' benchmarks/binary_trees.bas:25: kept = used
+60                 '    61  load used
+86                 '    62  store kept
+' benchmarks/binary_trees.bas:27: iterations = 1
+ec                 '    63  number 1, store iterations
+' benchmarks/binary_trees.bas:28: for d = 1 to max.depth
+e9                 '    64  number 1, store d
+' benchmarks/binary_trees.bas:29: iterations = iterations * 2
+64                 '    65  load iterations
+32                 '    66  number 2
+24                 '    67  *
+84                 '    68  store iterations
+' benchmarks/binary_trees.bas:30: next
+39                 '    69  number 9
+a1 f9              '    70  next d, back to 65
+' benchmarks/binary_trees.bas:32: for depth = min.depth to max.depth step 2
+34                 '    72  number 4
+82                 '    73  store depth
+' benchmarks/binary_trees.bas:33: sum = 0
+e1                 '    74  number 0, store sum
+' benchmarks/binary_trees.bas:34: for i = 1 to iterations
+dd                 '    75  number 0, store i
+08 17              '    76  jump to 101
+' benchmarks/binary_trees.bas:35: sum = sum + check(tree(i, depth))
+69                 '    78  load sum
+65                 '    79  load i
+62                 '    80  load depth
+0c 88              '    81  call 219
+0c 6b              '    83  call 192
+22                 '    85  +
+89                 '    86  store sum
+' benchmarks/binary_trees.bas:36: used = kept
+66                 '    87  load kept
+80                 '    88  store used
+' benchmarks/binary_trees.bas:37: sum = sum + check(tree(-i, depth))
+69                 '    89  load sum
+65                 '    90  load i
+21                 '    91  change the sign
+62                 '    92  load depth
+0c 7c              '    93  call 219
+0c 5f              '    95  call 192
+22                 '    97  +
+89                 '    98  store sum
+' benchmarks/binary_trees.bas:38: used = kept
+66                 '    99  load kept
+80                 '   100  store used
+' benchmarks/binary_trees.bas:39: next
+64                 '   101  load iterations
+a5 e6              '   102  next i, back to 78
+' benchmarks/binary_trees.bas:40: print iterations * 2; "trees of depth"; depth; "check:"; sum
+64                 '   104  load iterations
+32                 '   105  number 2
+24                 '   106  *
+73                 '   107  print number
+0f 0e 74 72 65 65  '   108  text "trees of depth"
+73 20 6f 66 20 64
+65 70 74 68
+78                 '   124  print text
+62                 '   125  load depth
+73                 '   126  print number
+5b 63 68 65 63 6b  '   127  text "check:"
+3a
+78                 '   134  print text
+69                 '   135  load sum
+73                 '   136  print number
+79                 '   137  print line
+' benchmarks/binary_trees.bas:41: iterations = iterations \ 4
+64                 '   138  load iterations
+34                 '   139  number 4
+25                 '   140  \
+84                 '   141  store iterations
+' benchmarks/binary_trees.bas:42: next
+32                 '   142  number 2
+92                 '   143  add to depth
+62                 '   144  load depth
+39                 '   145  number 9
+2c                 '   146  >
+19 b5              '   147  if false, jump to 74
+' benchmarks/binary_trees.bas:44: print "long lived tree of depth"; max.depth; "check:"; check(long.lived)
+0f 18 6c 6f 6e 67  '   149  text "long lived tree of depth"
+20 6c 69 76 65 64
+20 74 72 65 65 20
+6f 66 20 64 65 70
+74 68
+78                 '   175  print text
+39                 '   176  number 9
+73                 '   177  print number
+5b 63 68 65 63 6b  '   178  text "check:"
+3a
+78                 '   185  print text
+68                 '   186  load long.lived
+0c 03              '   187  call 192
+73                 '   189  print number
+79                 '   190  print line
+' benchmarks/binary_trees.bas:64: end function
+00                 '   191  end
+
+' procedure check
+01 8c              '   192  arguments: 1, own variables: 0, cells for calculations: 3, gives a value
+' benchmarks/binary_trees.bas:59: if left(node) = 0 then
+c3                 '   194  load own 0, number 1
+23                 '   195  -
+98                 '   196  load element of array 0
+1c 04              '   197  if true, jump to 203
+' benchmarks/binary_trees.bas:61: else
+c3                 '   199  load own 0, number 1
+23                 '   200  -
+9a                 '   201  load element of array 1
+17                 '   202  leave with the value
+' benchmarks/binary_trees.bas:64: end function
+c3                 '   203  load own 0, number 1
+23                 '   204  -
+9a                 '   205  load element of array 1
+c3                 '   206  load own 0, number 1
+23                 '   207  -
+98                 '   208  load element of array 0
+0d ed              '   209  call 192
+22                 '   211  +
+c3                 '   212  load own 0, number 1
+23                 '   213  -
+9c                 '   214  load element of array 2
+0d e7              '   215  call 192
+23                 '   217  -
+17                 '   218  leave with the value
+
+' procedure tree
+12 8c              '   219  arguments: 2, own variables: 1, cells for calculations: 3, gives a value
+' benchmarks/binary_trees.bas:47: used = used + 1
+f0                 '   221  number 1, add to used
+' benchmarks/binary_trees.bas:48: node = used
+60                 '   222  load used
+8b                 '   223  store own 2
+' benchmarks/binary_trees.bas:49: items(node) = item
+63                 '   224  load own 0
+c0                 '   225  load used, number 1
+23                 '   226  -
+9b                 '   227  store element of array 1
+' benchmarks/binary_trees.bas:50: left(node) = 0
+30                 '   228  number 0
+c0                 '   229  load used, number 1
+23                 '   230  -
+99                 '   231  store element of array 0
+' benchmarks/binary_trees.bas:51: if depth > 0 then
+bf                 '   232  load own 1, number 0
+d4 18              '   233  >, if false, jump to 259
+' benchmarks/binary_trees.bas:52: left(node) = tree(item * 2 - 1, depth - 1)
+63                 '   235  load own 0
+32                 '   236  number 2
+24                 '   237  *
+31                 '   238  number 1
+23                 '   239  -
+c7                 '   240  load own 1, number 1
+23                 '   241  -
+0d e7              '   242  call 219
+6b                 '   244  load own 2
+31                 '   245  number 1
+23                 '   246  -
+99                 '   247  store element of array 0
+' benchmarks/binary_trees.bas:53: right(node) = tree(item * 2, depth - 1)
+63                 '   248  load own 0
+32                 '   249  number 2
+24                 '   250  *
+c7                 '   251  load own 1, number 1
+23                 '   252  -
+0d dc              '   253  call 219
+6b                 '   255  load own 2
+31                 '   256  number 1
+23                 '   257  -
+9d                 '   258  store element of array 2
+' benchmarks/binary_trees.bas:54: end if
+' benchmarks/binary_trees.bas:55: tree = node
+6b                 '   259  load own 2
+17                 '   260  leave with the value
+
+db 5a e2 5b        '   261  the checksum, and so the name of this program: 5be25adb

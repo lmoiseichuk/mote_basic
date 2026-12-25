@@ -1,0 +1,116 @@
+' 105 bytes of flash, 84 bytes of memory
+
+a1                 '     0  a program, version 1 of the bytecode
+69 00              '     1  105 bytes
+05                 '     3  cells for the stack: 5
+03                 '     4  arrays: 3, stubs: 0
+0a 00              '     5  cells for variables: 10
+0c 00              '     7  array 0 with 2 elements ends here
+0e 00              '     9  array 1 with 2 elements ends here
+10 00              '    11  array 2 with 2 elements ends here
+
+' benchmarks/method_call.bas:20: state(simple) = -1
+31                 '    13  number 1
+21                 '    14  change the sign
+30                 '    15  number 0
+99                 '    16  store element of array 0
+' benchmarks/method_call.bas:21: for i = 1 to presses
+e8                 '    17  number 1, store i
+' benchmarks/method_call.bas:42: state(switch) = not state(switch)
+b2                 '    18  load toggle.switch, load element of array 0
+20                 '    19  not
+62                 '    20  load toggle.switch
+99                 '    21  store element of array 0
+b4                 '    22  load toggle.switch, load element of array 0
+20                 '    23  not
+64                 '    24  load toggle.switch
+99                 '    25  store element of array 0
+b5                 '    26  load toggle.switch, load element of array 0
+20                 '    27  not
+65                 '    28  load toggle.switch
+99                 '    29  store element of array 0
+' benchmarks/method_call.bas:38: value = state(switch)
+b6                 '    30  load value.switch, load element of array 0
+8a                 '    31  store value.value
+' benchmarks/method_call.bas:25: next
+10 64              '    32  number 10000
+a0 ee              '    34  next i, back to 18
+' benchmarks/method_call.bas:26: print last; value(simple)
+6a                 '    36  load value.value
+73                 '    37  print number
+6c                 '    38  load value.switch
+98                 '    39  load element of array 0
+73                 '    40  print number
+79                 '    41  print line
+' benchmarks/method_call.bas:28: state(nth) = -1
+31                 '    42  number 1
+21                 '    43  change the sign
+31                 '    44  number 1
+99                 '    45  store element of array 0
+' benchmarks/method_call.bas:29: count.max(nth) = 3
+33                 '    46  number 3
+31                 '    47  number 1
+9d                 '    48  store element of array 2
+' benchmarks/method_call.bas:30: for i = 1 to presses
+e8                 '    49  number 1, store i
+' benchmarks/method_call.bas:31: last = value(toggle.nth(nth))
+31                 '    50  number 1
+0c 17              '    51  call 76
+98                 '    53  load element of array 0
+89                 '    54  store last
+' benchmarks/method_call.bas:32: last = value(toggle.nth(nth))
+31                 '    55  number 1
+0c 12              '    56  call 76
+98                 '    58  load element of array 0
+89                 '    59  store last
+' benchmarks/method_call.bas:38: value = state(switch)
+31                 '    60  number 1
+0c 0d              '    61  call 76
+98                 '    63  load element of array 0
+88                 '    64  store value.value
+' benchmarks/method_call.bas:34: next
+10 64              '    65  number 10000
+a0 ed              '    67  next i, back to 50
+' benchmarks/method_call.bas:35: print last; value(nth)
+68                 '    69  load value.value
+73                 '    70  print number
+e9                 '    71  number 1, store value.switch
+b1                 '    72  load value.switch, load element of array 0
+73                 '    73  print number
+79                 '    74  print line
+' benchmarks/method_call.bas:54: end function
+00                 '    75  end
+
+' procedure toggle.nth
+01 88              '    76  arguments: 1, own variables: 0, cells for calculations: 2, gives a value
+' benchmarks/method_call.bas:47: count(switch) = count(switch) + 1
+63                 '    78  load own 0
+9a                 '    79  load element of array 1
+31                 '    80  number 1
+22                 '    81  +
+63                 '    82  load own 0
+9b                 '    83  store element of array 1
+' benchmarks/method_call.bas:48: if count(switch) >= count.max(switch) then
+63                 '    84  load own 0
+9a                 '    85  load element of array 1
+63                 '    86  load own 0
+9c                 '    87  load element of array 2
+d6 09              '    88  >=, if false, jump to 99
+' benchmarks/method_call.bas:50: count(switch) = 0
+30                 '    90  number 0
+63                 '    91  load own 0
+9b                 '    92  store element of array 1
+' benchmarks/method_call.bas:42: state(switch) = not state(switch)
+b3                 '    93  load own 0, load element of array 0
+20                 '    94  not
+63                 '    95  load own 0
+99                 '    96  store element of array 0
+' benchmarks/method_call.bas:43: toggle = switch
+63                 '    97  load own 0
+17                 '    98  leave with the value
+' benchmarks/method_call.bas:51: else
+' benchmarks/method_call.bas:54: end function
+63                 '    99  load own 0
+17                 '   100  leave with the value
+
+77 42 ad 57        '   101  the checksum, and so the name of this program: 57ad4277

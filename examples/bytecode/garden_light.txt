@@ -1,0 +1,174 @@
+' 177 bytes of flash, 120 bytes of memory
+
+a1                 '     0  a program, version 1 of the bytecode
+b1 00              '     1  177 bytes
+05                 '     3  cells for the stack: 5
+01                 '     4  arrays: 1, stubs: 0
+08 00              '     5  cells for variables: 8
+19 00              '     7  array 0 with 17 elements ends here
+
+07 8b 00           '     9  read the data from 139 on
+' examples/garden_light.bas:22: for i = 0 to full
+' examples/garden_light.bas:23: read curve(i)
+01                 '    12  next data value
+69                 '    13  load i
+99                 '    14  store element of array 0
+' examples/garden_light.bas:24: next
+40 10              '    15  number 16
+15 09 f8           '    17  next i, back to 12
+' examples/garden_light.bas:26: do
+' examples/garden_light.bas:28: l = (l * 3 + adc.read(light)) \ 4
+61                 '    20  load l
+33                 '    21  number 3
+24                 '    22  *
+ce                 '    23  number 6, adc.read
+22                 '    24  +
+34                 '    25  number 4
+25                 '    26  \
+81                 '    27  store l
+' examples/garden_light.bas:30: if night = 0 and l < dusk then
+ba                 '    28  load night, number 0
+2a                 '    29  =
+61                 '    30  load l
+40 fa              '    31  number 250
+29                 '    33  <
+d0 08              '    34  and, if false, jump to 44
+' examples/garden_light.bas:31: night = 1
+ea                 '    36  number 1, store night
+' examples/garden_light.bas:32: lit = evening
+10 90              '    37  number 14400
+84                 '    39  store lit
+' examples/garden_light.bas:33: radio.send "dusk", l
+3e                 '    40  number 14
+a9                 '    41  load l, radio.send
+' examples/garden_light.bas:34: elseif night = 1 and l > dawn then
+08 0c              '    42  jump to 56
+c2                 '    44  load night, number 1
+2a                 '    45  =
+61                 '    46  load l
+4b                 '    47  number 400
+2c                 '    48  >
+d0 05              '    49  and, if false, jump to 56
+' examples/garden_light.bas:35: night = 0
+da                 '    51  number 0, store night
+' examples/garden_light.bas:36: lit = 0
+dc                 '    52  number 0, store lit
+' examples/garden_light.bas:37: radio.send "dawn", visitors
+3f                 '    53  number 15
+a8                 '    54  load visitors, radio.send
+' examples/garden_light.bas:38: visitors = 0
+d8                 '    55  number 0, store visitors
+' examples/garden_light.bas:39: end if
+' examples/garden_light.bas:41: if night then
+62                 '    56  load night
+18 35              '    57  if false, jump to 112
+' examples/garden_light.bas:42: if pin.read(motion) then
+fe d2              '    59  number 210, pin.read
+18 07              '    61  if false, jump to 70
+' examples/garden_light.bas:43: if bright = 0 then visitors = visitors + 1
+65                 '    63  load bright
+1c 01              '    64  if true, jump to 67
+f0                 '    66  number 1, add to visitors
+' examples/garden_light.bas:44: bright = bright.time
+40 2d              '    67  number 45
+85                 '    69  store bright
+' examples/garden_light.bas:45: end if
+' examples/garden_light.bas:47: wanted = 0
+e0                 '    70  number 0, store wanted
+' examples/garden_light.bas:48: if lit > 0 then
+bc                 '    71  load lit, number 0
+d4 05              '    72  >, if false, jump to 79
+' examples/garden_light.bas:49: lit = lit - 1
+31                 '    74  number 1
+21                 '    75  change the sign
+94                 '    76  add to lit
+' examples/garden_light.bas:50: wanted = dimmed
+35                 '    77  number 5
+88                 '    78  store wanted
+' examples/garden_light.bas:51: end if
+' examples/garden_light.bas:52: if bright > 0 then
+bd                 '    79  load bright, number 0
+d4 06              '    80  >, if false, jump to 88
+' examples/garden_light.bas:53: bright = bright - 1
+31                 '    82  number 1
+21                 '    83  change the sign
+95                 '    84  add to bright
+' examples/garden_light.bas:54: wanted = full
+40 10              '    85  number 16
+88                 '    87  store wanted
+' examples/garden_light.bas:55: end if
+' examples/garden_light.bas:56: if adc.read(battery) < weak then wanted = wanted \ 2
+c9                 '    88  number 1, adc.read
+47 9e              '    89  number 1950
+d1 04              '    91  <, if false, jump to 97
+68                 '    93  load wanted
+32                 '    94  number 2
+25                 '    95  \
+88                 '    96  store wanted
+' examples/garden_light.bas:57: call fade(wanted)
+68                 '    97  load wanted
+0c 13              '    98  call 119
+' examples/garden_light.bas:60: if wanted > 0 then time.pause 1000 else sleep 1
+68                 '   100  load wanted
+30                 '   101  number 0
+d4 04              '   102  >, if false, jump to 108
+51                 '   104  number 1000
+75                 '   105  time.pause
+09 a8              '   106  jump to 20
+31                 '   108  number 1
+77                 '   109  sleep
+' examples/garden_light.bas:61: else
+09 a4              '   110  jump to 20
+' examples/garden_light.bas:62: call fade(0)
+30                 '   112  number 0
+0c 04              '   113  call 119
+' examples/garden_light.bas:63: sleep 60
+ff 3c              '   115  number 60, sleep
+' examples/garden_light.bas:65: loop
+09 9d              '   117  jump to 20
+
+' procedure fade
+01 08              '   119  arguments: 1, own variables: 0, cells for calculations: 2
+' examples/garden_light.bas:73: do while level <> wanted
+08 0a              '   121  jump to 133
+' examples/garden_light.bas:74: level = level + sgn(wanted - level)
+63                 '   123  load own 0
+66                 '   124  load level
+23                 '   125  -
+1f                 '   126  sgn
+96                 '   127  add to level
+' examples/garden_light.bas:75: dac.write dimmer, curve(level)
+30                 '   128  number 0
+b6                 '   129  load level, load element of array 0
+7e                 '   130  dac.write
+' examples/garden_light.bas:76: time.pause 40
+fd 28              '   131  number 40, time.pause
+' examples/garden_light.bas:77: loop
+66                 '   133  load level
+63                 '   134  load own 0
+2a                 '   135  =
+19 f1              '   136  if false, jump to 123
+' examples/garden_light.bas:78: end sub
+03                 '   138  leave
+
+' data
+30                 '   139  number 0
+33                 '   140  number 3
+3c                 '   141  number 12
+40 1e              '   142  number 30
+40 3c              '   144  number 60
+40 6b              '   146  number 107
+40 ad              '   148  number 173
+41 06              '   150  number 262
+41 79              '   152  number 377
+42 09              '   154  number 521
+42 b9              '   156  number 697
+43 8d              '   158  number 909
+44 87              '   160  number 1159
+45 aa              '   162  number 1450
+46 fa              '   164  number 1786
+05 7a 08           '   166  number 2170
+05 ff 0f           '   169  number 4095
+00                 '   172  end
+
+0b e9 90 1e        '   173  the checksum, and so the name of this program: 1e90e90b

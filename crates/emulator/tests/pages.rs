@@ -6,8 +6,6 @@ use mote_emulator::board::{Board, Style};
 use mote_emulator::files::{empty, list, with_wishes};
 use mote_emulator::flash::CHIPS;
 use mote_emulator::image::used;
-use mote_emulator::listing;
-use mote_emulator::load::Loaded;
 use mote_emulator::run::{run, Limits};
 use mote_machine::function::{Argument, FUNCTIONS};
 use mote_machine::instruction as code;
@@ -213,23 +211,12 @@ fn the_page_has_all_device_functions() {
     assert_eq!(on_page, in_code);
 }
 
+/// The page shows the stored listing, and another test looks after that one.
 #[test]
 fn the_page_shows_the_example_as_it_is() {
-    let translation = translate("plant.bas", PLANT, &list_of_names).unwrap();
-    let loaded = Loaded {
-        bytes: translation.bytes,
-        files: translation.files,
-        lines: translation.lines,
-        variables: translation.variables,
-        ..Loaded::default()
-    };
-    let program = match Program::open(&loaded.bytes) {
-        Ok(program) => program,
-        Err(fault) => panic!("{fault:?}"),
-    };
     let (_, example) = BYTECODE.split_once("\n## An example\n").unwrap();
     let listing = example.split("```").nth(1).unwrap();
-    assert_eq!(listing.trim_start(), listing::list(&program, &loaded));
+    assert_eq!(listing.trim_start(), include_str!("../../../examples/bytecode/plant.txt"));
 }
 
 /// The README shows `mote` at work. This starts the real command with the same words.

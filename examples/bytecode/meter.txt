@@ -1,0 +1,54 @@
+' 71 bytes of flash, 28 bytes of memory
+
+a1                 '     0  a program, version 1 of the bytecode
+47 00              '     1  71 bytes
+03                 '     3  cells for the stack: 3
+00                 '     4  arrays: 0, stubs: 0
+04 00              '     5  cells for variables: 4
+
+' examples/meter.bas:15: file.create "data", 15
+59 64 61 74 61     '     7  text "data"
+3f                 '    12  number 15
+11 30              '    13  file.create
+' examples/meter.bas:16: total = file.read("data", litres)
+59 64 61 74 61     '    15  text "data"
+31                 '    20  number 1
+11 b0              '    21  file.read
+80                 '    23  store total
+' examples/meter.bas:18: do
+' examples/meter.bas:19: for i = 1 to tenths
+ea                 '    24  number 1, store i
+' examples/meter.bas:20: level = pin.read(contact)
+fe c1              '    25  number 193, pin.read
+81                 '    27  store level
+' examples/meter.bas:21: if level < last then total = total + 1
+61                 '    28  load level
+64                 '    29  load last
+d1 01              '    30  <, if false, jump to 33
+f0                 '    32  number 1, add to total
+' examples/meter.bas:22: last = level
+61                 '    33  load level
+84                 '    34  store last
+' examples/meter.bas:23: time.pause 100
+48                 '    35  number 100
+75                 '    36  time.pause
+' examples/meter.bas:24: next
+06 a0 8c 00 00     '    37  number 36000
+a2 ed              '    42  next i, back to 25
+' examples/meter.bas:26: radio.send "litres", total
+40 26              '    44  number 38
+a8                 '    46  load total, radio.send
+' examples/meter.bas:27: file.write "data", litres, total
+59 64 61 74 61     '    47  text "data"
+31                 '    52  number 1
+60                 '    53  load total
+11 40              '    54  file.write
+' examples/meter.bas:28: file.write "data", starts, 0  ' this main works, so boot goes on starting it
+59 64 61 74 61     '    56  text "data"
+30                 '    61  number 0
+30                 '    62  number 0
+11 40              '    63  file.write
+' examples/meter.bas:29: loop
+09 d5              '    65  jump to 24
+
+9b a9 54 bf        '    67  the checksum, and so the name of this program: bf54a99b

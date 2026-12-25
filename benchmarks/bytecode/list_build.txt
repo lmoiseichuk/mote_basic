@@ -1,0 +1,43 @@
+' 45 bytes of flash, 40020 bytes of memory
+
+a1                 '     0  a program, version 1 of the bytecode
+2d 00              '     1  45 bytes
+02                 '     3  cells for the stack: 2
+01                 '     4  arrays: 1, stubs: 0
+03 00              '     5  cells for variables: 3
+13 27              '     7  array 0 with 10000 elements ends here
+
+' benchmarks/list_build.bas:15: for first = 0 to elements - 1 step size
+' benchmarks/list_build.bas:16: for i = 0 to size - 1
+d8                 '     9  number 0, store i
+' benchmarks/list_build.bas:17: list(i) = first + i
+61                 '    10  load first
+60                 '    11  load i
+22                 '    12  +
+60                 '    13  load i
+99                 '    14  store element of array 0
+' benchmarks/list_build.bas:18: next
+05 0f 27           '    15  number 9999
+a0 f6              '    18  next i, back to 10
+' benchmarks/list_build.bas:19: for i = 0 to size - 1
+d8                 '    20  number 0, store i
+' benchmarks/list_build.bas:20: sum = sum + list(i)
+b0                 '    21  load i, load element of array 0
+92                 '    22  add to sum
+' benchmarks/list_build.bas:21: next
+05 0f 27           '    23  number 9999
+a0 f9              '    26  next i, back to 21
+' benchmarks/list_build.bas:22: next
+10 64              '    28  number 10000
+91                 '    30  add to first
+61                 '    31  load first
+10 64              '    32  number 10000
+2e                 '    34  >=
+19 e4              '    35  if false, jump to 9
+' benchmarks/list_build.bas:23: print sum
+62                 '    37  load sum
+73                 '    38  print number
+79                 '    39  print line
+00                 '    40  end
+
+3f bd 96 af        '    41  the checksum, and so the name of this program: af96bd3f

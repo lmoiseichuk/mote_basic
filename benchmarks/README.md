@@ -76,7 +76,8 @@ stays the same. Smaller trees are less work.
 Bytes of the four programs and of the [examples](../examples/README.md). The native code is C, built with GCC for small code.
 The functions that a program calls are not counted, on either side, and that includes the compiler's own for
 multiplying and dividing: a firmware has them once. [`native/sizes.sh`](native/sizes.sh) measures all this and writes
-the table.
+the table. The bytecode itself is in the folder [`bytecode`](bytecode) beside the programs, with a listing that says what every
+byte does.
 
 | in bytes | lines | as text | bytecode | native, CH32V003 | CH32V002 | CH32X035, ESP32-C6 |
 |---|---|---|---|---|---|---|

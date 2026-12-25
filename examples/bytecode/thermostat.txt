@@ -1,0 +1,175 @@
+' 181 bytes of flash, 56 bytes of memory
+
+a1                 '     0  a program, version 1 of the bytecode
+b5 00              '     1  181 bytes
+04                 '     3  cells for the stack: 4
+00                 '     4  arrays: 0, stubs: 0
+0a 00              '     5  cells for variables: 10
+
+07 94 00           '     7  read the data from 148 on
+' examples/thermostat.bas:20: do
+' examples/thermostat.bas:21: t = temperature(adc.read(sensor))
+c9                 '    10  number 1, adc.read
+88                 '    11  store temperature.x
+' examples/thermostat.bas:55: restore
+07 94 00           '    12  read the data from 148 on
+' examples/thermostat.bas:56: read x1, t1
+01                 '    15  next data value
+86                 '    16  store temperature.x1
+01                 '    17  next data value
+89                 '    18  store temperature.t1
+' examples/thermostat.bas:57: if x > x1 or x < 774 then
+68                 '    19  load temperature.x
+66                 '    20  load temperature.x1
+2c                 '    21  >
+68                 '    22  load temperature.x
+43 06              '    23  number 774
+29                 '    25  <
+d7 04              '    26  or, if false, jump to 32
+' examples/thermostat.bas:58: temperature = broken
+51                 '    28  number 1000
+21                 '    29  change the sign
+08 15              '    30  jump to 53
+' examples/thermostat.bas:60: end if
+' examples/thermostat.bas:62: do
+' examples/thermostat.bas:63: read x2, t2
+01                 '    32  next data value
+8a                 '    33  store temperature.x2
+01                 '    34  next data value
+8c                 '    35  store temperature.t2
+' examples/thermostat.bas:64: if x >= x2 then
+68                 '    36  load temperature.x
+6a                 '    37  load temperature.x2
+d6 10              '    38  >=, if false, jump to 56
+' examples/thermostat.bas:65: temperature = t1 + (t2 - t1) * (x1 - x) \ (x1 - x2)
+69                 '    40  load temperature.t1
+6c                 '    41  load temperature.t2
+69                 '    42  load temperature.t1
+23                 '    43  -
+66                 '    44  load temperature.x1
+68                 '    45  load temperature.x
+23                 '    46  -
+24                 '    47  *
+66                 '    48  load temperature.x1
+6a                 '    49  load temperature.x2
+23                 '    50  -
+25                 '    51  \
+22                 '    52  +
+85                 '    53  store temperature.temperature
+08 06              '    54  jump to 62
+' examples/thermostat.bas:67: end if
+' examples/thermostat.bas:68: x1 = x2
+6a                 '    56  load temperature.x2
+86                 '    57  store temperature.x1
+' examples/thermostat.bas:69: t1 = t2
+6c                 '    58  load temperature.t2
+89                 '    59  store temperature.t1
+' examples/thermostat.bas:70: loop
+09 e2              '    60  jump to 32
+' examples/thermostat.bas:21: t = temperature(adc.read(sensor))
+' examples/thermostat.bas:23: if t = broken then
+65                 '    62  load temperature.temperature
+51                 '    63  number 1000
+21                 '    64  change the sign
+d2 0a              '    65  =, if false, jump to 77
+' examples/thermostat.bas:24: pin.write heater, 0
+fa c4              '    67  number 196, pin.low
+' examples/thermostat.bas:25: radio.send "sensor broken", 1
+40 29              '    69  number 41
+31                 '    71  number 1
+70                 '    72  radio.send
+' examples/thermostat.bas:26: sleep 60
+40 3c              '    73  number 60
+08 44              '    75  jump to 145
+' examples/thermostat.bas:28: target = lowest + adc.read(knob) * 100 \ 4096
+ca                 '    77  number 2, adc.read
+48                 '    78  number 100
+24                 '    79  *
+05 00 10           '    80  number 4096
+25                 '    83  \
+40 96              '    84  number 150
+22                 '    86  +
+80                 '    87  store target
+' examples/thermostat.bas:29: if adc.read(light) < dark then target = target - night.drop
+ce                 '    88  number 6, adc.read
+4a                 '    89  number 300
+d1 04              '    90  <, if false, jump to 96
+05 d8 ff           '    92  number -40
+90                 '    95  add to target
+' examples/thermostat.bas:31: if t < target - hysteresis then burning = 1
+65                 '    96  load temperature.temperature
+60                 '    97  load target
+33                 '    98  number 3
+23                 '    99  -
+d1 01              '   100  <, if false, jump to 103
+ea                 '   102  number 1, store burning
+' examples/thermostat.bas:32: if t > target + hysteresis then burning = 0
+65                 '   103  load temperature.temperature
+60                 '   104  load target
+33                 '   105  number 3
+22                 '   106  +
+d4 01              '   107  >, if false, jump to 110
+da                 '   109  number 0, store burning
+' examples/thermostat.bas:33: pin.write heater, burning
+40 c4              '   110  number 196
+62                 '   112  load burning
+7a                 '   113  pin.write
+' examples/thermostat.bas:34: pin.write led, burning
+40 d2              '   114  number 210
+62                 '   116  load burning
+7a                 '   117  pin.write
+' examples/thermostat.bas:37: if burning then heating = heating + 1
+62                 '   118  load burning
+18 01              '   119  if false, jump to 122
+f1                 '   121  number 1, add to heating
+' examples/thermostat.bas:38: ticks = ticks + 1
+f4                 '   122  number 1, add to ticks
+' examples/thermostat.bas:39: if ticks >= 30 then
+64                 '   123  load ticks
+40 1e              '   124  number 30
+d6 10              '   126  >=, if false, jump to 144
+' examples/thermostat.bas:40: radio.send "temperature", t
+40 2a              '   128  number 42
+ad                 '   130  load temperature.temperature, radio.send
+' examples/thermostat.bas:41: radio.send "target", target
+40 2b              '   131  number 43
+a8                 '   133  load target, radio.send
+' examples/thermostat.bas:42: radio.send "heating", heating * 100 \ ticks
+40 2c              '   134  number 44
+61                 '   136  load heating
+48                 '   137  number 100
+24                 '   138  *
+64                 '   139  load ticks
+25                 '   140  \
+70                 '   141  radio.send
+' examples/thermostat.bas:43: ticks = 0
+dc                 '   142  number 0, store ticks
+' examples/thermostat.bas:44: heating = 0
+d9                 '   143  number 0, store heating
+' examples/thermostat.bas:45: end if
+' examples/thermostat.bas:46: sleep 10
+3a                 '   144  number 10
+77                 '   145  sleep
+' examples/thermostat.bas:48: loop
+09 76              '   146  jump to 10
+
+' data
+05 1a 0d           '   148  number 3354
+05 9c ff           '   151  number -100
+05 95 0b           '   154  number 2965
+30                 '   157  number 0
+05 ab 09           '   158  number 2475
+48                 '   161  number 100
+47 9d              '   162  number 1949
+49                 '   164  number 200
+45 ba              '   165  number 1466
+4a                 '   167  number 300
+44 30              '   168  number 1072
+4b                 '   170  number 400
+43 06              '   171  number 774
+4c                 '   173  number 500
+30                 '   174  number 0
+30                 '   175  number 0
+00                 '   176  end
+
+ef 71 7d 6c        '   177  the checksum, and so the name of this program: 6c7d71ef

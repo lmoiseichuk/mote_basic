@@ -1,0 +1,130 @@
+' 142 bytes of flash, 300 bytes of memory
+
+a1                 '     0  a program, version 1 of the bytecode
+8e 00              '     1  142 bytes
+04                 '     3  cells for the stack: 4
+01                 '     4  arrays: 1, stubs: 0
+07 00              '     5  cells for variables: 7
+47 00              '     7  array 0 with 64 elements ends here
+
+' examples/chart.bas:16: low = 9999
+05 0f 27           '     9  number 9999
+81                 '    12  store low
+' examples/chart.bas:17: high = -9999
+05 f1 d8           '    13  number -9999
+82                 '    16  store high
+' examples/chart.bas:19: do
+' examples/chart.bas:20: t = adc.read(sensor) * supply \ 4096 - 500
+c9                 '    17  number 1, adc.read
+10 21              '    18  number 3300
+24                 '    20  *
+05 00 10           '    21  number 4096
+25                 '    24  \
+4c                 '    25  number 500
+23                 '    26  -
+88                 '    27  store t
+' examples/chart.bas:21: if t < low then low = t
+68                 '    28  load t
+61                 '    29  load low
+d1 02              '    30  <, if false, jump to 34
+68                 '    32  load t
+81                 '    33  store low
+' examples/chart.bas:22: if t > high then high = t
+68                 '    34  load t
+62                 '    35  load high
+d4 02              '    36  >, if false, jump to 40
+68                 '    38  load t
+82                 '    39  store high
+' examples/chart.bas:25: history(n) = t
+68                 '    40  load t
+64                 '    41  load n
+99                 '    42  store element of array 0
+' examples/chart.bas:26: n = (n + 1) mod 64
+c4                 '    43  load n, number 1
+22                 '    44  +
+40 40              '    45  number 64
+26                 '    47  mod
+84                 '    48  store n
+' examples/chart.bas:28: screen.clear
+11 10              '    49  screen.clear
+' examples/chart.bas:29: screen.text 0, 0, "now"
+30                 '    51  number 0
+30                 '    52  number 0
+58 6e 6f 77        '    53  text "now"
+7c                 '    57  screen.text
+' examples/chart.bas:30: screen.number column, 0, t
+40 28              '    58  number 40
+30                 '    60  number 0
+68                 '    61  load t
+7b                 '    62  screen.number
+' examples/chart.bas:31: screen.text 0, 8, "min"
+30                 '    63  number 0
+38                 '    64  number 8
+58 6d 69 6e        '    65  text "min"
+7c                 '    69  screen.text
+' examples/chart.bas:32: screen.number column, 8, low
+40 28              '    70  number 40
+38                 '    72  number 8
+61                 '    73  load low
+7b                 '    74  screen.number
+' examples/chart.bas:33: screen.text 0, 16, "max"
+30                 '    75  number 0
+40 10              '    76  number 16
+58 6d 61 78        '    78  text "max"
+7c                 '    82  screen.text
+' examples/chart.bas:34: screen.number column, 16, high
+40 28              '    83  number 40
+40 10              '    85  number 16
+62                 '    87  load high
+7b                 '    88  screen.number
+' examples/chart.bas:37: range = high - low
+62                 '    89  load high
+61                 '    90  load low
+23                 '    91  -
+85                 '    92  store range
+' examples/chart.bas:38: if range < 10 then range = 10
+65                 '    93  load range
+3a                 '    94  number 10
+d1 02              '    95  <, if false, jump to 99
+3a                 '    97  number 10
+85                 '    98  store range
+' examples/chart.bas:39: for i = 0 to last
+de                 '    99  number 0, store i
+' examples/chart.bas:40: height = (history((n + i) mod 64) - low) * 40 \ range
+64                 '   100  load n
+66                 '   101  load i
+22                 '   102  +
+40 40              '   103  number 64
+26                 '   105  mod
+98                 '   106  load element of array 0
+61                 '   107  load low
+23                 '   108  -
+40 28              '   109  number 40
+24                 '   111  *
+65                 '   112  load range
+25                 '   113  \
+80                 '   114  store height
+' examples/chart.bas:41: if height > 0 then screen.box i * 2, 64 - height, 1, height
+b8                 '   115  load height, number 0
+d4 0a              '   116  >, if false, jump to 128
+66                 '   118  load i
+32                 '   119  number 2
+24                 '   120  *
+40 40              '   121  number 64
+60                 '   123  load height
+23                 '   124  -
+31                 '   125  number 1
+60                 '   126  load height
+7f                 '   127  screen.box
+' examples/chart.bas:42: next
+40 3f              '   128  number 63
+a6 e0              '   130  next i, back to 100
+' examples/chart.bas:44: screen.show
+11 11              '   132  screen.show
+' examples/chart.bas:45: time.pause 1000
+51                 '   134  number 1000
+75                 '   135  time.pause
+' examples/chart.bas:46: loop
+09 87              '   136  jump to 17
+
+b3 14 e1 3f        '   138  the checksum, and so the name of this program: 3fe114b3

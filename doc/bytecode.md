@@ -269,31 +269,31 @@ a1                 '     0  a program, version 1 of the bytecode
 02 00              '     5  cells for variables: 2
 04 e7 03           '     7  999 without adc.read
 
-' plant.bas:13: do
-' plant.bas:14: total = 0
+' examples/plant.bas:13: do
+' examples/plant.bas:14: total = 0
 d8                 '    10  number 0, store total
-' plant.bas:15: for i = 1 to 8
+' examples/plant.bas:15: for i = 1 to 8
 e9                 '    11  number 1, store i
-' plant.bas:16: total = total + adc.read(probe)
+' examples/plant.bas:16: total = total + adc.read(probe)
 ca                 '    12  number 2, adc.read
 90                 '    13  add to total
-' plant.bas:17: next
+' examples/plant.bas:17: next
 38                 '    14  number 8
 a1 fb              '    15  next i, back to 12
-' plant.bas:18: radio.send "moisture", total \ 8
+' examples/plant.bas:18: radio.send "moisture", total \ 8
 31                 '    17  number 1
 60                 '    18  load total
 38                 '    19  number 8
 25                 '    20  \
 70                 '    21  radio.send
-' plant.bas:19: radio.send "battery", adc.read(battery)
+' examples/plant.bas:19: radio.send "battery", adc.read(battery)
 30                 '    22  number 0
 cb                 '    23  number 3, adc.read
 70                 '    24  radio.send
-' plant.bas:20: sleep 3600
+' examples/plant.bas:20: sleep 3600
 10 24              '    25  number 3600
 77                 '    27  sleep
-' plant.bas:21: loop
+' examples/plant.bas:21: loop
 09 ec              '    28  jump to 10
 
 aa 19 73 05        '    30  the checksum, and so the name of this program: 057319aa

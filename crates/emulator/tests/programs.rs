@@ -209,6 +209,33 @@ fn the_same_text_gives_the_same_bytes() {
     }
 }
 
+/// The folders `bytecode` keep what the translator makes of the examples and the benchmarks. So whoever changes the
+/// translator sees which programs become different, and how.
+#[test]
+fn the_stored_bytecode_is_that_of_today() {
+    let help = "tools/write_bytecode.sh writes these files anew, and git shows what has changed";
+    let mut stored = 0;
+    for source in programs() {
+        let folder = source.parent().unwrap().join("bytecode");
+        let name = source.file_stem().unwrap().to_string_lossy().into_owned();
+        if source.parent().unwrap().ends_with("tests") {
+            continue;
+        }
+        let loaded = load(&source.to_string_lossy()).unwrap();
+        let bytes = fs::read(folder.join(format!("{name}.mote"))).unwrap_or_default();
+        assert!(bytes == loaded.bytes, "{name}.mote: {help}");
+        // The listing has the places as they are seen from the top folder.
+        let top = format!("{}/", repository().display());
+        let listing = listing::list(&open(&loaded.bytes), &loaded).replace(&top, "");
+        let text = fs::read_to_string(folder.join(format!("{name}.txt"))).unwrap_or_default();
+        assert_eq!(text, listing, "{name}.txt: {help}");
+        stored += 2;
+    }
+    // Nothing is left of a program that does not exist any more.
+    let files = |folder: &str| fs::read_dir(repository().join(folder)).unwrap().count();
+    assert_eq!(files("benchmarks/bytecode") + files("examples/bytecode"), stored);
+}
+
 /// A listing without its comments is the program itself, with and without the source.
 #[test]
 fn a_listing_has_every_byte() {

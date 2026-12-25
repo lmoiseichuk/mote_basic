@@ -1,0 +1,203 @@
+' 182 bytes of flash, 48 bytes of memory
+
+a1                 '     0  a program, version 1 of the bytecode
+b6 00              '     1  182 bytes
+03                 '     3  cells for the stack: 3
+00                 '     4  arrays: 0, stubs: 0
+09 00              '     5  cells for variables: 9
+
+' examples/alarm.bas:27: do
+' examples/alarm.bas:28: open.door = pin.read(door)
+fe c1              '     7  number 193, pin.read
+86                 '     9  store open.door
+' examples/alarm.bas:29: moved = pin.read(motion)
+fe c2              '    10  number 194, pin.read
+8a                 '    12  store moved
+' examples/alarm.bas:30: locked = (pin.read(key) = 0)
+fe c3              '    13  number 195, pin.read
+30                 '    15  number 0
+2a                 '    16  =
+88                 '    17  store locked
+' examples/alarm.bas:32: if not locked and state <> idle then
+68                 '    18  load locked
+20                 '    19  not
+b9                 '    20  load state, number 0
+2d                 '    21  <>
+d0 03              '    22  and, if false, jump to 27
+' examples/alarm.bas:33: state = idle
+d9                 '    24  number 0, store state
+' examples/alarm.bas:34: radio.send "off", events
+33                 '    25  number 3
+aa                 '    26  load events, radio.send
+' examples/alarm.bas:35: end if
+' examples/alarm.bas:38: case idle
+61                 '    27  load state
+1c 0e              '    28  if true, jump to 44
+' examples/alarm.bas:39: pin.write siren, 0
+fa d4              '    30  number 212, pin.low
+' examples/alarm.bas:40: pin.write lamp, 0
+fa c4              '    32  number 196, pin.low
+' examples/alarm.bas:41: if locked then
+68                 '    34  load locked
+18 05              '    35  if false, jump to 42
+' examples/alarm.bas:42: state = leaving
+e9                 '    37  number 1, store state
+' examples/alarm.bas:43: countdown = exit.time
+40 1e              '    38  number 30
+80                 '    40  store countdown
+' examples/alarm.bas:44: events = 0
+da                 '    41  number 0, store events
+' examples/alarm.bas:45: end if
+' examples/alarm.bas:47: case leaving                  ' the lamp blinks
+08 6f              '    42  jump to 155
+c1                 '    44  load state, number 1
+d2 21              '    45  =, if false, jump to 80
+' examples/alarm.bas:48: countdown = countdown - 1
+31                 '    47  number 1
+21                 '    48  change the sign
+90                 '    49  add to countdown
+' examples/alarm.bas:49: blink = 1 - blink
+31                 '    50  number 1
+69                 '    51  load blink
+23                 '    52  -
+89                 '    53  store blink
+' examples/alarm.bas:50: pin.write lamp, blink
+40 c4              '    54  number 196
+69                 '    56  load blink
+7a                 '    57  pin.write
+' examples/alarm.bas:51: if countdown = 0 then
+60                 '    58  load countdown
+1c 11              '    59  if true, jump to 78
+' examples/alarm.bas:52: if open.door then
+66                 '    61  load open.door
+18 07              '    62  if false, jump to 71
+' examples/alarm.bas:53: radio.send "door open", 1
+34                 '    64  number 4
+31                 '    65  number 1
+70                 '    66  radio.send
+' examples/alarm.bas:54: countdown = exit.time
+40 1e              '    67  number 30
+08 14              '    69  jump to 91
+' examples/alarm.bas:56: state = armed
+32                 '    71  number 2
+81                 '    72  store state
+' examples/alarm.bas:57: pin.write lamp, 0
+fa c4              '    73  number 196, pin.low
+' examples/alarm.bas:58: radio.send "on", 1
+35                 '    75  number 5
+31                 '    76  number 1
+70                 '    77  radio.send
+' examples/alarm.bas:60: end if
+' examples/alarm.bas:62: case armed
+08 4b              '    78  jump to 155
+61                 '    80  load state
+32                 '    81  number 2
+d2 1b              '    82  =, if false, jump to 111
+' examples/alarm.bas:63: if open.door then
+66                 '    84  load open.door
+18 06              '    85  if false, jump to 93
+' examples/alarm.bas:64: state = entering
+33                 '    87  number 3
+81                 '    88  store state
+' examples/alarm.bas:65: countdown = entry.time
+40 14              '    89  number 20
+08 0c              '    91  jump to 105
+6a                 '    93  load moved
+18 0c              '    94  if false, jump to 108
+' examples/alarm.bas:67: hits = hits + 1           ' a mouse is no burglar: something has to move for three seconds
+f4                 '    96  number 1, add to hits
+' examples/alarm.bas:68: if hits >= 3 then
+64                 '    97  load hits
+33                 '    98  number 3
+d6 05              '    99  >=, if false, jump to 106
+' examples/alarm.bas:69: state = alarm
+34                 '   101  number 4
+81                 '   102  store state
+' examples/alarm.bas:70: countdown = siren.time
+40 b4              '   103  number 180
+80                 '   105  store countdown
+' examples/alarm.bas:71: end if
+' examples/alarm.bas:72: else
+08 2f              '   106  jump to 155
+' examples/alarm.bas:73: hits = 0
+dc                 '   108  number 0, store hits
+' examples/alarm.bas:76: case entering
+08 2c              '   109  jump to 155
+61                 '   111  load state
+33                 '   112  number 3
+d2 0d              '   113  =, if false, jump to 128
+' examples/alarm.bas:77: countdown = countdown - 1
+31                 '   115  number 1
+21                 '   116  change the sign
+90                 '   117  add to countdown
+' examples/alarm.bas:78: if countdown <= 0 then
+b8                 '   118  load countdown, number 0
+d3 05              '   119  <=, if false, jump to 126
+' examples/alarm.bas:79: state = alarm
+34                 '   121  number 4
+81                 '   122  store state
+' examples/alarm.bas:80: countdown = siren.time
+40 b4              '   123  number 180
+80                 '   125  store countdown
+' examples/alarm.bas:81: end if
+' examples/alarm.bas:83: case alarm
+08 1b              '   126  jump to 155
+61                 '   128  load state
+34                 '   129  number 4
+d2 17              '   130  =, if false, jump to 155
+' examples/alarm.bas:84: if countdown = siren.time then
+60                 '   132  load countdown
+40 b4              '   133  number 180
+d2 03              '   135  =, if false, jump to 140
+' examples/alarm.bas:85: events = events + 1
+f2                 '   137  number 1, add to events
+' examples/alarm.bas:86: radio.send "alarm", events
+36                 '   138  number 6
+aa                 '   139  load events, radio.send
+' examples/alarm.bas:87: end if
+' examples/alarm.bas:88: pin.write siren, 1
+f9 d4              '   140  number 212, pin.high
+' examples/alarm.bas:89: pin.write lamp, 1
+f9 c4              '   142  number 196, pin.high
+' examples/alarm.bas:90: countdown = countdown - 1
+31                 '   144  number 1
+21                 '   145  change the sign
+90                 '   146  add to countdown
+' examples/alarm.bas:91: if countdown = 0 then
+60                 '   147  load countdown
+1c 05              '   148  if true, jump to 155
+' examples/alarm.bas:92: pin.write siren, 0
+fa d4              '   150  number 212, pin.low
+' examples/alarm.bas:93: hits = 0
+dc                 '   152  number 0, store hits
+' examples/alarm.bas:94: state = armed
+32                 '   153  number 2
+81                 '   154  store state
+' examples/alarm.bas:95: end if
+' examples/alarm.bas:96: end select
+' examples/alarm.bas:98: seconds = seconds + 1
+f5                 '   155  number 1, add to seconds
+' examples/alarm.bas:99: if seconds = report.every then
+65                 '   156  load seconds
+10 24              '   157  number 3600
+d2 0d              '   159  =, if false, jump to 174
+' examples/alarm.bas:100: seconds = 0
+dd                 '   161  number 0, store seconds
+' examples/alarm.bas:101: radio.send "state", state
+37                 '   162  number 7
+a9                 '   163  load state, radio.send
+' examples/alarm.bas:102: radio.send "battery", 1200& * 4096 \ adc.read(reference)   ' millivolts
+30                 '   164  number 0
+06 00 00 4b 00     '   165  number 4915200
+38                 '   170  number 8
+74                 '   171  adc.read
+25                 '   172  \
+70                 '   173  radio.send
+' examples/alarm.bas:103: end if
+' examples/alarm.bas:104: sleep 1
+31                 '   174  number 1
+77                 '   175  sleep
+' examples/alarm.bas:105: loop
+09 55              '   176  jump to 7
+
+ba df c3 b3        '   178  the checksum, and so the name of this program: b3c3dfba

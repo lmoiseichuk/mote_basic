@@ -1,0 +1,119 @@
+' 99 bytes of flash, 44 bytes of memory
+
+a1                 '     0  a program, version 1 of the bytecode
+63 00              '     1  99 bytes
+03                 '     3  cells for the stack: 3
+00                 '     4  arrays: 0, stubs: 0
+08 00              '     5  cells for variables: 8
+
+' examples/pump.bas:20: do
+' examples/pump.bas:22: volts = adc.read(battery) * 990 \ 4096
+cb                 '     7  number 3, adc.read
+43 de              '     8  number 990
+24                 '    10  *
+05 00 10           '    11  number 4096
+25                 '    14  \
+86                 '    15  store volts
+' examples/pump.bas:24: if volts < empty then
+66                 '    16  load volts
+40 73              '    17  number 115
+d1 07              '    19  <, if false, jump to 28
+' examples/pump.bas:25: pin.write pump, 0
+34                 '    21  number 4
+72                 '    22  pin.low
+' examples/pump.bas:26: pin.write lamp, 1
+35                 '    23  number 5
+71                 '    24  pin.high
+' examples/pump.bas:27: running = 0
+d8                 '    25  number 0, store running
+' examples/pump.bas:28: else
+08 37              '    26  jump to 83
+' examples/pump.bas:29: pin.write lamp, 0
+35                 '    28  number 5
+72                 '    29  pin.low
+' examples/pump.bas:30: moisture = average(probe)
+dd                 '    30  number 0, store average.total
+' examples/pump.bas:58: for i = 1 to 8
+ec                 '    31  number 1, store average.i
+' examples/pump.bas:59: total = total + adc.read(channel)
+ca                 '    32  number 2, adc.read
+95                 '    33  add to average.total
+' examples/pump.bas:60: time.pause 5
+35                 '    34  number 5
+75                 '    35  time.pause
+' examples/pump.bas:61: next
+38                 '    36  number 8
+a4 f9              '    37  next average.i, back to 32
+' examples/pump.bas:62: average = total \ 8
+65                 '    39  load average.total
+38                 '    40  number 8
+25                 '    41  \
+88                 '    42  store average.average
+' examples/pump.bas:30: moisture = average(probe)
+68                 '    43  load average.average
+89                 '    44  store moisture
+' examples/pump.bas:32: if running = 0 and moisture < too.dry and rest = 0 then
+b8                 '    45  load running, number 0
+2a                 '    46  =
+68                 '    47  load average.average
+4b                 '    48  number 400
+29                 '    49  <
+28                 '    50  and
+b9                 '    51  load rest, number 0
+2a                 '    52  =
+d0 04              '    53  and, if false, jump to 59
+' examples/pump.bas:33: running = 1
+e8                 '    55  number 1, store running
+' examples/pump.bas:34: seconds = 0
+da                 '    56  number 0, store seconds
+' examples/pump.bas:35: pin.write pump, 1
+34                 '    57  number 4
+71                 '    58  pin.high
+' examples/pump.bas:36: end if
+' examples/pump.bas:38: if running = 1 then
+c0                 '    59  load running, number 1
+d2 0f              '    60  =, if false, jump to 77
+' examples/pump.bas:39: seconds = seconds + 1
+f2                 '    62  number 1, add to seconds
+' examples/pump.bas:40: if moisture > wet.enough or seconds > longest.run then
+68                 '    63  load average.average
+4d                 '    64  number 600
+2c                 '    65  >
+62                 '    66  load seconds
+4a                 '    67  number 300
+2c                 '    68  >
+d7 06              '    69  or, if false, jump to 77
+' examples/pump.bas:41: running = 0
+d8                 '    71  number 0, store running
+' examples/pump.bas:42: pin.write pump, 0
+34                 '    72  number 4
+72                 '    73  pin.low
+' examples/pump.bas:43: rest = pause.after
+10 24              '    74  number 3600
+81                 '    76  store rest
+' examples/pump.bas:44: end if
+' examples/pump.bas:45: end if
+' examples/pump.bas:47: if rest > 0 then rest = rest - 1
+b9                 '    77  load rest, number 0
+d4 03              '    78  >, if false, jump to 83
+31                 '    80  number 1
+21                 '    81  change the sign
+91                 '    82  add to rest
+' examples/pump.bas:48: end if
+' examples/pump.bas:50: radio.send "moisture", moisture
+31                 '    83  number 1
+69                 '    84  load moisture
+70                 '    85  radio.send
+' examples/pump.bas:51: radio.send "battery", volts
+30                 '    86  number 0
+ae                 '    87  load volts, radio.send
+' examples/pump.bas:52: radio.send "pump", running
+40 18              '    88  number 24
+a8                 '    90  load running, radio.send
+' examples/pump.bas:53: sleep 1
+31                 '    91  number 1
+77                 '    92  sleep
+' examples/pump.bas:54: loop
+09 a8              '    93  jump to 7
+
+ec 7c e6 cd        '    95  the checksum, and so the name of this program: cde67cec

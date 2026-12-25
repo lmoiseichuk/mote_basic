@@ -1,0 +1,216 @@
+' 208 bytes of flash, 52 bytes of memory
+
+a1                 '     0  a program, version 1 of the bytecode
+d0 00              '     1  208 bytes
+07                 '     3  cells for the stack: 7
+00                 '     4  arrays: 0, stubs: 0
+06 00              '     5  cells for variables: 6
+
+' examples/button.bas:28: do
+' examples/button.bas:29: press = wait.for.press
+0c 5c              '     7  call 101
+82                 '     9  store press
+' examples/button.bas:32: case short.press
+c2                 '    10  load press, number 1
+d2 09              '    11  =, if false, jump to 22
+' examples/button.bas:33: level = level + 1
+f0                 '    13  number 1, add to level
+' examples/button.bas:34: if level > highest then level = 0
+60                 '    14  load level
+34                 '    15  number 4
+d4 02              '    16  >, if false, jump to 20
+30                 '    18  number 0
+80                 '    19  store level
+' examples/button.bas:35: call show
+08 0b              '    20  jump to 33
+62                 '    22  load press
+32                 '    23  number 2
+d2 0b              '    24  =, if false, jump to 37
+' examples/button.bas:37: if level = 0 then level = highest else level = 0
+60                 '    26  load level
+1c 03              '    27  if true, jump to 32
+34                 '    29  number 4
+09 f3              '    30  jump to 19
+d8                 '    32  number 0, store level
+' examples/button.bas:38: call show
+0c 85              '    33  call 168
+' examples/button.bas:39: case double.press
+08 25              '    35  jump to 74
+62                 '    37  load press
+33                 '    38  number 3
+d2 21              '    39  =, if false, jump to 74
+' examples/button.bas:40: minutes = minutes + quarter
+3f                 '    41  number 15
+91                 '    42  add to minutes
+' examples/button.bas:41: if minutes > 60 then minutes = 0
+61                 '    43  load minutes
+40 3c              '    44  number 60
+d4 01              '    46  >, if false, jump to 49
+d9                 '    48  number 0, store minutes
+' examples/button.bas:42: for i = 1 to minutes \ quarter
+dd                 '    49  number 0, store i
+61                 '    50  load minutes
+3f                 '    51  number 15
+25                 '    52  \
+86                 '    53  store end of i
+08 03              '    54  jump to 59
+' examples/button.bas:43: call chirp(100)
+48                 '    56  number 100
+0c 86              '    57  call 193
+' examples/button.bas:44: next
+66                 '    59  load end of i
+a5 fa              '    60  next i, back to 56
+' examples/button.bas:45: print "timer"; minutes
+5a 74 69 6d 65 72  '    62  text "timer"
+78                 '    68  print text
+61                 '    69  load minutes
+73                 '    70  print number
+79                 '    71  print line
+' examples/button.bas:46: radio.send "timer", minutes
+38                 '    72  number 8
+a9                 '    73  load minutes, radio.send
+' examples/button.bas:47: end select
+' examples/button.bas:49: if press = nothing and minutes > 0 then
+ba                 '    74  load press, number 0
+2a                 '    75  =
+b9                 '    76  load minutes, number 0
+2c                 '    77  >
+d0 13              '    78  and, if false, jump to 99
+' examples/button.bas:50: seconds = seconds + 1
+f4                 '    80  number 1, add to seconds
+' examples/button.bas:51: if seconds >= 60 then
+64                 '    81  load seconds
+40 3c              '    82  number 60
+d6 0d              '    84  >=, if false, jump to 99
+' examples/button.bas:52: seconds = 0
+dc                 '    86  number 0, store seconds
+' examples/button.bas:53: minutes = minutes - 1
+31                 '    87  number 1
+21                 '    88  change the sign
+91                 '    89  add to minutes
+' examples/button.bas:54: if minutes = 0 then
+61                 '    90  load minutes
+1c 06              '    91  if true, jump to 99
+' examples/button.bas:55: level = 0
+d8                 '    93  number 0, store level
+' examples/button.bas:56: call show
+0c 48              '    94  call 168
+' examples/button.bas:57: call chirp(1000)
+51                 '    96  number 1000
+0c 5e              '    97  call 193
+' examples/button.bas:58: end if
+' examples/button.bas:59: end if
+' examples/button.bas:60: end if
+' examples/button.bas:61: loop
+09 a2              '    99  jump to 7
+
+' procedure wait.for.press
+30 88              '   101  arguments: 0, own variables: 3, cells for calculations: 2, gives a value
+' examples/button.bas:81: for i = 1 to 50
+eb                 '   103  number 1, store own 0
+' examples/button.bas:82: if pin.read(button) = 0 then exit for
+fe c1              '   104  number 193, pin.read
+18 06              '   106  if false, jump to 114
+' examples/button.bas:83: time.pause 20
+fd 14              '   108  number 20, time.pause
+' examples/button.bas:84: next
+40 32              '   110  number 50
+a3 f6              '   112  next own 0, back to 104
+' examples/button.bas:85: if i > 50 then exit function
+63                 '   114  load own 0
+40 32              '   115  number 50
+d4 0e              '   117  >, if false, jump to 133
+30                 '   119  number 0
+17                 '   120  leave with the value
+' examples/button.bas:88: do while pin.read(button) = 0
+' examples/button.bas:89: time.pause 20
+fd 14              '   121  number 20, time.pause
+' examples/button.bas:90: held = held + 1
+f7                 '   123  number 1, add to own 1
+' examples/button.bas:91: if held = 40 then           ' 0.8 seconds: say that this is long enough
+67                 '   124  load own 1
+40 28              '   125  number 40
+d2 04              '   127  =, if false, jump to 133
+' examples/button.bas:92: wait.for.press = long.press
+32                 '   129  number 2
+8b                 '   130  store own 2
+' examples/button.bas:93: pin.write buzzer, 1
+f9 c5              '   131  number 197, pin.high
+' examples/button.bas:94: end if
+' examples/button.bas:95: loop
+fe c1              '   133  number 193, pin.read
+19 f0              '   135  if false, jump to 121
+' examples/button.bas:96: pin.write buzzer, 0
+fa c5              '   137  number 197, pin.low
+' examples/button.bas:97: if held >= 40 then exit function
+67                 '   139  load own 1
+40 28              '   140  number 40
+d6 02              '   142  >=, if false, jump to 146
+6b                 '   144  load own 2
+17                 '   145  leave with the value
+' examples/button.bas:100: for i = 1 to 15
+eb                 '   146  number 1, store own 0
+' examples/button.bas:101: time.pause 20
+fd 14              '   147  number 20, time.pause
+' examples/button.bas:102: if pin.read(button) = 0 then
+fe c1              '   149  number 193, pin.read
+1c 0a              '   151  if true, jump to 163
+' examples/button.bas:103: do while pin.read(button) = 0
+08 02              '   153  jump to 157
+' examples/button.bas:104: time.pause 20
+fd 14              '   155  number 20, time.pause
+' examples/button.bas:105: loop
+fe c1              '   157  number 193, pin.read
+19 fa              '   159  if false, jump to 155
+' examples/button.bas:106: wait.for.press = double.press
+33                 '   161  number 3
+17                 '   162  leave with the value
+' examples/button.bas:108: end if
+' examples/button.bas:109: next
+3f                 '   163  number 15
+a3 ed              '   164  next own 0, back to 147
+' examples/button.bas:110: wait.for.press = short.press
+31                 '   166  number 1
+17                 '   167  leave with the value
+
+' procedure show
+00 0c              '   168  arguments: 0, own variables: 0, cells for calculations: 3
+' examples/button.bas:65: dac.write lamp, level * level * 255
+30                 '   170  number 0
+60                 '   171  load level
+60                 '   172  load level
+24                 '   173  *
+40 ff              '   174  number 255
+24                 '   176  *
+7e                 '   177  dac.write
+' examples/button.bas:66: print "level"; level
+5a 6c 65 76 65 6c  '   178  text "level"
+78                 '   184  print text
+60                 '   185  load level
+73                 '   186  print number
+79                 '   187  print line
+' examples/button.bas:67: radio.send "level", level
+39                 '   188  number 9
+a8                 '   189  load level, radio.send
+' examples/button.bas:68: radio.send "press", press
+3a                 '   190  number 10
+aa                 '   191  load press, radio.send
+' examples/button.bas:69: end sub
+03                 '   192  leave
+
+' procedure chirp
+01 04              '   193  arguments: 1, own variables: 0, cells for calculations: 1
+' examples/button.bas:73: pin.write buzzer, 1
+f9 c5              '   195  number 197, pin.high
+' examples/button.bas:74: time.pause length
+63                 '   197  load own 0
+75                 '   198  time.pause
+' examples/button.bas:75: pin.write buzzer, 0
+fa c5              '   199  number 197, pin.low
+' examples/button.bas:76: time.pause 100
+48                 '   201  number 100
+75                 '   202  time.pause
+' examples/button.bas:77: end sub
+03                 '   203  leave
+
+92 70 94 51        '   204  the checksum, and so the name of this program: 51947092

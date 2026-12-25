@@ -1,0 +1,219 @@
+' 256 bytes of flash, 64 bytes of memory
+
+a1                 '     0  a program, version 1 of the bytecode
+00 01              '     1  256 bytes
+03                 '     3  cells for the stack: 3
+00                 '     4  arrays: 0, stubs: 0
+0d 00              '     5  cells for variables: 13
+
+' examples/greenhouse.bas:25: do
+' examples/greenhouse.bas:77: value = adc.read(channel) * 3300 \ 4096
+c9                 '     7  number 1, adc.read
+10 21              '     8  number 3300
+24                 '    10  *
+05 00 10           '    11  number 4096
+25                 '    14  \
+8e                 '    15  store degrees.value
+' examples/greenhouse.bas:79: if smooth.inside = 0 then smooth.inside = value * 8
+64                 '    16  load smooth.inside
+1c 04              '    17  if true, jump to 23
+6e                 '    19  load degrees.value
+38                 '    20  number 8
+24                 '    21  *
+84                 '    22  store smooth.inside
+' examples/greenhouse.bas:80: smooth.inside = smooth.inside + value - smooth.inside \ 8
+6e                 '    23  load degrees.value
+64                 '    24  load smooth.inside
+38                 '    25  number 8
+25                 '    26  \
+23                 '    27  -
+94                 '    28  add to smooth.inside
+' examples/greenhouse.bas:82: else
+64                 '    29  load smooth.inside
+38                 '    30  number 8
+25                 '    31  \
+82                 '    32  store degrees.degrees
+' examples/greenhouse.bas:77: value = adc.read(channel) * 3300 \ 4096
+ca                 '    33  number 2, adc.read
+10 21              '    34  number 3300
+24                 '    36  *
+05 00 10           '    37  number 4096
+25                 '    40  \
+13 10              '    41  store degrees.value
+' examples/greenhouse.bas:83: if smooth.outside = 0 then smooth.outside = value * 8
+65                 '    43  load smooth.outside
+1c 05              '    44  if true, jump to 51
+12 10              '    46  load degrees.value
+38                 '    48  number 8
+24                 '    49  *
+85                 '    50  store smooth.outside
+' examples/greenhouse.bas:84: smooth.outside = smooth.outside + value - smooth.outside \ 8
+12 10              '    51  load degrees.value
+65                 '    53  load smooth.outside
+38                 '    54  number 8
+25                 '    55  \
+23                 '    56  -
+95                 '    57  add to smooth.outside
+' examples/greenhouse.bas:87: end function
+65                 '    58  load smooth.outside
+38                 '    59  number 8
+25                 '    60  \
+8c                 '    61  store degrees.degrees
+' examples/greenhouse.bas:28: h = adc.read(humidity) * 1000 \ 4096
+cb                 '    62  number 3, adc.read
+51                 '    63  number 1000
+24                 '    64  *
+05 00 10           '    65  number 4096
+25                 '    68  \
+86                 '    69  store h
+' examples/greenhouse.bas:31: deviation = target - t
+40 dc              '    70  number 220
+62                 '    72  load degrees.degrees
+23                 '    73  -
+88                 '    74  store deviation
+' examples/greenhouse.bas:32: if abs(deviation) < 50 then sum = sum + deviation
+68                 '    75  load deviation
+1b                 '    76  abs
+40 32              '    77  number 50
+d1 02              '    79  <, if false, jump to 83
+68                 '    81  load deviation
+91                 '    82  add to sum
+' examples/greenhouse.bas:33: if sum > 3000 then sum = 3000
+61                 '    83  load sum
+10 1e              '    84  number 3000
+d4 03              '    86  >, if false, jump to 91
+10 1e              '    88  number 3000
+81                 '    90  store sum
+' examples/greenhouse.bas:34: if sum < 0 then sum = 0
+b9                 '    91  load sum, number 0
+d1 01              '    92  <, if false, jump to 95
+d9                 '    94  number 0, store sum
+' examples/greenhouse.bas:35: power = kp * deviation + ki * sum
+68                 '    95  load deviation
+3c                 '    96  number 12
+24                 '    97  *
+61                 '    98  load sum
+22                 '    99  +
+80                 '   100  store power
+' examples/greenhouse.bas:36: if power < 0 then power = 0
+b8                 '   101  load power, number 0
+d1 01              '   102  <, if false, jump to 105
+d8                 '   104  number 0, store power
+' examples/greenhouse.bas:37: if power > most then power = most
+60                 '   105  load power
+05 ff 0f           '   106  number 4095
+d4 04              '   109  >, if false, jump to 115
+05 ff 0f           '   111  number 4095
+80                 '   114  store power
+' examples/greenhouse.bas:38: dac.write heater, power
+30                 '   115  number 0
+60                 '   116  load power
+7e                 '   117  dac.write
+' examples/greenhouse.bas:41: if t > too.hot and o < t then
+62                 '   118  load degrees.degrees
+41 18              '   119  number 280
+2c                 '   121  >
+6c                 '   122  load degrees.degrees
+62                 '   123  load degrees.degrees
+29                 '   124  <
+d0 03              '   125  and, if false, jump to 130
+' examples/greenhouse.bas:42: fan.on = 1
+31                 '   127  number 1
+08 06              '   128  jump to 136
+62                 '   130  load degrees.degrees
+41 04              '   131  number 260
+d1 02              '   133  <, if false, jump to 137
+' examples/greenhouse.bas:44: fan.on = 0
+30                 '   135  number 0
+8d                 '   136  store fan.on
+' examples/greenhouse.bas:45: end if
+' examples/greenhouse.bas:46: pin.write fan, fan.on
+40 c5              '   137  number 197
+6d                 '   139  load fan.on
+7a                 '   140  pin.write
+' examples/greenhouse.bas:49: if h < too.dry and misted > 300 then
+66                 '   141  load h
+4c                 '   142  number 500
+29                 '   143  <
+69                 '   144  load misted
+4a                 '   145  number 300
+2c                 '   146  >
+d0 0a              '   147  and, if false, jump to 159
+' examples/greenhouse.bas:50: pin.write mist, 1
+f9 c6              '   149  number 198, pin.high
+' examples/greenhouse.bas:51: time.pause 3000
+10 1e              '   151  number 3000
+75                 '   153  time.pause
+' examples/greenhouse.bas:52: pin.write mist, 0
+fa c6              '   154  number 198, pin.low
+' examples/greenhouse.bas:53: misted = 0
+e1                 '   156  number 0, store misted
+' examples/greenhouse.bas:54: else
+08 03              '   157  jump to 162
+' examples/greenhouse.bas:55: misted = misted + period
+35                 '   159  number 5
+14 09              '   160  add to misted
+' examples/greenhouse.bas:56: end if
+' examples/greenhouse.bas:58: if power = 0 then print "off"; else print "heating"; power * 100 \ most; "%";
+60                 '   162  load power
+1c 06              '   163  if true, jump to 171
+58 6f 66 66        '   165  text "off"
+08 14              '   169  jump to 191
+5c 68 65 61 74 69  '   171  text "heating"
+6e 67
+78                 '   179  print text
+60                 '   180  load power
+48                 '   181  number 100
+24                 '   182  *
+05 ff 0f           '   183  number 4095
+25                 '   186  \
+73                 '   187  print number
+0f 01 25           '   188  text "%"
+78                 '   191  print text
+' examples/greenhouse.bas:59: print " inside"; t; "outside"; o; "humidity"; h
+5c 20 69 6e 73 69  '   192  text " inside"
+64 65
+78                 '   200  print text
+62                 '   201  load degrees.degrees
+73                 '   202  print number
+5c 6f 75 74 73 69  '   203  text "outside"
+64 65
+78                 '   211  print text
+6c                 '   212  load degrees.degrees
+73                 '   213  print number
+5d 68 75 6d 69 64  '   214  text "humidity"
+69 74 79
+78                 '   223  print text
+66                 '   224  load h
+73                 '   225  print number
+79                 '   226  print line
+' examples/greenhouse.bas:61: passed = passed + period
+35                 '   227  number 5
+14 0a              '   228  add to passed
+' examples/greenhouse.bas:62: if passed >= report.every then
+6a                 '   230  load passed
+50                 '   231  number 900
+d6 0e              '   232  >=, if false, jump to 248
+' examples/greenhouse.bas:63: passed = 0
+e2                 '   234  number 0, store passed
+' examples/greenhouse.bas:64: radio.send "inside", t
+40 10              '   235  number 16
+aa                 '   237  load degrees.degrees, radio.send
+' examples/greenhouse.bas:65: radio.send "outside", o
+40 11              '   238  number 17
+6c                 '   240  load degrees.degrees
+70                 '   241  radio.send
+' examples/greenhouse.bas:66: radio.send "humidity", h
+40 12              '   242  number 18
+ae                 '   244  load h, radio.send
+' examples/greenhouse.bas:67: radio.send "power", power
+40 13              '   245  number 19
+a8                 '   247  load power, radio.send
+' examples/greenhouse.bas:68: end if
+' examples/greenhouse.bas:69: sleep period
+35                 '   248  number 5
+77                 '   249  sleep
+' examples/greenhouse.bas:70: loop
+09 0b              '   250  jump to 7
+
+b8 61 26 3a        '   252  the checksum, and so the name of this program: 3a2661b8

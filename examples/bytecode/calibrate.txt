@@ -1,0 +1,213 @@
+' 282 bytes of flash, 196 bytes of memory
+
+a1                 '     0  a program, version 1 of the bytecode
+1a 01              '     1  282 bytes
+03                 '     3  cells for the stack: 3
+04                 '     4  arrays: 4, stubs: 0
+0a 00              '     5  cells for variables: 10
+13 00              '     7  array 0 with 9 elements ends here
+1c 00              '     9  array 1 with 9 elements ends here
+25 00              '    11  array 2 with 9 elements ends here
+2e 00              '    13  array 3 with 9 elements ends here
+
+' examples/calibrate.bas:18: for c = 0 to channels
+' examples/calibrate.bas:19: smallest(c) = 100000
+06 a0 86 01 00     '    15  number 100000
+60                 '    20  load c
+9b                 '    21  store element of array 1
+' examples/calibrate.bas:20: next
+38                 '    22  number 8
+a0 f6              '    23  next c, back to 15
+' examples/calibrate.bas:23: for round = 1 to rounds
+ee                 '    25  number 1, store round
+' examples/calibrate.bas:24: for c = 0 to channels
+d8                 '    26  number 0, store c
+' examples/calibrate.bas:25: x = adc.read(c)
+60                 '    27  load c
+74                 '    28  adc.read
+88                 '    29  store x
+' examples/calibrate.bas:26: if x < smallest(c) then smallest(c) = x
+68                 '    30  load x
+60                 '    31  load c
+9a                 '    32  load element of array 1
+d1 03              '    33  <, if false, jump to 38
+68                 '    35  load x
+60                 '    36  load c
+9b                 '    37  store element of array 1
+' examples/calibrate.bas:27: if x > largest(c) then largest(c) = x
+68                 '    38  load x
+60                 '    39  load c
+9c                 '    40  load element of array 2
+d4 03              '    41  >, if false, jump to 46
+68                 '    43  load x
+60                 '    44  load c
+9d                 '    45  store element of array 2
+' examples/calibrate.bas:28: sum(c) = sum(c) + x
+b0                 '    46  load c, load element of array 0
+68                 '    47  load x
+22                 '    48  +
+60                 '    49  load c
+99                 '    50  store element of array 0
+' examples/calibrate.bas:29: next
+38                 '    51  number 8
+a0 e5              '    52  next c, back to 27
+' examples/calibrate.bas:30: time.pause 5
+35                 '    54  number 5
+75                 '    55  time.pause
+' examples/calibrate.bas:31: next
+49                 '    56  number 200
+a6 df              '    57  next round, back to 26
+' examples/calibrate.bas:34: for round = 1 to rounds
+ee                 '    59  number 1, store round
+' examples/calibrate.bas:35: for c = 0 to channels
+d8                 '    60  number 0, store c
+' examples/calibrate.bas:36: d = adc.read(c) - sum(c) \ rounds
+60                 '    61  load c
+74                 '    62  adc.read
+b0                 '    63  load c, load element of array 0
+49                 '    64  number 200
+25                 '    65  \
+23                 '    66  -
+8a                 '    67  store d
+' examples/calibrate.bas:37: squares(c) = squares(c) + d * d
+60                 '    68  load c
+9e                 '    69  load element of array 3
+6a                 '    70  load d
+6a                 '    71  load d
+24                 '    72  *
+22                 '    73  +
+60                 '    74  load c
+9f                 '    75  store element of array 3
+' examples/calibrate.bas:38: next
+38                 '    76  number 8
+a0 ee              '    77  next c, back to 61
+' examples/calibrate.bas:39: next
+49                 '    79  number 200
+a6 ea              '    80  next round, back to 60
+' examples/calibrate.bas:41: print "channel, average, smallest, largest, deviation in tenths"
+0f 38 63 68 61 6e  '    82  text "channel, average, smallest, largest, deviation in tenths"
+6e 65 6c 2c 20 61
+76 65 72 61 67 65
+2c 20 73 6d 61 6c
+6c 65 73 74 2c 20
+6c 61 72 67 65 73
+74 2c 20 64 65 76
+69 61 74 69 6f 6e
+20 69 6e 20 74 65
+6e 74 68 73
+78                 '   140  print text
+79                 '   141  print line
+' examples/calibrate.bas:42: for c = 0 to channels
+d8                 '   142  number 0, store c
+' examples/calibrate.bas:43: average = sum(c) \ rounds
+b0                 '   143  load c, load element of array 0
+49                 '   144  number 200
+25                 '   145  \
+84                 '   146  store average
+' examples/calibrate.bas:44: deviation = root(squares(c) * 100 \ rounds)
+60                 '   147  load c
+9e                 '   148  load element of array 3
+48                 '   149  number 100
+24                 '   150  *
+49                 '   151  number 200
+25                 '   152  \
+85                 '   153  store root.x
+e4                 '   154  number 0, store root.root
+' examples/calibrate.bas:60: if x <= 0 then exit function
+bd                 '   155  load root.x, number 0
+d4 16              '   156  >, if false, jump to 180
+' examples/calibrate.bas:62: guess = x
+65                 '   158  load root.x
+89                 '   159  store root.guess
+' examples/calibrate.bas:63: better = (x + 1) \ 2
+c5                 '   160  load root.x, number 1
+08 06              '   161  jump to 169
+' examples/calibrate.bas:65: guess = better
+62                 '   163  load root.better
+89                 '   164  store root.guess
+' examples/calibrate.bas:66: better = (guess + x \ guess) \ 2
+62                 '   165  load root.better
+65                 '   166  load root.x
+62                 '   167  load root.better
+25                 '   168  \
+22                 '   169  +
+32                 '   170  number 2
+25                 '   171  \
+82                 '   172  store root.better
+' examples/calibrate.bas:67: loop
+62                 '   173  load root.better
+69                 '   174  load root.guess
+2e                 '   175  >=
+19 f1              '   176  if false, jump to 163
+' examples/calibrate.bas:68: root = guess
+69                 '   178  load root.guess
+8c                 '   179  store root.root
+' examples/calibrate.bas:44: deviation = root(squares(c) * 100 \ rounds)
+6c                 '   180  load root.root
+81                 '   181  store deviation
+' examples/calibrate.bas:46: print c; average; smallest(c); largest(c); deviation;
+60                 '   182  load c
+73                 '   183  print number
+64                 '   184  load average
+73                 '   185  print number
+60                 '   186  load c
+9a                 '   187  load element of array 1
+73                 '   188  print number
+60                 '   189  load c
+9c                 '   190  load element of array 2
+73                 '   191  print number
+61                 '   192  load deviation
+73                 '   193  print number
+' examples/calibrate.bas:47: if deviation > 100 then print "noisy";
+61                 '   194  load deviation
+48                 '   195  number 100
+d4 07              '   196  >, if false, jump to 205
+5a 6e 6f 69 73 79  '   198  text "noisy"
+78                 '   204  print text
+' examples/calibrate.bas:48: if average < 3 then print "at ground";
+64                 '   205  load average
+33                 '   206  number 3
+d1 0b              '   207  <, if false, jump to 220
+5e 61 74 20 67 72  '   209  text "at ground"
+6f 75 6e 64
+78                 '   219  print text
+' examples/calibrate.bas:49: if average > 4092 then print "at the supply";
+64                 '   220  load average
+05 fc 0f           '   221  number 4092
+d4 10              '   224  >, if false, jump to 242
+0f 0d 61 74 20 74  '   226  text "at the supply"
+68 65 20 73 75 70
+70 6c 79
+78                 '   241  print text
+' examples/calibrate.bas:50: print
+79                 '   242  print line
+' examples/calibrate.bas:52: radio.send "channel", c
+3b                 '   243  number 11
+a8                 '   244  load c, radio.send
+' examples/calibrate.bas:53: radio.send "average", average
+3c                 '   245  number 12
+ac                 '   246  load average, radio.send
+' examples/calibrate.bas:54: radio.send "deviation", deviation
+3d                 '   247  number 13
+a9                 '   248  load deviation, radio.send
+' examples/calibrate.bas:55: next
+38                 '   249  number 8
+a0 93              '   250  next c, back to 143
+' examples/calibrate.bas:56: print "supply"; 1200& * 4096 \ (sum(reference) \ rounds); "mV"
+5b 73 75 70 70 6c  '   252  text "supply"
+79
+78                 '   259  print text
+06 00 00 4b 00     '   260  number 4915200
+38                 '   265  number 8
+98                 '   266  load element of array 0
+49                 '   267  number 200
+25                 '   268  \
+25                 '   269  \
+73                 '   270  print number
+0f 02 6d 56        '   271  text "mV"
+78                 '   275  print text
+79                 '   276  print line
+' examples/calibrate.bas:69: end function
+00                 '   277  end
+
+51 57 2c 3a        '   278  the checksum, and so the name of this program: 3a2c5751

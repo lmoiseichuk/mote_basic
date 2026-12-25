@@ -1,0 +1,186 @@
+' 189 bytes of flash, 76 bytes of memory
+
+a1                 '     0  a program, version 1 of the bytecode
+bd 00              '     1  189 bytes
+09                 '     3  cells for the stack: 9
+00                 '     4  arrays: 0, stubs: 0
+0a 00              '     5  cells for variables: 10
+
+' examples/solar.bas:24: do
+' examples/solar.bas:25: p = millivolts(panel, 11)
+30                 '     7  number 0
+3b                 '     8  number 11
+0c 8c              '     9  call 151
+88                 '    11  store p
+' examples/solar.bas:26: c = millivolts(cell, 2)
+31                 '    12  number 1
+32                 '    13  number 2
+0c 87              '    14  call 151
+80                 '    16  store c
+' examples/solar.bas:27: i = (millivolts(current, 1) - 1650) * 10
+32                 '    17  number 2
+31                 '    18  number 1
+0c 82              '    19  call 151
+46 72              '    21  number 1650
+23                 '    23  -
+3a                 '    24  number 10
+24                 '    25  *
+85                 '    26  store i
+' examples/solar.bas:28: if abs(i) < 5 then i = 0
+65                 '    27  load i
+1b                 '    28  abs
+35                 '    29  number 5
+d1 01              '    30  <, if false, jump to 33
+dd                 '    32  number 0, store i
+' examples/solar.bas:31: if i > 0 then charged = charged + i \ 6 else drawn = drawn - i \ 6
+bd                 '    33  load i, number 0
+d4 07              '    34  >, if false, jump to 43
+65                 '    36  load i
+36                 '    37  number 6
+25                 '    38  \
+14 0a              '    39  add to charged
+08 06              '    41  jump to 49
+65                 '    43  load i
+36                 '    44  number 6
+25                 '    45  \
+21                 '    46  change the sign
+14 0c              '    47  add to drawn
+' examples/solar.bas:33: if c < low then
+60                 '    49  load c
+10 22              '    50  number 3400
+d1 0b              '    52  <, if false, jump to 65
+' examples/solar.bas:34: pin.write load, 0
+fa c4              '    54  number 196, pin.low
+' examples/solar.bas:35: if off = 0 then radio.send "load off", c
+62                 '    56  load off
+1c 03              '    57  if true, jump to 62
+40 1d              '    59  number 29
+a8                 '    61  load c, radio.send
+' examples/solar.bas:36: off = 1
+ea                 '    62  number 1, store off
+' examples/solar.bas:37: elseif c > recovered and off = 1 then
+08 0f              '    63  jump to 80
+60                 '    65  load c
+05 42 0e           '    66  number 3650
+2c                 '    69  >
+c2                 '    70  load off, number 1
+2a                 '    71  =
+d0 06              '    72  and, if false, jump to 80
+' examples/solar.bas:38: pin.write load, 1
+f9 c4              '    74  number 196, pin.high
+' examples/solar.bas:39: radio.send "load on", c
+40 1e              '    76  number 30
+a8                 '    78  load c, radio.send
+' examples/solar.bas:40: off = 0
+da                 '    79  number 0, store off
+' examples/solar.bas:41: end if
+' examples/solar.bas:44: if p > best then best = p
+68                 '    80  load p
+69                 '    81  load best
+d4 02              '    82  >, if false, jump to 86
+68                 '    84  load p
+89                 '    85  store best
+' examples/solar.bas:45: if p < dark.panel then dark = dark + 1 else dark = 0
+68                 '    86  load p
+10 1e              '    87  number 3000
+d1 03              '    89  <, if false, jump to 94
+f4                 '    91  number 1, add to dark
+08 01              '    92  jump to 95
+dc                 '    94  number 0, store dark
+' examples/solar.bas:46: if dark = 6 then
+64                 '    95  load dark
+36                 '    96  number 6
+d2 16              '    97  =, if false, jump to 121
+' examples/solar.bas:47: days = days + 1
+f1                 '    99  number 1, add to days
+' examples/solar.bas:48: radio.send "day", days
+32                 '   100  number 2
+a9                 '   101  load days, radio.send
+' examples/solar.bas:49: radio.send "charged", charged \ 10          ' in steps of 10 milliampere hours
+40 1f              '   102  number 31
+6a                 '   104  load charged
+3a                 '   105  number 10
+25                 '   106  \
+70                 '   107  radio.send
+' examples/solar.bas:50: radio.send "drawn", drawn \ 10
+40 20              '   108  number 32
+6c                 '   110  load drawn
+3a                 '   111  number 10
+25                 '   112  \
+70                 '   113  radio.send
+' examples/solar.bas:51: radio.send "best panel", best
+40 21              '   114  number 33
+69                 '   116  load best
+70                 '   117  radio.send
+' examples/solar.bas:52: charged = 0
+e2                 '   118  number 0, store charged
+' examples/solar.bas:53: drawn = 0
+e4                 '   119  number 0, store drawn
+' examples/solar.bas:54: best = 0
+e1                 '   120  number 0, store best
+' examples/solar.bas:55: end if
+' examples/solar.bas:57: count = count + 1
+f6                 '   121  number 1, add to count
+' examples/solar.bas:58: if count mod 6 = 0 then
+66                 '   122  load count
+36                 '   123  number 6
+26                 '   124  mod
+1c 14              '   125  if true, jump to 147
+' examples/solar.bas:59: radio.send "panel", p
+40 22              '   127  number 34
+68                 '   129  load p
+70                 '   130  radio.send
+' examples/solar.bas:60: radio.send "cell", c
+40 23              '   131  number 35
+a8                 '   133  load c, radio.send
+' examples/solar.bas:61: radio.send "current", i
+40 24              '   134  number 36
+ad                 '   136  load i, radio.send
+' examples/solar.bas:62: if c >= full then radio.send "full", 1
+60                 '   137  load c
+05 36 10           '   138  number 4150
+d6 04              '   141  >=, if false, jump to 147
+40 25              '   143  number 37
+31                 '   145  number 1
+70                 '   146  radio.send
+' examples/solar.bas:63: end if
+' examples/solar.bas:64: sleep 600
+4d                 '   147  number 600
+77                 '   148  sleep
+' examples/solar.bas:65: loop
+09 70              '   149  jump to 7
+
+' procedure millivolts
+32 88              '   151  arguments: 2, own variables: 3, cells for calculations: 2, gives a value
+' examples/solar.bas:69: for n = 1 to 16
+31                 '   153  number 1
+13 13              '   154  store own 4
+' examples/solar.bas:70: sum = sum + adc.read(channel)
+63                 '   156  load own 0
+74                 '   157  adc.read
+14 0f              '   158  add to own 3
+' examples/solar.bas:71: next
+40 10              '   160  number 16
+15 13 f7           '   162  next own 4, back to 156
+' examples/solar.bas:72: reading = adc.read(reference)
+38                 '   165  number 8
+74                 '   166  adc.read
+8b                 '   167  store own 2
+' examples/solar.bas:73: if reading = 0 then reading = 1490
+6b                 '   168  load own 2
+1c 03              '   169  if true, jump to 174
+45 d2              '   171  number 1490
+8b                 '   173  store own 2
+' examples/solar.bas:74: millivolts = (sum \ 16) * 1200 * divider \ reading
+6f                 '   174  load own 3
+40 10              '   175  number 16
+25                 '   177  \
+53                 '   178  number 1200
+24                 '   179  *
+67                 '   180  load own 1
+24                 '   181  *
+6b                 '   182  load own 2
+25                 '   183  \
+17                 '   184  leave with the value
+
+a3 e1 c5 c8        '   185  the checksum, and so the name of this program: c8c5e1a3
