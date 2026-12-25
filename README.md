@@ -231,7 +231,7 @@ The plant sensor needs 20.
 | CH32X035 | 48 MHz | 97 to 105 | 146 to 155 |
 | ESP32-C6 | 10 MHz | | 96 to 104 |
 | ESP32-C6 | 40 MHz | | 388 to 417 |
-| ESP32-C6 | 160 MHz | | 1,538 to 1,665 |
+| ESP32-C6 | 160 MHz | | 1,514 to 1,630 |
 
 At 48 MHz the CH32 chips wait for their flash, so six times the clock gives only 2.0 to 4.7 times the speed.
 Native code is much faster: 24 to 156 times in the four benchmarks, compared with the fast build. A sensor that
