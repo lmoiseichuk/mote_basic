@@ -1,7 +1,7 @@
 # The firmware for the ESP32-C6: the core and the modules that are named when it is built.
 #
 #   cargo build --release                                       the core alone: every program runs, nothing happens
-#   cargo build --release --features print_usb                  with these modules
+#   cargo build --release --features print_usb,adc              with these modules
 #
 # doc/firmware.md describes it all, and how to write a new module.
 [package]
@@ -16,6 +16,7 @@ description = "The firmware of mote_basic for the ESP32-C6"
 [features]
 # Every module is a file of its own in src/modules. What is not named here is not in the flash, and a program
 # that calls it gets the program's own answer.
+adc = []
 pin = []
 print = [] # comes with its form, of which there is only one so far
 print_usb = ["print"]

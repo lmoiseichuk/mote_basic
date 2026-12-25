@@ -2,6 +2,8 @@
 //!
 //! The modules, one file each. Only those that were named for this firmware are built.
 
+#[cfg(feature = "adc")]
+pub mod adc;
 #[cfg(feature = "pin")]
 pub mod pin;
 

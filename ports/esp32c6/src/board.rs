@@ -6,6 +6,8 @@
 //! gives `None` to all others. Two devices together are a device again, which asks the second one if the first
 //! has no answer. If none of them has one, the program gets its own.
 
+#[cfg(feature = "adc")]
+use crate::modules::adc::Adc;
 #[cfg(feature = "pin")]
 use crate::modules::pin::Pin;
 #[cfg(feature = "print")]
@@ -21,6 +23,8 @@ use mote_machine::interpreter::{Device, NoDevice};
 /// as well, but the firmware would be larger.
 pub fn new() -> impl Device {
     let board = NoDevice;
+    #[cfg(feature = "adc")]
+    let board = (Adc::new(), board);
     #[cfg(feature = "pin")]
     let board = (Pin::new(), board);
     #[cfg(feature = "print")]
