@@ -47,9 +47,13 @@ mote_modules = { path = "../../crates/modules", optional = true }
 ch32-metapac = { version = "0.1", features = ["ch32v002x4x6", "memory-x", "rt"] }
 qingke-rt = { version = "0.7", features = ["v2"] }
 
+[target.'cfg(chip = "ch32v003")'.dependencies]
+ch32-metapac = { version = "0.1", features = ["ch32v003x4x6", "memory-x", "rt"] }
+qingke-rt = { version = "0.7", features = ["v2"] }
+
 # The names that `chip` can have, so that the compiler finds a wrong one.
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(chip, values("ch32v002"))'] }
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(chip, values("ch32v002", "ch32v003"))'] }
 
 [profile.release]
 opt-level = "z" # small before fast

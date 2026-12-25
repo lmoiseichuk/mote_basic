@@ -1,0 +1,8 @@
+# The CH32V003: 16 KB of flash and 2 KB of RAM.
+#   cargo build --release --config chips/ch32v003.toml --features time,print_serial,adc
+[build]
+target = "riscv32e-unknown-none-elf"
+
+[target.riscv32e-unknown-none-elf]
+# Without zmmul, because this processor does not multiply in hardware. The names are explained in ch32v002.toml.
+rustflags = ['--cfg=chip="ch32v003"', "-C", "target-feature=+c,+relax"]

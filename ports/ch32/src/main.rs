@@ -14,7 +14,10 @@ mod board;
 #[cfg(chip = "ch32v002")]
 #[path = "chips/ch32v002.rs"]
 mod chip;
-#[cfg(not(chip = "ch32v002"))]
+#[cfg(chip = "ch32v003")]
+#[path = "chips/ch32v003.rs"]
+mod chip;
+#[cfg(not(any(chip = "ch32v002", chip = "ch32v003")))]
 compile_error!("name the chip, for example: cargo build --release --config chips/ch32v002.toml");
 mod clock;
 // Only for a processor without the instruction, which `m` stands for.
