@@ -60,7 +60,7 @@ measures: the core, what a single module adds to it, and a firmware with all of 
 | the same, built for speed | 5,248 | 5,224 | 4,954 |
 
 Together the modules need less than each for itself, because they share some code. On the ESP32-C6 the core has
-18 KB and a firmware with all modules 32 KB, nearly all of it for the chip itself. That is little there, with 4 MB of
+18 KB and a firmware with all modules 33 KB, nearly all of it for the chip itself. That is little there, with 4 MB of
 flash.
 
 **`adc.read` compares with the supply on the CH32 chips,** so 4095 is the supply voltage, whatever that is at the

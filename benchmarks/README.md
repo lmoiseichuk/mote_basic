@@ -22,14 +22,15 @@ Seconds on the ESP32-C6 at 160 MHz. The columns of the others are
 
 | in seconds | mote_basic | wren-rs | Wren in C | MicroPython |
 |---|---|---|---|---|
-| `fib` | 5.49 | 3.58 | 3.25 | 7.11 |
-| `list_build` | 0.072 | 0.163 | 0.130 | 0.154 |
-| `method_call` | 0.76 | 0.62 | 0.35 | 1.75 |
-| `binary_trees` | 2.92 | 2.41 | 2.16 | 4.73 |
-| flash for the whole firmware, in bytes | 89,136 | 399,648 | 301,888 | 1,902,128 |
+| `fib` | 4.57 | 3.58 | 3.25 | 7.11 |
+| `list_build` | 0.078 | 0.163 | 0.130 | 0.154 |
+| `method_call` | 0.54 | 0.62 | 0.35 | 1.75 |
+| `binary_trees` | 2.88 | 2.41 | 2.16 | 4.73 |
+| flash for the whole firmware, in bytes | 89,168 | 399,648 | 301,888 | 1,902,128 |
 
-mote_basic is 1.3 to 2.3 times as fast as MicroPython. Both Wrens are faster, by up to 2.2 times, except with the list.
-Two things have to be known about these numbers:
+mote_basic is 1.6 to 3.2 times as fast as MicroPython. Wren in C is faster still, by up to 1.6 times, except with the
+list. wren-rs is faster with `fib` and `binary_trees`, by up to 1.3 times. Two things have to be known about these
+numbers:
 
 - **The languages do not do the same work.** A number in Wren can have a fraction, and this chip has to calculate
   with such numbers in software. BASIC here has only whole numbers. In exchange it has no objects: nobody looks for the
@@ -45,16 +46,16 @@ takes 1.4 to 1.6 times as long.
 
 | in seconds | CH32V003, 8 MHz | 48 MHz | CH32V002, 8 MHz | 48 MHz | CH32X035, 8 MHz | 48 MHz | ESP32-C6, 10 MHz | 40 MHz | 160 MHz |
 |---|---|---|---|---|---|---|---|---|---|
-| `fib` | 137 | 29.3 | 137 | 41.3 | 111 | 52.6 | 90.2 | 21.9 | 5.49 |
-| `list_build` | 1.83 | 0.40 | 1.82 | 0.56 | 1.46 | 0.71 | 1.19 | 0.29 | 0.072 |
-| `method_call` | 19.2 | 4.08 | 19.0 | 5.76 | 15.4 | 7.37 | 12.5 | 3.06 | 0.76 |
-| `binary_trees`, `max.depth` 4 | 0.80 | 0.17 | 0.78 | 0.24 | 0.63 | 0.30 | 0.52 | 0.13 | 0.032 |
-| `binary_trees`, the largest that fit | | | 1.57 | 0.48 | 29.1 | 14.0 | 48.0 | 11.7 | 2.92 |
+| `fib` | 123 | 27.0 | 124 | 39.1 | 96.0 | 48.6 | 73.1 | 18.4 | 4.57 |
+| `list_build` | 2.02 | 0.45 | 2.04 | 0.66 | 1.57 | 0.80 | 1.25 | 0.31 | 0.078 |
+| `method_call` | 14.6 | 3.24 | 14.8 | 4.75 | 11.6 | 5.76 | 8.70 | 2.16 | 0.54 |
+| `binary_trees`, `max.depth` 4 | 0.84 | 0.19 | 0.84 | 0.27 | 0.66 | 0.33 | 0.50 | 0.12 | 0.031 |
+| `binary_trees`, the largest that fit | | | 1.69 | 0.54 | 30.5 | 15.4 | 46.0 | 11.5 | 2.88 |
 
-- **With the same clock the chips are close together:** an instruction takes about 95 clock cycles on the CH32X035 and
-  the ESP32-C6, and about 120 on the two small ones.
+- **With the same clock the chips are close together:** an instruction takes about 100 clock cycles on the CH32X035 and
+  the ESP32-C6, and about 135 on the two small ones.
 - **At 48 MHz a CH32 chip waits for its flash,** the CH32V003 one cycle at a time and the others two. So the CH32V003 is
-  4.7 times as fast as at 8 MHz, the CH32V002 3.3 times, and the CH32X035 only 2.1 times.
+  4.5 times as fast as at 8 MHz, the CH32V002 3.1 times, and the CH32X035 only twice.
 - **The firmware runs a CH32 chip at 8 MHz.** 48 MHz was only tried for this table, and so were 10 and 40 MHz on the
   ESP32-C6.
 
