@@ -5,6 +5,7 @@
 use mote_emulator::board::{Board, Style};
 use mote_emulator::files::{empty, list, with_wishes};
 use mote_emulator::flash::CHIPS;
+use mote_emulator::image::used;
 use mote_emulator::listing;
 use mote_emulator::load::Loaded;
 use mote_emulator::run::{run, Limits};
@@ -518,11 +519,18 @@ fn the_page_about_the_files_is_right() {
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let example = |name: &str| repository.join("examples").join(name).to_string_lossy().into_owned();
     let (boot, main) = (example("boot.bas"), example("meter.bas"));
-    let chip = CHIPS.iter().find(|chip| chip.name == "ch32v003").unwrap();
+    // The firmware of the example is the one with all modules.
+    let sizes = table(FIRMWARE, "bytes of flash");
+    let all = sizes.iter().find(|row| row[0].starts_with("all but")).unwrap();
+    let chip = CHIPS.iter().find(|chip| chip.name == sizes[0][1].to_lowercase()).unwrap();
+    let chip = chip.with_firmware(all[1].replace(',', "").parse().unwrap()).unwrap();
     let wishes = [("boot", boot.as_str()), ("main", main.as_str()), ("data", "15")];
-    let files = with_wishes(empty(*chip), &wishes).unwrap();
-    let listing = list(&files);
-    assert!(FILES.contains(&format!("data=15\n{listing}sensor.bin: ")), "{listing}");
+    let files = with_wishes(empty(chip), &wishes).unwrap();
+    let length = chip.files_at + used(files.flash()).len();
+    let end =
+        format!("sensor.bin: {length} bytes for the beginning of the flash, the files begin at {:#x}", chip.files_at);
+    let wanted = format!("data=15\n{}{end}\n", list(&files));
+    assert!(FILES.contains(&wanted), "{wanted}");
     let in_letters = |bytes: &[u8]| bytes.iter().map(|byte| format!("{byte:02x}")).collect::<Vec<_>>().join(" ");
     // Four bytes, and then twelve in each line.
     let (head, entries) = files.flash().bytes()[..chip.page_size].split_at(4);
@@ -538,8 +546,13 @@ fn the_page_about_the_files_is_right() {
         let chip = CHIPS.iter().find(|known| known.name == chip).unwrap();
         let name = if chip.name == "esp32c6" { String::from("ESP32-C6") } else { chip.name.to_uppercase() };
         let page_size = if chip.page_size == 4096 { String::from("4,096") } else { chip.page_size.to_string() };
-        let (pages, count) = (chip.size / chip.page_size, empty(*chip).entries().count());
-        wanted.push(vec![name, page_size, pages.to_string(), count.to_string()]);
+        let count = empty(*chip).entries().count();
+        // Most chips give what the firmware leaves of all their pages.
+        let pages = match chip.is_behind_firmware {
+            true => format!("{} with the firmware", chip.end() / chip.page_size),
+            false => format!("{} for the files", chip.size / chip.page_size),
+        };
+        wanted.push(vec![name, page_size, pages, count.to_string()]);
     }
     assert_eq!(table(FILES, "chip")[1..], wanted);
 }

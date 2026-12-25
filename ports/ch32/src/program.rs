@@ -10,9 +10,28 @@ use mote_machine::function::Function;
 use mote_machine::interpreter::Device;
 use mote_machine::program::Program;
 
-/// The flash begins at 0x0800_0000. The firmware has the first 8 KB on every chip, and firmware.x takes care
-/// that it does not grow beyond them.
-pub const PLACE: usize = 0x0800_2000;
+// The linker finds out where the programs begin, but only these files know the chip. This gives it the two numbers it
+// needs. Nothing of it is in the flash.
+core::arch::global_asm!(
+    ".globl page_size, flash_length",
+    ".set page_size, {page_size}",
+    ".set flash_length, {flash_length}",
+    page_size = const chip::PAGE_SIZE,
+    flash_length = const chip::FLASH_LENGTH,
+);
+
+// And this is its answer, from firmware.x. These are no variables: only their addresses say something.
+extern "C" {
+    static files_begin: u8;
+    static files_length: u8;
+}
+
+/// All that the firmware leaves of the flash: the programs, or all files.
+pub fn flash() -> &'static [u8] {
+    // SAFETY: these addresses are flash on the chip and can always be read. Only the module `files` writes there, and it
+    // leaves alone what is still needed.
+    unsafe { core::slice::from_raw_parts(&raw const files_begin, &raw const files_length as usize) }
+}
 
 #[cfg(feature = "files")]
 type Files = mote_modules::files::Files<crate::modules::files::OwnFlash>;
@@ -45,12 +64,8 @@ impl Programs {
             return None;
         }
         self.was_first = is_first;
-        // SAFETY: these addresses are flash on the chip. They can always be read, and nobody writes them while the
-        // program runs: the module `files` leaves alone what runs.
-        let bytes =
-            unsafe { core::slice::from_raw_parts((PLACE + position) as *const u8, chip::PROGRAM_LENGTH - position) };
         // It stays where it is: the interpreter reads it from the flash.
-        Program::open(bytes).ok()
+        Program::open(flash().get(position..)?).ok()
     }
 }
 

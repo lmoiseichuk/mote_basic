@@ -26,7 +26,10 @@ What each chip has for a program:
 | for a program | CH32V003 | CH32V002 | CH32X035 | ESP32-C6 |
 |---|---|---|---|---|
 | numbers in the RAM | 320 | 704 | 4,096 | 32,768 |
-| bytes for the program, or for all files | 8,192 | 8,192 | 55,296 | 65,536 |
+| flash in bytes | 16,384 | 16,384 | 63,488 | 65,536 for programs |
+
+On the CH32 chips the program, or all files, have what the firmware leaves of the flash. They begin with the next page
+behind it.
 
 ## The modules
 
@@ -51,16 +54,16 @@ measures: the core, what a single module adds to it, and a firmware with all of 
 
 | bytes of flash | CH32V003 | CH32V002 | CH32X035 |
 |---|---|---|---|
-| the core | 2,612 | 2,592 | 2,592 |
+| the core | 2,626 | 2,606 | 2,584 |
 | `adc` | 316 | 228 | 238 |
 | `dac` | 176 | 192 | 178 |
-| `files` | 2,548 | 2,568 | 2,536 |
+| `files` | 2,620 | 2,640 | 2,620 |
 | `pin` | 512 | 512 | 562 |
 | `print_memory` | 440 | 422 | 406 |
-| `print_serial` | 532 | 516 | 470 |
-| `time` | 564 | 590 | 382 |
-| all but `print_memory` | 6,906 | 6,854 | 6,646 |
-| the same, built for speed | 8,132 | 8,078 | 7,770 |
+| `print_serial` | 534 | 518 | 470 |
+| `time` | 566 | 590 | 382 |
+| all but `print_memory` | 6,992 | 6,938 | 6,722 |
+| the same, built for speed | 8,162 | 8,114 | 7,838 |
 
 Together the modules need less than each for itself, because they share some code. On the ESP32-C6 the core has
 18 KB and a firmware with all modules 33 KB, nearly all of it for the chip itself. That is little there, with 4 MB of
@@ -86,26 +89,21 @@ waits there.
 
 The modules are chosen when the firmware is built.
 
-**For a CH32 chip** the build also gets a file with the chip's name. [wlink](https://github.com/ch32-rs/wlink) writes
-the firmware with a WCH-LinkE probe:
+**For a CH32 chip** the build also gets a file with the chip's name. `mote image` puts the
+firmware and the BASIC program into one file, and [wlink](https://github.com/ch32-rs/wlink) writes that with a WCH-LinkE
+probe:
 
 ```
 cd ports/ch32
 cargo build --release --config chips/ch32v003.toml --features time,print_serial,adc
-wlink flash target/riscv32e-unknown-none-elf/release/mote_ch32
+mote image target/riscv32e-unknown-none-elf/release/mote_ch32 sensor.bin --chip ch32v003 plant.bas
+wlink flash --address 0x08000000 sensor.bin
 ```
+
+With the module `files` there are [boot, main and others](files.md#the-first-flash) instead of the one program.
 
 The CH32X035 has another kind of processor, and its firmware is in `target/riscv32imc-unknown-none-elf`.
 `--profile fast --features fast,...` builds an interpreter with about 1.5 times the speed.
-
-With the module `files`, put the firmware, boot and main into [one file](files.md#the-first-flash) and write that instead.
-
-Without it there is one BASIC program. It is written separately, behind the firmware, and can be changed without it:
-
-```
-mote translate plant.bas plant.mote
-wlink flash --address 0x08002000 plant.mote
-```
 
 **In deep sleep the probe cannot reach the chip.** So with the module `time` the chip stays awake for a
 second after each start. Switch the supply off and on again, and write at once. For the workbench there is the
@@ -115,8 +113,7 @@ takes far more current, so it is not for a battery.
 If `wlink` waits for ever, open the probe's serial port with a terminal program, leave it open and try
 again. Some versions of the probe's own firmware stop until somebody reads there.
 
-The first 8 KB of the flash belong to the firmware and the rest to the program. If a firmware takes too much of the
-flash or of the RAM, the build fails.
+If a firmware leaves less than 1 KB of the flash for a program, or takes too much of the RAM, the build fails.
 
 **For the ESP32-C6** [espflash](https://github.com/esp-rs/espflash) puts the firmware, its boot loader and the table of
 the flash into one file, and [esptool](https://github.com/espressif/esptool) writes it over the USB cable:
@@ -125,15 +122,8 @@ the flash into one file, and [esptool](https://github.com/espressif/esptool) wri
 cd ports/esp32c6
 cargo build --release --features time,print_usb,adc
 espflash save-image --chip esp32c6 --merge --skip-padding --flash-size 4mb target/riscv32imac-unknown-none-elf/release/mote_esp32c6 firmware.bin
-esptool --chip esp32c6 write-flash 0x0 firmware.bin
-```
-
-With the module `files` this is `sensor.bin`, as [the page about them](files.md#the-first-flash) says. Without it the BASIC
-program is written afterwards, because the firmware has erased it:
-
-```
-mote translate plant.bas plant.mote
-esptool --chip esp32c6 write-flash 0x9000 plant.mote
+mote image firmware.bin sensor.bin --chip esp32c6 plant.bas
+esptool --chip esp32c6 write-flash 0x0 sensor.bin
 ```
 
 ## On the workbench

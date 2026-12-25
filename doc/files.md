@@ -27,17 +27,21 @@ Once, a sensor needs a cable. `mote image` puts everything into one file for it:
 
 ```
 $ mote image mote_ch32 sensor.bin --chip ch32v003 boot=examples/boot.bas main=examples/meter.bas data=15
-ch32v003: 128 pages of 64 bytes
+ch32v003: 146 pages of 64 bytes
 file      first page  pages  bytes used
 (list)             0      2           0  the superblock and its backup
 boot               2      2          84  program 381ecf5b
 main               4      2          71  program bf54a99b
 data               6      1           0  empty
-(free)                  121
-sensor.bin: 8640 bytes, for the beginning of the flash
+(free)                  139
+sensor.bin: 7424 bytes for the beginning of the flash, the files begin at 0x1b80
 ```
 
 This is the same for every chip, and the firmware does not have to be built again for another main.
+
+**On a CH32 the files begin with the next page behind the firmware,** wherever that ends. So a module that is left out is
+room for programs. It also means that another firmware may move the files: then `sensor.bin` is made and written again,
+and the numbers that the sensor has saved are gone.
 
 | kind of chip | the firmware for `mote image` | how `sensor.bin` gets into the flash |
 |---|---|---|
@@ -58,10 +62,10 @@ The first two pages are the list and its backup, called superblocks. A page is w
 
 | chip | bytes in a page | pages | files |
 |---|---|---|---|
-| CH32V003 | 64 | 128 | 4 |
-| CH32V002 | 256 | 32 | 20 |
-| CH32X035 | 256 | 216 | 20 |
-| ESP32-C6 | 4,096 | 16 | 20 |
+| CH32V003 | 64 | 256 with the firmware | 4 |
+| CH32V002 | 256 | 64 with the firmware | 20 |
+| CH32X035 | 256 | 248 with the firmware | 20 |
+| ESP32-C6 | 4,096 | 16 for the files | 20 |
 
 A superblock has at most 256 bytes, also in a larger page. All numbers have their lowest byte first.
 
@@ -85,12 +89,12 @@ An entry is
 A free entry has only zeros. This is the superblock of the example above:
 
 ```
-f1 01 80 00
+f1 01 92 00
 62 6f 6f 74 00 00 00 00 02 02 54 00    boot
 6d 61 69 6e 00 00 00 00 04 02 47 00    main
 64 61 74 61 00 00 00 00 06 01 00 00    data
 00 00 00 00 00 00 00 00 00 00 00 00
-00 00 00 00 00 00 00 00 a1 32 f6 a0
+00 00 00 00 00 00 00 00 31 c1 2e 42
 ```
 
 ## One way to change anything

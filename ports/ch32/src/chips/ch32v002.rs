@@ -14,7 +14,6 @@ use ch32_metapac::RCC;
 pub const NUMBERS: usize = 704;
 
 /// How many bytes of the flash are erased and written at once.
-#[cfg(feature = "files")]
 pub const PAGE_SIZE: usize = 256;
 
 /// How many of the last letters the module print_memory keeps.

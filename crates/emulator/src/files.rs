@@ -13,8 +13,8 @@ const CELLS: usize = 32_768;
 /// Whether these bytes are the flash of a sensor, and of which one: the superblocks tell. One of them may be damaged.
 pub fn recognise(bytes: &[u8]) -> Option<Memory> {
     for chip in CHIPS {
-        if bytes.len() == chip.size {
-            let files = Files::new(Memory::with(*chip, bytes.to_vec()), CELLS);
+        if let Some(chip) = chip.with_size(bytes.len()) {
+            let files = Files::new(Memory::with(chip, bytes.to_vec()), CELLS);
             // Without any good superblock two empty ones were written, and then this was something else.
             if files.flash().erased[..SUPERBLOCKS].iter().sum::<u32>() < 2 {
                 return Some(files.into_flash());

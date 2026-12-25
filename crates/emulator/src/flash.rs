@@ -13,15 +13,49 @@ pub struct Chip {
     /// All bytes that belong to the files, and where they begin in the whole flash.
     pub size: usize,
     pub files_at: usize,
+    /// Whether they begin with the next page behind the firmware. Then the two numbers above are only an example, for a
+    /// firmware of 8 KB. Otherwise the files always have the same place.
+    pub is_behind_firmware: bool,
 }
 
 /// The chips that have a firmware. A test compares this list with `ports`.
 pub const CHIPS: &[Chip] = &[
-    Chip { name: "ch32v002", page_size: 256, size: 0x2000, files_at: 0x2000 },
-    Chip { name: "ch32v003", page_size: 64, size: 0x2000, files_at: 0x2000 },
-    Chip { name: "ch32x035", page_size: 256, size: 0xd800, files_at: 0x2000 },
-    Chip { name: "esp32c6", page_size: 4096, size: 0x1_0000, files_at: 0x9000 },
+    Chip { name: "ch32v002", page_size: 256, size: 0x2000, files_at: 0x2000, is_behind_firmware: true },
+    Chip { name: "ch32v003", page_size: 64, size: 0x2000, files_at: 0x2000, is_behind_firmware: true },
+    Chip { name: "ch32x035", page_size: 256, size: 0xd800, files_at: 0x2000, is_behind_firmware: true },
+    Chip { name: "esp32c6", page_size: 4096, size: 0x1_0000, files_at: 0x9000, is_behind_firmware: false },
 ];
+
+/// A firmware has to leave so much for a program. The linker refuses it otherwise.
+const LEAST: usize = 1024;
+
+impl Chip {
+    /// Where the files end. For most chips this is the end of the flash.
+    pub fn end(self) -> usize {
+        self.files_at + self.size
+    }
+
+    /// The same chip if so many bytes belong to the files. `None` if this cannot be.
+    pub fn with_size(self, size: usize) -> Option<Chip> {
+        if self.is_behind_firmware {
+            let is_right = size % self.page_size == 0 && (LEAST..self.end()).contains(&size);
+            // `then` calculates this only if it is right, and `then_some` would always do it.
+            is_right.then(|| Chip { size, files_at: self.end() - size, ..self })
+        } else {
+            (size == self.size).then_some(self)
+        }
+    }
+
+    /// The same chip with a firmware of this length. `None` if that leaves too little for the files.
+    ///
+    /// firmware.x in ports/ch32 calculates the same place for the firmware.
+    pub fn with_firmware(self, length: usize) -> Option<Chip> {
+        match self.is_behind_firmware {
+            true => self.with_size(self.end().checked_sub(length.next_multiple_of(self.page_size))?),
+            false => Some(self),
+        }
+    }
+}
 
 /// What a page is after it was erased, on most chips.
 const ERASED: u8 = 0xff;

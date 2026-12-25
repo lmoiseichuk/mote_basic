@@ -166,6 +166,7 @@ impl<F: Flash> Files<F> {
     }
 
     /// Four bytes. Behind the end of the flash there are only zeros.
+    #[inline(never)] // copies of this in many places would make the fast firmware 400 bytes larger
     fn word(&self, position: usize) -> u32 {
         long(self.flash.bytes(), position) as u32
     }

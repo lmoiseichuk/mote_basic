@@ -9,7 +9,7 @@
 
 use crate::chip;
 use crate::clock;
-use crate::program::PLACE;
+use crate::program;
 use ch32_metapac::flash::regs::{Addr, Ctlr, Keyr, Modekeyr};
 use ch32_metapac::FLASH;
 use mote_modules::files::Flash;
@@ -32,13 +32,11 @@ impl Flash for OwnFlash {
     }
 
     fn bytes(&self) -> &[u8] {
-        // SAFETY: these addresses are flash on the chip and can always be read. Only `write` changes them, and it cannot
-        // be called while somebody still has this slice.
-        unsafe { core::slice::from_raw_parts(PLACE as *const u8, chip::PROGRAM_LENGTH) }
+        program::flash()
     }
 
     fn write(&mut self, position: usize, word: u32) {
-        let address = PLACE + position;
+        let address = program::flash().as_ptr() as usize + position;
         let place = position % chip::PAGE_SIZE;
         if place == 0 {
             open();

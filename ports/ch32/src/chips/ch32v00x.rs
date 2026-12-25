@@ -9,8 +9,8 @@ use ch32_metapac::gpio::Gpio;
 use ch32_metapac::rcc::vals::{Hpre, Sw};
 use ch32_metapac::{GPIOA, GPIOC, GPIOD, RCC};
 
-/// Both have 16 KB of flash, and the firmware has the first 8 of them.
-pub const PROGRAM_LENGTH: usize = 0x2000;
+/// Both have 16 KB of flash. What the firmware leaves of it belongs to the programs.
+pub const FLASH_LENGTH: usize = 0x4000;
 
 /// How a pin is set that sends. The speed says how fast its voltage changes, and this one is fast enough for
 /// everything here.

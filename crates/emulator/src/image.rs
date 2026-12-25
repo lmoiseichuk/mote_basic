@@ -3,7 +3,8 @@
 //! `mote image`: the first flash of a sensor. The firmware, the superblocks, boot, main and other files become one file
 //! that is written by cable once. After that, everything but the firmware can change over the air.
 //!
-//! This is the same for every chip, and the firmware does not have to be built again for another boot or main.
+//! This is the same for every chip, and the firmware does not have to be built again for another boot or main. On a CH32
+//! the files begin with the next page behind the firmware, wherever that ends.
 
 use crate::files;
 use crate::flash::{Chip, Memory};
@@ -32,50 +33,60 @@ pub fn command(firmware: &str, output: &str, words: &[&str]) -> Result<(), Strin
         Ok(bytes) => bytes,
         Err(error) => return Err(format!("{firmware}: {error}")),
     };
+    let (image, chip) = match with_chip(&bytes, chip) {
+        Ok(found) => found,
+        Err(error) => return Err(format!("{firmware}: {error}")),
+    };
     let image = match program {
         Some(_) if !wishes.is_empty() => {
             return Err(String::from("either one program, or names with what they get, such as main=plant.bas"))
         }
-        Some(program) => with_program(&bytes, chip, &load(program)?.bytes),
+        Some(program) => together(image, chip, &load(program)?.bytes)?,
         None => {
             let files = files::with_wishes(files::empty(chip), &wishes)?;
             print!("{}", files::list(&files));
-            together(&bytes, files.flash())
+            together(image, chip, used(files.flash()))?
         }
-    };
-    let image = match image {
-        Ok(image) => image,
-        Err(error) => return Err(format!("{firmware}: {error}")),
     };
     if let Err(error) = std::fs::write(output, &image) {
         return Err(format!("{output}: {error}"));
     }
-    println!("{output}: {} bytes, for the beginning of the flash", image.len());
+    let what = if program.is_some() { "the program begins" } else { "the files begin" };
+    println!("{output}: {} bytes for the beginning of the flash, {what} at {:#x}", image.len(), chip.files_at);
     Ok(())
 }
 
-/// The firmware with the files in their place.
-pub fn together(firmware: &[u8], files: &Memory) -> Result<Vec<u8>, String> {
-    let chip = files.chip;
-    // The files go up to the last page that is used. What is behind it in the flash does not matter.
-    let used = files.bytes().iter().rposition(|byte| *byte != EMPTY).map_or(0, |last| last + 1);
-    with(firmware, chip, &files.bytes()[..used.next_multiple_of(chip.page_size)])
+/// The firmware as it lies in the flash, and the chip with the place that this firmware leaves for the files.
+pub fn with_chip(firmware: &[u8], chip: Chip) -> Result<(Vec<u8>, Chip), String> {
+    let error = match (chip.is_behind_firmware, firmware.starts_with(ELF)) {
+        (false, false) => return Ok((firmware.to_vec(), chip)),
+        (true, true) => {
+            let image = from_elf(firmware, chip)?;
+            match chip.with_firmware(image.len()) {
+                Some(chip) => return Ok((image, chip)),
+                None => "this firmware leaves no room for a program",
+            }
+        }
+        // Only there it is certain where the firmware ends.
+        (true, false) => "for this chip it has to be the file that `cargo build` makes",
+        (false, true) => {
+            "the firmware for an ESP32 first needs its boot loader and its partitions: espflash save-image --merge"
+        }
+    };
+    Err(String::from(error))
 }
 
-/// A firmware without the module `files`, and its only program.
-pub fn with_program(firmware: &[u8], chip: Chip, program: &[u8]) -> Result<Vec<u8>, String> {
-    match program.len() > chip.size {
-        true => Err(format!("the program is too long, there are {} bytes for it", chip.size)),
-        false => with(firmware, chip, program),
-    }
+/// The files up to the last page that is used. What is behind it in the flash does not matter.
+pub fn used(files: &Memory) -> &[u8] {
+    let used = files.bytes().iter().rposition(|byte| *byte != EMPTY).map_or(0, |last| last + 1);
+    &files.bytes()[..used.next_multiple_of(files.chip.page_size)]
 }
 
 /// The firmware with these bytes where the files begin.
-fn with(firmware: &[u8], chip: Chip, bytes: &[u8]) -> Result<Vec<u8>, String> {
-    let mut image = match firmware.starts_with(ELF) {
-        true => from_elf(firmware, chip)?,
-        false => firmware.to_vec(),
-    };
+pub fn together(mut image: Vec<u8>, chip: Chip, bytes: &[u8]) -> Result<Vec<u8>, String> {
+    if bytes.len() > chip.size {
+        return Err(format!("the program is too long, there are {} bytes for it", chip.size));
+    }
     let end = chip.files_at + bytes.len();
     if image.len() < end {
         image.resize(end, EMPTY);
@@ -106,11 +117,8 @@ fn from_elf(elf: &[u8], chip: Chip) -> Result<Vec<u8>, String> {
         }
         // The flash of a CH32 begins at 0x0800_0000 and also at 0.
         let place = number(piece + 12, 4) & !0x0800_0000;
-        if place + size > chip.files_at {
-            return Err(String::from(
-                "this does not fit in front of the files. The firmware for an ESP32 first needs its boot loader and \
-                 its partitions: espflash save-image --merge",
-            ));
+        if place + size > chip.end() {
+            return Err(String::from("this is no firmware for this chip: it does not fit into the flash"));
         }
         let bytes = match elf.get(from..from + size) {
             Some(bytes) => bytes,

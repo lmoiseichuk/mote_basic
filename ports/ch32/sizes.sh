@@ -19,7 +19,7 @@ bytes() { # chip, modules, profile
   # Without this, a firmware that does not fit would get the size of the last one that did.
   rm -f "${CARGO_TARGET_DIR:-target}/$target/${3:-release}/mote_ch32"
   if ! cargo build --quiet --config "chips/$1.toml" --profile "${3:-release}" --features "$2" 2>"$errors"; then
-    grep -q "grown into the place" "$errors" || cat "$errors" >&2
+    grep -qE "for a program|will not fit" "$errors" || cat "$errors" >&2
     echo "too large"
     return
   fi
