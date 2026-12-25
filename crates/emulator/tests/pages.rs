@@ -323,10 +323,16 @@ fn the_benchmark_page_has_the_right_numbers() {
         let source = std::fs::read_to_string(repository.join("benchmarks").join(file)).unwrap();
         assert_eq!(number(row[2]), run_with(&source, 32_768).1, "{file}");
     }
+    // Behind the programs come a row with the sums, and one with how many times as large native code is.
     let sizes = table(BENCHMARKS, "in bytes");
-    let mut sums = [0; 3];
-    for row in &sizes[1..sizes.len() - 1] {
-        let folder = if programs.iter().any(|program| program[0].contains(row[0])) { "benchmarks" } else { "examples" };
+    let (names, last) = sizes[1..].split_at(sizes.len() - 3);
+    let mut wanted: Vec<_> = ["fib", "list_build", "method_call", "binary_trees"].map(String::from).to_vec();
+    // plant_with_numbers.bas is plant.bas once more.
+    wanted.extend(files(&repository.join("examples")).into_iter().filter(|name| name != "plant_with_numbers"));
+    assert_eq!(names.iter().map(|row| row[0]).collect::<Vec<_>>(), wanted);
+    let mut sums = [0; 6];
+    for (index, row) in names.iter().enumerate() {
+        let folder = if index < 4 { "benchmarks" } else { "examples" };
         let source = std::fs::read_to_string(repository.join(folder).join(format!("{}.bas", row[0]))).unwrap();
         // Lines with something in them besides a comment, as in benchmarks/native/sizes.sh.
         let mut lines = Vec::new();
@@ -339,14 +345,16 @@ fn the_benchmark_page_has_the_right_numbers() {
         }
         let text = lines.iter().map(|line| line.len() + 1).sum::<usize>();
         let bytecode = translate(row[0], &source, &|_| None).unwrap().bytes.len();
-        let counted = [lines.len(), text, bytecode];
-        assert_eq!([number(row[1]), number(row[2]), number(row[3])], counted, "{}", row[0]);
-        for (sum, count) in sums.iter_mut().zip(counted) {
-            *sum += count;
+        // `sizes.sh --page` brings all of them up to date.
+        assert_eq!([number(row[1]), number(row[2]), number(row[3])], [lines.len(), text, bytecode], "{}", row[0]);
+        for (sum, cell) in sums.iter_mut().zip(&row[1..]) {
+            *sum += number(cell);
         }
     }
-    let last = &sizes[sizes.len() - 1];
-    assert_eq!([number(last[1]), number(last[2]), number(last[3])], sums);
+    assert_eq!(last[0][1..].iter().map(|cell| number(cell)).collect::<Vec<_>>(), sums);
+    for (cell, native) in last[1][4..].iter().zip(&sums[3..]) {
+        assert_eq!(*cell, format!("{:.2}", *native as f64 / sums[2] as f64));
+    }
 }
 
 /// With the constants from the page, the benchmarks fit into the memory of every chip and calculate the same.

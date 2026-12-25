@@ -194,9 +194,8 @@ There are also the results of other languages, and of every single program.
 Checking a program file before it starts takes 74 to 128 bytes more, and printing numbers 114 to 320. A whole
 firmware for a CH32 chip has [about 2.5 KB, and 4.0 to 4.3 KB with its modules](doc/firmware.md#the-modules).
 
-A line of BASIC takes about [6 bytes](benchmarks/README.md#how-dense-the-bytecode-is), and native code 1.4 times as much. So
-BASIC saves flash only from about 700 lines on. A shorter program costs flash, and what it buys is the update by
-radio.
+A line of BASIC takes about [6 bytes, and 9 in native code](benchmarks/README.md#how-dense-the-bytecode-is). So BASIC
+saves flash only from about 600 lines on. A shorter program costs flash, and what it buys is the update by radio.
 
 **RAM:** 48 bytes for the interpreter, up to 88 for its stack, and 4 for every number the program keeps.
 The plant sensor needs 20.

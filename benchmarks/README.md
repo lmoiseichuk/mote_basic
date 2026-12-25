@@ -69,22 +69,36 @@ stays the same. Smaller trees are less work.
 
 ## How dense the bytecode is
 
-Bytes of the four programs and of two [examples](../examples). The native code is C, built with GCC for small code,
-and [`native/sizes.sh`](native/sizes.sh) measures it. The functions that a program calls are not counted, on either
-side.
+Bytes of the four programs and of the [examples](../examples). The native code is C, built with GCC for small code.
+The functions that a program calls are not counted, on either side, and that includes the compiler's own for
+multiplying and dividing: a firmware has them once. [`native/sizes.sh`](native/sizes.sh) measures all this and writes
+the table.
 
-| in bytes | lines | as text | bytecode | Wren's bytecode | native, CH32V003 | CH32V002 | CH32X035, ESP32-C6 |
-|---|---|---|---|---|---|---|---|
-| `fib` | 7 | 154 | 58 | 589 | 80 | 90 | 94 |
-| `list_build` | 8 | 222 | 75 | 509 | 62 | 62 | 62 |
-| `method_call` | 35 | 905 | 179 | 1,497 | 200 | 200 | 200 |
-| `binary_trees` | 39 | 1,213 | 317 | 1,673 | 541 | 501 | 513 |
-| `plant` | 11 | 220 | 62 | | 84 | 84 | 88 |
-| `pump` | 36 | 988 | 153 | | 249 | 245 | 233 |
-| all | 136 | 3,702 | 844 | | 1,216 | 1,182 | 1,190 |
+| in bytes | lines | as text | bytecode | native, CH32V003 | CH32V002 | CH32X035, ESP32-C6 |
+|---|---|---|---|---|---|---|
+| `fib` | 7 | 154 | 58 | 80 | 90 | 94 |
+| `list_build` | 8 | 222 | 75 | 62 | 62 | 62 |
+| `method_call` | 35 | 905 | 179 | 200 | 200 | 200 |
+| `binary_trees` | 39 | 1,213 | 317 | 505 | 501 | 513 |
+| `alarm` | 66 | 1,671 | 251 | 380 | 380 | 372 |
+| `button` | 69 | 1,596 | 285 | 498 | 502 | 498 |
+| `calibrate` | 45 | 1,234 | 362 | 619 | 615 | 623 |
+| `chart` | 22 | 609 | 161 | 320 | 320 | 260 |
+| `game` | 31 | 1,099 | 232 | 382 | 378 | 334 |
+| `garden_light` | 40 | 1,140 | 225 | 318 | 318 | 314 |
+| `greenhouse` | 55 | 1,633 | 330 | 558 | 546 | 510 |
+| `irrigation` | 54 | 1,593 | 291 | 528 | 520 | 480 |
+| `plant` | 11 | 220 | 62 | 84 | 84 | 88 |
+| `pump` | 36 | 988 | 153 | 249 | 245 | 233 |
+| `rain` | 44 | 937 | 180 | 338 | 338 | 306 |
+| `solar` | 46 | 1,286 | 274 | 513 | 505 | 485 |
+| `tank` | 57 | 1,468 | 263 | 412 | 408 | 388 |
+| `thermostat` | 46 | 1,201 | 245 | 372 | 352 | 332 |
+| all | 711 | 19,169 | 3,943 | 6,418 | 6,364 | 6,092 |
+| times the bytecode | | | | 1.63 | 1.61 | 1.55 |
 
-- **A line of BASIC takes 6 bytes on average.** That is a quarter of its text, and what the radio has to carry.
-- **Native code takes 1.4 times as much,** from 0.8 times for `list_build` to 1.7 times for `binary_trees`. A loop over
-  an array is as small in native code. The bytecode also has a header, its tables and a checksum, and these are 22 of the
-  75 bytes of `list_build`.
-- **Wren's bytecode takes 5 to 10 times as much,** as it also has the names of the methods and variables in it.
+- **A line of BASIC takes 5 to 6 bytes on average.** That is a fifth of its text, and what the radio has to carry.
+- **Native code takes more, except for `list_build`:** a loop over an array is as small in native code, and the bytecode
+  also has a header, its tables and a checksum. In a program as short as this one they are a third of the bytes.
+- **Wren's bytecode takes 5 to 10 times as much:** 589 bytes for `fib`, 509 for `list_build`, 1,497 for `method_call`
+  and 1,673 for `binary_trees`. It also has the names of the methods and variables in it.
