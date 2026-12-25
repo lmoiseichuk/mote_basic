@@ -17,8 +17,9 @@ const USAGE: &str = "\
 mote translates BASIC programs for small sensors and tries them on the PC.
 
   mote run plant.bas [readings] [options]   run a program
-  mote list plant.bas                       show its bytecode
-  mote translate plant.bas [plant.mote]     write the file for a sensor
+  mote list plant.bas                       show its bytecode, with a comment behind every byte
+  mote translate plant.bas [plant.mote] [--list plant.txt]
+                                            write the file for a sensor, and the same with these comments
 
   mote image firmware sensor.bin --chip ch32v003 boot=boot.bas [main=plant.bas] [data=40]
                                             put the firmware and these files together, for the first flash of a sensor
@@ -60,8 +61,10 @@ pub fn execute(arguments: &[String]) -> Result<(), String> {
         ["image", firmware, output, words @ ..] => image::command(firmware, output, words),
         ["change", old, new, output] => change_command(old, new, output),
         ["list", file] => list_command(file),
-        ["translate", file] => translate_command(file, &with_ending(file, "mote")),
-        ["translate", file, output] => translate_command(file, output),
+        ["translate", file] => translate_command(file, &with_ending(file, "mote"), None),
+        ["translate", file, "--list", list] => translate_command(file, &with_ending(file, "mote"), Some(list)),
+        ["translate", file, output] => translate_command(file, output, None),
+        ["translate", file, output, "--list", list] => translate_command(file, output, Some(list)),
         [] | ["help" | "--help" | "-h"] => {
             println!("{USAGE}");
             Ok(())
@@ -162,12 +165,18 @@ fn list_command(file: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn translate_command(file: &str, output: &str) -> Result<(), String> {
+fn translate_command(file: &str, output: &str, list: Option<&str>) -> Result<(), String> {
     let loaded = open(file)?;
+    let program = program(&loaded)?;
     if let Err(error) = std::fs::write(output, &loaded.bytes) {
         return Err(format!("{output}: {error}"));
     }
-    println!("{output}: {}", size(&program(&loaded)?, loaded.recursive));
+    if let Some(list) = list {
+        if let Err(error) = std::fs::write(list, listing::list(&program, &loaded)) {
+            return Err(format!("{list}: {error}"));
+        }
+    }
+    println!("{output}: {}", size(&program, loaded.recursive));
     Ok(())
 }
 

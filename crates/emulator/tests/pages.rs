@@ -225,15 +225,6 @@ fn the_page_shows_the_example_as_it_is() {
     let (_, example) = BYTECODE.split_once("\n## An example\n").unwrap();
     let listing = example.split("```").nth(1).unwrap();
     assert_eq!(listing.trim_start(), listing::list(&program, &loaded));
-
-    // The bytes in front of the instructions, in the rows below the listing.
-    let mut bytes = Vec::new();
-    for row in rows(example.split("```").nth(2).unwrap()) {
-        if let Ok(some) = row[0].split(' ').map(|byte| u8::from_str_radix(byte, 16)).collect::<Result<Vec<u8>, _>>() {
-            bytes.extend(some);
-        }
-    }
-    assert_eq!(bytes, loaded.bytes[..program.start()]);
 }
 
 /// The README shows `mote` at work. This starts the real command with the same words.

@@ -1,16 +1,22 @@
 //! mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
 //!
-//! The listing: every instruction of a program, under the BASIC line it comes from.
+//! The listing: every byte of a program, and what it means.
+//!
+//! Everything but the bytes is a comment, which begins with `'` as in BASIC. So a listing without its comments is the
+//! program file. The lines of the source stand above the instructions that they became.
 
 use crate::load::Loaded;
 use mote_machine::function;
 use mote_machine::instruction as code;
-use mote_machine::program::{Program, CHECKSUM};
+use mote_machine::program::{Program, ARRAY, CHECKSUM, HEADER, STUB, VERSION};
 use std::collections::BTreeSet;
+
+/// So many bytes stand in one line. Only texts are longer.
+const IN_ONE_LINE: usize = 6;
 
 /// Show a whole program. Without its source, variables have numbers instead of names.
 pub fn list(program: &Program, loaded: &Loaded) -> String {
-    let mut text = format!("{}\n", crate::command::size(program, loaded.recursive));
+    let mut text = format!("' {}\n\n{}\n", crate::command::size(program, loaded.recursive), head(program));
     // Where procedures begin. Each one is called from somewhere in front of it.
     let mut beginnings = BTreeSet::new();
     let mut position = program.start();
@@ -18,11 +24,11 @@ pub fn list(program: &Program, loaded: &Loaded) -> String {
         for (start, place) in &loaded.lines {
             if *start == position {
                 let file = &loaded.files[place.file];
-                text.push_str(&format!("{}:{}: {}\n", file.name, place.line, file.lines[place.line - 1].trim()));
+                text.push_str(&format!("' {}:{}: {}\n", file.name, place.line, file.lines[place.line - 1].trim()));
             }
         }
         let (end, meaning) = if beginnings.contains(&position) {
-            text.push_str(&format!("\nprocedure {}\n", procedure_name(position, loaded)));
+            text.push_str(&format!("\n' procedure {}\n", procedure_name(position, loaded)));
             (position + 2, procedure_size(program, position))
         } else {
             let instructions = read(program, position);
@@ -37,21 +43,69 @@ pub fn list(program: &Program, loaded: &Loaded) -> String {
         position = end;
     }
     // Behind the instructions are the data values, up to an `END`, or already the checksum.
-    if position < program.length() - CHECKSUM {
-        text.push_str("\ndata\n");
-        while program.byte(position) != code::END {
+    let checksum = program.length() - CHECKSUM;
+    if position < checksum {
+        text.push_str("\n' data\n");
+        while position < checksum {
             let (end, meaning) = meaning(program, &read(program, position), &[]);
             text.push_str(&line(program, position, end, &meaning));
             position = end;
         }
     }
+    text.push('\n');
+    let name = format!("the checksum, and so the name of this program: {:08x}", program.identity());
+    text.push_str(&line(program, position, program.length(), &name));
     text
 }
 
-/// Position, bytes and meaning. Of a long text only the first bytes are shown.
+/// What stands in front of the instructions.
+fn head(program: &Program) -> String {
+    let (arrays, stubs) = (usize::from(program.byte(4) & 0x0f), usize::from(program.byte(4) >> 4));
+    let mut text = String::new();
+    // The end of each part is the beginning of the next one.
+    let mut position = 0;
+    let mut part = |length: usize, meaning: &str| {
+        text.push_str(&line(program, position, position + length, meaning));
+        position += length;
+    };
+    part(1, &format!("a program, version {VERSION} of the bytecode"));
+    part(2, &format!("{} bytes", program.length()));
+    part(1, &format!("cells for the stack: {}", program.stack()));
+    part(1, &format!("arrays: {arrays}, stubs: {stubs}"));
+    part(2, &format!("cells for variables: {}", program.word(HEADER - 2)));
+    for array in 0..arrays {
+        // Each number is where its array ends, and the one in front of it is where it begins.
+        let place = HEADER + array * ARRAY;
+        let elements = program.word(place).saturating_sub(program.word(place - ARRAY));
+        part(ARRAY, &format!("array {array} with {elements} elements ends here"));
+    }
+    for stub in 0..stubs {
+        let place = HEADER + arrays * ARRAY + stub * STUB;
+        let answer = program.word(place + 1) as i16;
+        part(STUB, &format!("{answer} without {}", function_name(program.byte(place))));
+    }
+    text
+}
+
+/// Some bytes, and behind them as a comment the position of the first one and what they mean.
 fn line(program: &Program, position: usize, end: usize, meaning: &str) -> String {
-    let bytes: Vec<String> = (position..end).take(5).map(|at| format!("{:02x}", program.byte(at))).collect();
-    format!("{position:7}  {:15}  {meaning}\n", bytes.join(" "))
+    let bytes: Vec<String> = (position..end).map(|at| format!("{:02x}", program.byte(at))).collect();
+    let mut text = String::new();
+    for (index, bytes) in bytes.chunks(IN_ONE_LINE).enumerate() {
+        let bytes = bytes.join(" ");
+        text.push_str(&match index {
+            0 => format!("{bytes:17}  ' {position:5}  {meaning}\n"),
+            _ => format!("{bytes}\n"),
+        });
+    }
+    text
+}
+
+fn function_name(number: u8) -> String {
+    match function::by_number(number) {
+        Some(description) => String::from(description.name),
+        None => format!("device function {number}"),
+    }
 }
 
 fn procedure_name(position: usize, loaded: &Loaded) -> String {
@@ -97,11 +151,6 @@ fn read(program: &Program, position: usize) -> Vec<Instruction> {
         }
         byte => vec![Instruction::new(program, byte, position + 1)],
     }
-}
-
-/// Where the next instruction begins if one begins at this position.
-pub fn next(program: &Program, position: usize) -> usize {
-    read(program, position).last().map_or(position, |last| last.end)
 }
 
 /// Where the next instruction begins, and what these do, in words.
@@ -201,10 +250,7 @@ impl Instruction {
             code::NEGATIVE => String::from("change the sign"),
             code::ABSOLUTE => String::from("abs"),
             code::SIGN => String::from("sgn"),
-            code::DEVICE => match function::by_number(operand) {
-                Some(description) => String::from(description.name),
-                None => format!("device function {operand}"),
-            },
+            code::DEVICE => function_name(operand),
             _ => String::from("nothing: there is no such instruction"),
         }
     }

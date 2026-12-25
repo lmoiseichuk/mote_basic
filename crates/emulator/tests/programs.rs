@@ -14,7 +14,7 @@ use mote_emulator::listing;
 use mote_emulator::load::{load, Loaded};
 use mote_emulator::run::{run, Limits, Outcome, Stop};
 use mote_machine::interpreter::Machine;
-use mote_machine::program::{Program, CHECKSUM};
+use mote_machine::program::Program;
 use mote_translator::{translate, translate_as_written, Translation};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -209,35 +209,22 @@ fn the_same_text_gives_the_same_bytes() {
     }
 }
 
-/// Every byte of a program belongs to an instruction, and the listing finds the end by itself, with
-/// and without the source.
+/// A listing without its comments is the program itself, with and without the source.
 #[test]
-fn a_listing_goes_through_the_whole_program() {
+fn a_listing_has_every_byte() {
     for path in programs() {
         let loaded = load(&path.to_string_lossy()).unwrap();
         let program = open(&loaded.bytes);
         let bare = Loaded { bytes: loaded.bytes.clone(), ..Loaded::default() };
         for text in [listing::list(&program, &loaded), listing::list(&program, &bare)] {
             assert!(!text.contains("no such instruction"), "{text}");
-            let mut next = program.start();
+            let mut bytes = Vec::new();
             for line in text.lines() {
-                // Lines of bytecode begin with a position. Lines of BASIC begin with a file name.
-                let mut words = line.split_whitespace();
-                if let Some(Ok(position)) = words.next().map(str::parse::<usize>) {
-                    // The first line of the listing begins with the size of the program.
-                    if line.contains("bytes of flash") {
-                        continue;
-                    }
-                    assert_eq!(position, next, "{line}");
-                    next = match line.contains(" own variables: ") {
-                        true => position + 2,
-                        false => listing::next(&program, position),
-                    };
-                }
+                // What stands in front of the first `'`, or the whole line if there is none.
+                let numbers = line.split('\'').next().unwrap();
+                bytes.extend(numbers.split_whitespace().map(|number| u8::from_str_radix(number, 16).unwrap()));
             }
-            // Behind the data values stands one more `end`, which the listing does not show.
-            let behind = if program.end() == program.length() - CHECKSUM { 0 } else { 1 };
-            assert_eq!(next + behind, program.length() - CHECKSUM, "{text}");
+            assert_eq!(bytes, loaded.bytes, "{text}");
         }
     }
 }
@@ -545,9 +532,13 @@ fn a_translated_file_is_the_same_program() {
     let file = folder.join("pump.mote").to_string_lossy().into_owned();
     // `map` and `collect` turn the short texts into the `String`s that a command line consists of.
     let command = |words: &[&str]| execute(&words.iter().map(|word| String::from(*word)).collect::<Vec<_>>());
-    command(&["translate", &source, &file]).unwrap();
+    let list = folder.join("pump.txt").to_string_lossy().into_owned();
+    command(&["translate", &source, &file, "--list", &list]).unwrap();
     let loaded = load(&file).unwrap();
-    assert_eq!(loaded.bytes, load(&source).unwrap().bytes);
+    let from_source = load(&source).unwrap();
+    assert_eq!(fs::read_to_string(&list).unwrap(), listing::list(&open(&loaded.bytes), &from_source));
+    fs::remove_file(&list).unwrap();
+    assert_eq!(loaded.bytes, from_source.bytes);
     // Exactly the memory that the program asks for, and one number less.
     let program = open(&loaded.bytes);
     let memory = 4 * (program.cells() + program.stack());
@@ -556,6 +547,7 @@ fn a_translated_file_is_the_same_program() {
     assert!(run(memory - 4).is_err());
     // A folder cannot be written like a file.
     assert!(command(&["translate", &source, &folder.to_string_lossy()]).is_err());
+    assert!(command(&["translate", &source, &file, "--list", &folder.to_string_lossy()]).is_err());
     fs::remove_file(&file).unwrap();
     fs::remove_dir(&folder).unwrap();
 

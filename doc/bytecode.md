@@ -256,48 +256,48 @@ program, and in the upper 16 bits its length. For a name it gets the number that
 
 ## An example
 
-[`examples/plant.bas`](../examples/plant.bas), as `mote list` shows it: position, bytes, meaning.
+[`examples/plant.bas`](../examples/plant.bas), as `mote list` shows it. Everything but the bytes is a comment: the lines of
+the program, and behind the bytes their position and what they mean.
 
 ```
-34 bytes of flash, 20 bytes of memory
-plant.bas:6: do
-plant.bas:7: total = 0
-     10  d8               number 0, store total
-plant.bas:8: for i = 1 to 8
-     11  e9               number 1, store i
-plant.bas:9: total = total + adc.read(probe)
-     12  ca               number 2, adc.read
-     13  90               add to total
-plant.bas:10: next
-     14  38               number 8
-     15  a1 fb            next i, back to 12
-plant.bas:11: radio.send "moisture", total \ 8
-     17  31               number 1
-     18  60               load total
-     19  38               number 8
-     20  25               \
-     21  70               radio.send
-plant.bas:12: radio.send "battery", adc.read(battery)
-     22  30               number 0
-     23  cb               number 3, adc.read
-     24  70               radio.send
-plant.bas:13: sleep 3600
-     25  10 24            number 3600
-     27  77               sleep
-plant.bas:14: loop
-     28  09 ec            jump to 10
+' 34 bytes of flash, 20 bytes of memory
+
+a1                 '     0  a program, version 1 of the bytecode
+22 00              '     1  34 bytes
+03                 '     3  cells for the stack: 3
+10                 '     4  arrays: 0, stubs: 1
+02 00              '     5  cells for variables: 2
+04 e7 03           '     7  999 without adc.read
+
+' plant.bas:6: do
+' plant.bas:7: total = 0
+d8                 '    10  number 0, store total
+' plant.bas:8: for i = 1 to 8
+e9                 '    11  number 1, store i
+' plant.bas:9: total = total + adc.read(probe)
+ca                 '    12  number 2, adc.read
+90                 '    13  add to total
+' plant.bas:10: next
+38                 '    14  number 8
+a1 fb              '    15  next i, back to 12
+' plant.bas:11: radio.send "moisture", total \ 8
+31                 '    17  number 1
+60                 '    18  load total
+38                 '    19  number 8
+25                 '    20  \
+70                 '    21  radio.send
+' plant.bas:12: radio.send "battery", adc.read(battery)
+30                 '    22  number 0
+cb                 '    23  number 3, adc.read
+70                 '    24  radio.send
+' plant.bas:13: sleep 3600
+10 24              '    25  number 3600
+77                 '    27  sleep
+' plant.bas:14: loop
+09 ec              '    28  jump to 10
+
+aa 19 73 05        '    30  the checksum, and so the name of this program: 057319aa
 ```
-
-The first 10 bytes are the header and one stub:
-
-| bytes | meaning |
-|---|---|
-| `a1` | a program, version 1 |
-| `22 00` | 34 bytes |
-| `03` | 3 cells for the stack |
-| `10` | no arrays, one stub |
-| `02 00` | 2 cells for variables |
-| `04 e7 03` | 999 without `adc.read` |
 
 ## Size before speed
 
