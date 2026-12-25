@@ -1,6 +1,6 @@
 //! mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
 //!
-//! What a calculation or a step reads and changes.
+//! What a calculation or a step reads and changes. This decides whether two of them may change places.
 
 use crate::tree::{Expression, Limit, Outline, Step, Variable};
 use std::collections::HashSet;
@@ -24,6 +24,22 @@ impl Effects {
         self.reads_arrays.extend(&other.reads_arrays);
         self.changes_arrays.extend(&other.changes_arrays);
         self.acts |= other.acts;
+    }
+
+    /// Whether the two may change places: neither changes what the other one reads or changes.
+    pub fn can_swap_with(&self, other: &Effects) -> bool {
+        let leaves_alone = |one: &Effects, other: &Effects| {
+            one.changes.is_disjoint(&other.reads)
+                && one.changes.is_disjoint(&other.changes)
+                && one.changes_arrays.is_disjoint(&other.reads_arrays)
+                && one.changes_arrays.is_disjoint(&other.changes_arrays)
+        };
+        !(self.acts && other.acts) && leaves_alone(self, other) && leaves_alone(other, self)
+    }
+
+    /// Whether nothing is missing if it does not happen, apart from its result.
+    pub fn changes_nothing(&self) -> bool {
+        self.changes.is_empty() && self.changes_arrays.is_empty() && !self.acts
     }
 }
 

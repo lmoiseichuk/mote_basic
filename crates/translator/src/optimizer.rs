@@ -6,7 +6,7 @@
 //! values. The interpreter knows nothing of all this, so nothing here costs flash on a sensor.
 //!
 //! - [`paths`] -- what never runs, and jumps that can be spared
-//! - [`values`] -- what variables hold
+//! - [`values`] -- what variables hold, and variables that can be spared
 //! - [`effects`] -- what calculations and steps read and change, for the other two
 
 mod effects;
@@ -22,6 +22,8 @@ pub fn optimize(outline: &mut Outline) {
         let before: Vec<_> = outline.parts.iter().map(|part| part.steps.clone()).collect();
         let effects = effects::of_parts(outline);
         values::use_known(outline, &effects);
+        values::use_directly(outline, &effects);
+        values::spare_unread(outline, &effects);
         clean(outline);
         if outline.parts.iter().map(|part| &part.steps).eq(&before) {
             return;

@@ -58,6 +58,8 @@ struct Author {
     parts: usize,
     part: Option<usize>,
     labels: usize,
+    /// A variable that has just got a value for the next statement.
+    once: Option<String>,
 }
 
 impl Author {
@@ -87,6 +89,9 @@ impl Author {
 
     /// Something that has a value without a calculation.
     fn name(&mut self) -> String {
+        if self.once.is_some() && self.random.percent(60) {
+            return self.once.take().unwrap();
+        }
         let parameters = self.current.map_or(0, |current| self.procedures[current].parameters);
         match self.random.below(12) {
             0..=4 => format!("v{}", self.random.below(3)),
@@ -173,7 +178,7 @@ impl Author {
 
     /// One statement. `depth` says how many blocks may still be inside each other.
     fn statement(&mut self, depth: usize) {
-        match self.random.below(if depth == 0 { 26 } else { 40 }) {
+        match self.random.below(if depth == 0 { 30 } else { 44 }) {
             0..=6 => {
                 let line = format!("{} = {}", self.target(), self.value(2));
                 self.line(&line);
@@ -245,7 +250,20 @@ impl Author {
                 let (one, other) = (self.number(), self.number());
                 self.line(&format!("if {condition} then {name} = {one} else {name} = {other}"));
             }
-            26..=30 => {
+            26..=29 => {
+                // A value with a name, for the statement behind it. Most people write like that.
+                self.labels += 1;
+                let name = match self.random.below(3) {
+                    0 => self.target(),
+                    _ => format!("t{}", self.labels),
+                };
+                let line = format!("{name} = {}", self.value(2));
+                self.line(&line);
+                self.once = Some(name);
+                self.statement(depth);
+                self.once = None;
+            }
+            30..=34 => {
                 let line = format!("if {} then", self.condition(2));
                 self.line(&line);
                 self.block(depth - 1);
@@ -260,7 +278,7 @@ impl Author {
                 }
                 self.line("end if");
             }
-            31..=33 => {
+            35..=37 => {
                 // Loops inside each other have different variables, and nothing else sets these.
                 let name = format!("i{}", self.loops.len());
                 let step = self.random.pick(&["", "", "", " step 2", " step -1"]);
@@ -269,7 +287,7 @@ impl Author {
                 self.inside("for", depth);
                 self.line("next");
             }
-            34..=36 => {
+            38..=40 => {
                 self.labels += 1;
                 let (name, limit) = (format!("n{}", self.labels), 1 + self.random.below(4));
                 let first = self.random.pick(&["0", "0", "v0"]);
@@ -445,6 +463,7 @@ fn the_optimizer_changes_nothing_but_the_size() {
             parts: 0,
             part: None,
             labels: 0,
+            once: None,
         };
         let (plain, short) = compare(&format!("program {seed}"), &author.program());
         before += plain;

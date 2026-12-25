@@ -7,10 +7,18 @@
 
 use mote_machine::instruction as code;
 use mote_machine::program::Program;
-use mote_translator::{translate, Translation};
+use mote_translator::{translate, translate_as_written, Translation};
 
 fn translated(text: &str) -> Translation {
     match translate("test.bas", text, &|_| None) {
+        Ok(translation) => translation,
+        Err(complaint) => panic!("{complaint}\n{text}"),
+    }
+}
+
+/// The program as it is written: these tests are about the instructions, whatever the optimizer thinks of the program.
+fn written(text: &str) -> Translation {
+    match translate_as_written("test.bas", text, &|_| None) {
         Ok(translation) => translation,
         Err(complaint) => panic!("{complaint}\n{text}"),
     }
@@ -37,7 +45,6 @@ for i = 1 to 8 : list(i) = adc.read(2) : next
 restore more : read low
 if list(8) < low then warn list(8) \\ 10
 sleep 3600
-end
 data 5
 more: data -300
 sub warn (value)
@@ -98,7 +105,7 @@ end sub
     ]);
     let checksum = mote_machine::program::checksum(&expected);
     expected.extend(checksum.to_le_bytes());
-    assert_eq!(translated(text).bytes, expected);
+    assert_eq!(written(text).bytes, expected);
 }
 
 /// What a program does not use takes no flash.
@@ -372,7 +379,7 @@ fn many_layers_of_procedures() {
 /// The cells that a program asks for: enough for everything, and not one more.
 #[test]
 fn the_stack_is_as_large_as_it_has_to_be() {
-    let stack = |text: &str| match Program::open(&translated(text).bytes) {
+    let stack = |text: &str| match Program::open(&written(text).bytes) {
         Ok(program) => program.stack(),
         Err(fault) => panic!("{fault:?}"),
     };

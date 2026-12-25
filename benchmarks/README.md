@@ -92,9 +92,9 @@ the table.
 | `pump` | 36 | 988 | 153 | 249 | 245 | 233 |
 | `rain` | 44 | 937 | 180 | 338 | 338 | 306 |
 | `solar` | 46 | 1,286 | 273 | 513 | 505 | 485 |
-| `tank` | 57 | 1,468 | 262 | 412 | 408 | 388 |
+| `tank` | 57 | 1,468 | 258 | 412 | 408 | 388 |
 | `thermostat` | 46 | 1,201 | 245 | 372 | 352 | 332 |
-| all | 711 | 19,169 | 3,907 | 6,418 | 6,364 | 6,092 |
+| all | 711 | 19,169 | 3,903 | 6,418 | 6,364 | 6,092 |
 | times the bytecode | | | | 1.64 | 1.63 | 1.56 |
 
 - **A line of BASIC takes 5 to 6 bytes on average.** That is a fifth of its text, and what the radio has to carry.

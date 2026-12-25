@@ -313,7 +313,14 @@ fn stack_of(
     needed
 }
 
-/// How many bytes a calculation takes at least: every variable has a short instruction.
+/// How many bytes a step takes at least: every variable has a short instruction, and no jump goes far.
+pub fn length(outline: &Outline, step: &Step) -> usize {
+    let mut generator = Generator::to_measure(outline);
+    generator.step(step);
+    generator.assembler.length()
+}
+
+/// The same for a calculation alone.
 pub fn length_of_value(outline: &Outline, value: &Expression) -> usize {
     let mut generator = Generator::to_measure(outline);
     generator.value(value);
@@ -340,9 +347,11 @@ impl<'a> Generator<'a> {
         }
     }
 
-    /// One that writes a single calculation to see how long it is.
+    /// One that writes single steps to see how long they are.
     fn to_measure(outline: &'a Outline) -> Generator<'a> {
-        Generator { reads_data: true, own: vec![Use::default(); code::SLOTS], ..Generator::new(outline) }
+        // There can be more variables than a procedure may have. That is refused later.
+        let own = outline.parts.iter().map(|part| part.own.len()).max().unwrap_or(0);
+        Generator { reads_data: true, own: vec![Use::default(); own], ..Generator::new(outline) }
     }
 
     /// Write one part of the program.
