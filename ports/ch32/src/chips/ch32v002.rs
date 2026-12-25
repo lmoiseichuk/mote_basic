@@ -13,6 +13,10 @@ use ch32_metapac::RCC;
 /// The memory for the program's numbers: its variables, arrays and calculations. Four bytes each.
 pub const NUMBERS: usize = 704;
 
+/// How many of the last letters the module print_memory keeps.
+#[cfg(feature = "print_memory")]
+pub const LETTERS: usize = 512;
+
 /// Make every pin an analogue input. In this state a pin takes no current, whatever is connected to it, while
 /// an input that nothing holds high or low can take a lot. A module then sets the pins that it needs.
 pub fn park_pins() {

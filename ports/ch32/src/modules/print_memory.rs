@@ -2,16 +2,15 @@
 //!
 //! The module `print` for the workbench: the letters stay in the RAM, and the probe reads them there.
 //!
-//! It needs no pin and no wire except the probe's own, which matters most on a chip with 8 pins. The newest
-//! 512 letters are kept. `ports/ch32/read_print.sh` shows them.
+//! It needs no pin and no wire except the probe's own, which matters most on a chip with 8 pins. Only the newest
+//! letters are kept, as many as the chip has room for. `ports/ch32/read_print.sh` shows them.
 
+use crate::chip::LETTERS;
 use core::sync::atomic::{AtomicU32, AtomicU8, Ordering::Relaxed};
 use mote_machine::function::Function;
 use mote_machine::interpreter::Device;
 use mote_machine::program::Program;
 use mote_modules::print::{self, Output};
-
-const LENGTH: usize = 512;
 
 /// What the probe finds at the beginning of the RAM.
 ///
@@ -23,20 +22,27 @@ struct Printed {
     mark: AtomicU32,
     /// How many letters were printed since the start.
     count: AtomicU32,
+    /// How many of them are kept.
+    length: AtomicU32,
     /// The letters. After the last place comes the first one again.
-    letters: [AtomicU8; LENGTH],
+    letters: [AtomicU8; LETTERS],
 }
 
 // The section `.print` is placed by firmware.x. `const { }` makes a new atomic for every place.
 #[link_section = ".print"]
-static PRINTED: Printed =
-    Printed { mark: AtomicU32::new(0), count: AtomicU32::new(0), letters: [const { AtomicU8::new(0) }; LENGTH] };
+static PRINTED: Printed = Printed {
+    mark: AtomicU32::new(0),
+    count: AtomicU32::new(0),
+    length: AtomicU32::new(0),
+    letters: [const { AtomicU8::new(0) }; LETTERS],
+};
 
 pub struct Print;
 
 impl Print {
     pub fn new() -> Print {
         PRINTED.count.store(0, Relaxed);
+        PRINTED.length.store(LETTERS as u32, Relaxed);
         PRINTED.mark.store(u32::from_le_bytes(*b"mote"), Relaxed);
         Print
     }
@@ -46,8 +52,8 @@ impl Output for Print {
     fn write(&mut self, letters: &[u8]) {
         for letter in letters {
             let count = PRINTED.count.load(Relaxed);
-            // `% LENGTH` keeps the place below the length, whatever the count is.
-            PRINTED.letters[count as usize % LENGTH].store(*letter, Relaxed);
+            // `% LETTERS` keeps the place below the length, whatever the count is.
+            PRINTED.letters[count as usize % LETTERS].store(*letter, Relaxed);
             PRINTED.count.store(count.wrapping_add(1), Relaxed);
         }
     }
