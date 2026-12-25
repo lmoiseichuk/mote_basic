@@ -181,13 +181,10 @@ impl Instruction {
             code::NEGATIVE => String::from("change the sign"),
             code::ABSOLUTE => String::from("abs"),
             code::SIGN => String::from("sgn"),
-            code::DEVICE => {
-                let function = program.function(usize::from(operand)).function;
-                match function::by_number(function) {
-                    Some(description) => String::from(description.name),
-                    None => format!("device function {} of module {}", function.number, function.module),
-                }
-            }
+            code::DEVICE => match function::by_number(operand) {
+                Some(description) => String::from(description.name),
+                None => format!("device function {operand}"),
+            },
             _ => String::from("nothing: there is no such instruction"),
         }
     }

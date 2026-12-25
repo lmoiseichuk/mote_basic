@@ -42,7 +42,7 @@ pub fn call(output: &mut impl Output, function: Function, arguments: &[i32], pro
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mote_machine::program::checksum;
+    use mote_machine::program::{checksum, FIRST};
     use std::vec::Vec;
 
     /// An output for the tests: it only collects the letters.
@@ -55,7 +55,7 @@ mod tests {
     #[test]
     fn a_line_of_texts_and_numbers() {
         // The smallest program file, with the letters "ab" behind its fixed part.
-        let mut bytes = Vec::from(*b"m\x01\x10\0\0\0\0\0\0\0ab");
+        let mut bytes = Vec::from([FIRST, 13, 0, 0, 0, 0, 0, b'a', b'b']);
         bytes.extend(checksum(&bytes).to_le_bytes());
         let program = match Program::open(&bytes) {
             Ok(program) => program,
@@ -64,7 +64,7 @@ mod tests {
         let mut output = Vec::new();
         let mut answers = Vec::new();
         // A text is its position, and in the upper half its length.
-        let text = 10 | 2 << 16;
+        let text = 7 | 2 << 16;
         for (function, argument) in
             [(function::PRINT_TEXT, text), (function::PRINT_NUMBER, 0), (function::PRINT_NUMBER, i32::MIN)]
         {

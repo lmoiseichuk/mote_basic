@@ -13,8 +13,8 @@ use std::io::Write;
 /// program. `freebasic/mote_pc.bas` does the same.
 pub struct Bench<'output> {
     board: Board<'output>,
-    /// How many readings each channel and each pin has given: the module, and the number there.
-    taken: HashMap<(u8, i32), i32>,
+    /// How many readings each channel and each pin has given: the function, and the number there.
+    taken: HashMap<(Function, i32), i32>,
     calls: u32,
     lines: u32,
 }
@@ -40,13 +40,13 @@ fn by_chance(number: i32, channel: i32) -> i32 {
 impl Device for Bench<'_> {
     fn call(&mut self, function: Function, arguments: &[i32], program: &Program) -> Option<i32> {
         // The three functions of `print` do not count: FreeBASIC prints without asking anybody.
-        if function.module == function::PRINT_LINE.module {
+        if matches!(function, function::PRINT_TEXT | function::PRINT_NUMBER | function::PRINT_LINE) {
             return self.board.call(function, arguments, program);
         }
         self.calls += 1;
         match (function, arguments) {
             (function::ADC_READ | function::PIN_READ, [channel]) => {
-                let taken = self.taken.entry((function.module, *channel)).or_insert(0);
+                let taken = self.taken.entry((function, *channel)).or_insert(0);
                 let number = *taken;
                 *taken += 1;
                 if function == function::PIN_READ {

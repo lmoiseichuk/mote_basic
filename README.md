@@ -59,7 +59,7 @@ $ mote run examples/plant.bas adc.read.2=521,530,518 --sleeps 2
   1:00:00   sleep 3600
 
 stopped after 2 sleeps, 2:00:00 on its clock, 125 instructions
-62 bytes of flash, 20 bytes of memory
+54 bytes of flash, 20 bytes of memory
 missing here, so the program got their stubs: adc.read.3
 ```
 
@@ -194,7 +194,7 @@ There are also the results of other languages, and of every single program.
 Checking a program file before it starts takes 74 to 128 bytes more, and printing numbers 114 to 320. A whole
 firmware for a CH32 chip has [about 2.5 KB, and 4.0 to 4.3 KB with its modules](doc/firmware.md#the-modules).
 
-A line of BASIC takes about [6 bytes, and 9 in native code](benchmarks/README.md#how-dense-the-bytecode-is). So BASIC
+A line of BASIC takes about [5 bytes, and 9 in native code](benchmarks/README.md#how-dense-the-bytecode-is). So BASIC
 saves flash only from about 600 lines on. A shorter program costs flash, and what it buys is the update by radio.
 
 **RAM:** 48 bytes for the interpreter, up to 88 for its stack, and 4 for every number the program keeps.

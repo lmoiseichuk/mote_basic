@@ -43,29 +43,20 @@ Nothing stops a program except its own end:
 
 | position | bytes | content |
 |---|---|---|
-| 0 | 1 | the letter `m` |
-| 1 | 1 | the version of the bytecode: 1 |
-| 2 | 2 | the length of the whole file |
-| 4 | 2 | cells for variables and arrays |
-| 6 | 1 | cells for the stack |
-| 7 | 1 | the table's line of the first device function |
-| 8 | 1 | the table's line of the first stub |
-| 9 | 1 | how many lines the table has |
-| 10 | 2 each | the table, see below |
+| 0 | 1 | `a1`: the `a` says that this is a program, and the 1 is the version of the bytecode |
+| 1 | 2 | the length of the whole file |
+| 3 | 1 | cells for the stack |
+| 4 | 1 | bits 0 to 3: how many arrays there are; bits 4 to 7: how many stubs |
+| 5 | 2 | cells for variables |
+| 7 | 2 each | the arrays: for each one the number of the first cell behind it |
+| | 3 each | the stubs: a [device function](#the-device-functions), and in two bytes its answer when the firmware does not have it, -32768 to 32767 |
 | | | the instructions |
 | | | the `data` values, each as one number instruction, and one `END` |
 | | 4 | the checksum of everything before it: CRC-32, as in zip files and Ethernet |
 
-The table has lines of two bytes. First come the arrays, then the device functions, then the stubs:
-
-| lines | content |
-|---|---|
-| two for each array | its first cell, and how many elements it has |
-| one for each device function | which one it is, see [below](#the-device-functions) |
-| one for each stub | the answer when the firmware does not have the function, -32768 to 32767 |
-
-The first stub belongs to the first device function, and so on. Functions with the usual answer 0 come
-last, and need no line for it.
+The first array begins behind the variables, and every other one behind the array before it. So two numbers side by
+side are the bounds of an array, and the last one is the memory for variables and arrays together. The usual answer
+of a missing function is 0 and needs no stub.
 
 All positions count from the beginning of the file, so a program runs wherever it lies in the flash.
 
@@ -81,7 +72,8 @@ What one program may have:
 | 64 KB | program file, and 32 KB for a single jump |
 | 192 | variables outside of procedures |
 | 64 | parameters and variables in one procedure |
-| 255 | lines in the table |
+| 15 | arrays |
+| 15 | stubs other than 0 |
 | 255 | letters in a text |
 | 255 | values on the stack at once: calculations, and procedures inside each other |
 
@@ -109,7 +101,7 @@ short one:
 | 14 | c0 to cf | `STORE` | place | | takes a value and stores it in this place |
 | 15 | d0 to df | `JUMP_ZERO` | distance | | takes a value and jumps if it is 0 |
 | 16 | e0 to ef | `ELEMENT` | array | | takes an index and gives this element of the array, or stores into it |
-| 17 | f0 to ff | `DEVICE` | function | | calls the device function in this line of the program's list, and takes its arguments |
+| 17 | f0 to ff | `DEVICE` | function | | calls this [device function](#the-device-functions), and takes its arguments |
 
 The distance of the first two is how many bytes to go back, and that of `JUMP_ZERO` how many to go on, so
 both are 0 to 255. The operand of `ELEMENT` is twice the number of the array. With 1 added to it, it takes
@@ -183,94 +175,88 @@ from the arguments up. `LEAVE_WITH_VALUE` puts the value in their place.
 
 ## The device functions
 
-A program does not contain the numbers of device functions in its instructions, but has its own list of
-them. In the [table](#the-program-file) every function has a line of two bytes:
+Every function has a fixed number, and the number tells how many arguments it takes and whether it gives a value. So
+an old sensor can pass over a function it has never heard of: it knows how many arguments to take from the stack and
+whether a value has to come back, and the stub is that value.
 
-| byte | content |
-|---|---|
-| 1 | the module |
-| 2 | bits 0 to 3: the function's number in the module; bits 4 to 6: how many arguments it takes; bit 7: it gives a value |
+- **From 10 on** the first digit says it: 1 without arguments, 2 with one, 3 with two, up to 7 with six. With 8 more,
+  so from 9 to f, the function gives a value. The second digit counts the functions of the same kind.
+- **00 to 0f** are the functions that programs use most, because they have an instruction of one byte. The
+  interpreter has a list of what they take and give.
 
-So an old sensor can pass over a function it has never heard of: it knows how many arguments to take
-from the stack and whether a value has to come back, and the stub is that value.
-
-| module | number | in BASIC | arguments | gives a value |
-|---|---|---|---|---|
-| 0 | 0 | `sleep` | number | no |
-| 0 | 1 | `time.pause` | number | no |
-| 1 | 0 | `print text` | text | no |
-| 1 | 1 | `print number` | number | no |
-| 1 | 2 | `print line` | | no |
-| 2 | 0 | `pin.read` | number | yes |
-| 2 | 1 | `pin.write` | number, number | no |
-| 2 | 2 | `pin.high` | number | no |
-| 2 | 3 | `pin.low` | number | no |
-| 3 | 0 | `adc.read` | number | yes |
-| 4 | 0 | `dac.write` | number, number | no |
-| 5 | 0 | `radio.send` | text, number | no |
-| 6 | 0 | `screen.clear` | | no |
-| 6 | 1 | `screen.show` | | no |
-| 6 | 2 | `screen.text` | number, number, text | no |
-| 6 | 3 | `screen.number` | number, number, number | no |
-| 6 | 4 | `screen.box` | number, number, number, number | no |
-| 7 | 0 | `tone.play` | number, number | no |
+| number | in BASIC | arguments | gives a value |
+|---|---|---|---|
+| 00 | `radio.send` | text, number | no |
+| 01 | `pin.high` | number | no |
+| 02 | `pin.low` | number | no |
+| 03 | `print number` | number | no |
+| 04 | `adc.read` | number | yes |
+| 05 | `time.pause` | number | no |
+| 06 | `pin.read` | number | yes |
+| 07 | `sleep` | number | no |
+| 08 | `print text` | text | no |
+| 09 | `print line` | | no |
+| 0a | `pin.write` | number, number | no |
+| 0b | `screen.number` | number, number, number | no |
+| 0c | `screen.text` | number, number, text | no |
+| 0d | `tone.play` | number, number | no |
+| 0e | `dac.write` | number, number | no |
+| 0f | `screen.box` | number, number, number, number | no |
+| 10 | `screen.clear` | | no |
+| 11 | `screen.show` | | no |
 
 `sleep` counts in seconds and `time.pause` in milliseconds. The three parts of `print` have no name of
 their own in BASIC. For a text the function gets one number: the position of its first letter in the
 program, and in the upper 16 bits its length.
-
-A module has up to 16 functions. A larger one takes a second module number.
 
 ## An example
 
 [`examples/plant.bas`](../examples/plant.bas), as `mote list` shows it: position, bytes, meaning.
 
 ```
-62 bytes of flash, 20 bytes of memory
+54 bytes of flash, 20 bytes of memory
 plant.bas:5: do
 plant.bas:6: total = 0
-     18  70               store 0 in total
+     10  70               store 0 in total
 plant.bas:7: for i = 1 to 8
-     19  91               number 1
-     20  c1               store i
+     11  91               number 1
+     12  c1               store i
 plant.bas:8: total = total + adc.read(probe)
-     21  80               load total
-     22  92               number 2
-     23  f0               adc.read
-     24  23               +
-     25  c0               store total
+     13  80               load total
+     14  92               number 2
+     15  f4               adc.read
+     16  23               +
+     17  c0               store total
 plant.bas:9: next
-     26  41 08 08         next i up to 8, back to 21
+     18  41 08 08         next i up to 8, back to 13
 plant.bas:10: radio.send "moisture", total \ 8
-     29  b8 6d 6f 69 73   text "moisture"
-     38  80               load total
-     39  98               number 8
-     40  26               \
-     41  f1               radio.send
+     21  b8 6d 6f 69 73   text "moisture"
+     30  80               load total
+     31  98               number 8
+     32  26               \
+     33  f0               radio.send
 plant.bas:11: radio.send "battery", adc.read(battery)
-     42  b7 62 61 74 74   text "battery"
-     50  93               number 3
-     51  f0               adc.read
-     52  f1               radio.send
+     34  b7 62 61 74 74   text "battery"
+     42  93               number 3
+     43  f4               adc.read
+     44  f0               radio.send
 plant.bas:12: sleep 3600
-     53  12 24            number 3600
-     55  f2               sleep
+     45  12 24            number 3600
+     47  f7               sleep
 plant.bas:13: loop
-     56  02 d8            jump to 18
+     48  02 d8            jump to 10
 ```
 
-The first 18 bytes are the header and the table with three device functions and one stub:
+The first 10 bytes are the header and one stub:
 
 | bytes | meaning |
 |---|---|
-| `6d 01` | `m`, version 1 |
-| `3e 00` | 62 bytes |
-| `02 00 03` | 2 cells for variables, 3 for the stack |
-| `00 03 04` | device functions from line 0 on, stubs from line 3 on, 4 lines |
-| `03 90` | `adc.read`: one argument, gives a value |
-| `05 20` | `radio.send`: two arguments |
-| `00 10` | `sleep`: one argument |
-| `e7 03` | 999 without an ADC |
+| `a1` | a program, version 1 |
+| `36 00` | 54 bytes |
+| `03` | 3 cells for the stack |
+| `10` | no arrays, one stub |
+| `02 00` | 2 cells for variables |
+| `04 e7 03` | 999 without `adc.read` |
 
 ## Size before speed
 
@@ -301,5 +287,4 @@ program and cost the interpreter about thirty.
 3. **A new instruction needs a new version**, because an old interpreter would do something wrong with
    it. The translator writes the lowest version that is enough for a program, so the others still run
    everywhere. An interpreter refuses a program with a higher version than its own.
-4. **There is room:** the codes 28 and 2f to 3f are free, and so are the
-   modules 8 to 255.
+4. **There is room:** the codes 28 and 2f to 3f are free, and so are most numbers of device functions.

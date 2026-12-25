@@ -9,7 +9,7 @@
 use mote_machine::function::Function;
 use mote_machine::instruction as code;
 use mote_machine::interpreter::{Device, Machine};
-use mote_machine::program::{checksum, Program};
+use mote_machine::program::{checksum, Program, FIRST};
 
 /// Random numbers without a library: the xorshift generator of George Marsaglia. The same seed gives
 /// the same numbers, so a failure can be repeated.
@@ -36,7 +36,7 @@ impl Device for Board {
     fn call(&mut self, function: Function, arguments: &[i32], program: &Program) -> Option<i32> {
         // Look at every argument as a text, too: it may point anywhere.
         let letters: usize = arguments.iter().map(|argument| program.text(*argument).len()).sum();
-        if function.module % 2 == 0 {
+        if function % 2 == 0 {
             return None;
         }
         Some((self.0.next() as i32).wrapping_add(letters as i32))
@@ -45,18 +45,17 @@ impl Device for Board {
 
 /// Put a header and a checksum around random instructions.
 fn program(random: &mut Random, length: usize, only_known: bool) -> Vec<u8> {
-    let first_function = 2 * random.below(4) as u8;
-    let first_stub = first_function + random.below(4) as u8;
-    let lines = first_stub + random.below(3) as u8;
-    let mut bytes = vec![b'm', 1, 0, 0, random.below(40) as u8, 0, random.below(20) as u8];
-    bytes.extend([first_function, first_stub, lines]);
-    if random.below(8) == 0 {
-        // Beginnings of the tables that make no sense, and instructions that begin anywhere.
-        for byte in &mut bytes[7..] {
-            *byte = random.next() as u8;
-        }
+    let (arrays, stubs) = (random.below(4) as u8, random.below(4) as u8);
+    let mut bytes = vec![FIRST, 0, 0, random.below(20) as u8, stubs << 4 | arrays, random.below(40) as u8, 0];
+    for _ in 0..arrays {
+        // The ends of the arrays: some of them stand before their beginning, or far behind the memory.
+        bytes.extend([random.below(60) as u8, 0]);
     }
-    for _ in 0..2 * lines {
+    if arrays > 1 && random.below(8) == 0 {
+        bytes[7] = random.next() as u8;
+        bytes[8] = random.next() as u8;
+    }
+    for _ in 0..3 * stubs {
         bytes.push(random.next() as u8);
     }
     if random.below(2) == 0 {
@@ -72,7 +71,7 @@ fn program(random: &mut Random, length: usize, only_known: bool) -> Vec<u8> {
         bytes.push(byte);
     }
     let total = bytes.len() + 4;
-    bytes[2..4].copy_from_slice(&(total as u16).to_le_bytes());
+    bytes[1..3].copy_from_slice(&(total as u16).to_le_bytes());
     bytes.extend(checksum(&bytes).to_le_bytes());
     bytes
 }
@@ -111,8 +110,8 @@ fn no_program_can_stop_the_machine() {
 fn a_program_that_needs_more_memory_is_refused_before_it_starts() {
     let mut random = Random(7);
     let mut bytes = program(&mut random, 40, true);
-    // 100 cells for variables and 28 for the stack.
-    bytes[4..7].copy_from_slice(&[100, 0, 28]);
+    // 28 cells for the stack, no arrays, and 100 cells for variables.
+    bytes[3..7].copy_from_slice(&[28, 0, 100, 0]);
     let end = bytes.len() - 4;
     let sum = checksum(&bytes[..end]);
     bytes[end..].copy_from_slice(&sum.to_le_bytes());

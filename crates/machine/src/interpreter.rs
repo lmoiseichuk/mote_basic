@@ -16,7 +16,7 @@
 //! On the stack a running procedure has its arguments, then its own variables -- these are its *slots* --
 //! and then two cells for the way back.
 
-use crate::function::Function;
+use crate::function::{shape, Function};
 use crate::instruction as code;
 use crate::program::Program;
 use core::cmp::Ordering;
@@ -126,7 +126,7 @@ impl<'a> Machine<'a> {
     pub fn step<D: Device>(&mut self, device: &mut D) -> bool {
         let (instruction, operand) = self.instruction();
         if instruction == code::DEVICE {
-            self.device(device, operand);
+            self.device(device, operand as Function);
             return true;
         }
         // Many instructions take a value from the stack. It is taken here, for all of them.
@@ -410,19 +410,19 @@ impl<'a> Machine<'a> {
 
     // ---- The hardware ----
 
-    fn device<D: Device>(&mut self, device: &mut D, index: usize) {
-        let entry = self.program.function(index);
-        let first = self.top.saturating_sub(entry.arguments);
+    fn device<D: Device>(&mut self, device: &mut D, function: Function) {
+        let shape = shape(function);
+        let first = self.top.saturating_sub(shape.arguments);
         let arguments = match self.cells.get(first..self.top) {
             Some(arguments) => arguments,
             None => &[],
         };
-        let answer = ask(device, entry.function, arguments, &self.program);
+        let answer = ask(device, function, arguments, &self.program);
         self.top = first;
-        if entry.gives_value {
+        if shape.gives_value {
             let value = match answer {
                 Some(value) => value,
-                None => self.program.stub(index),
+                None => self.program.stub(function),
             };
             self.push(value);
         }

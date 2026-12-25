@@ -4,7 +4,7 @@
 
 use mote_machine::function::{self, Function};
 use mote_machine::interpreter::{Device, NoDevice};
-use mote_machine::program::{checksum, Program};
+use mote_machine::program::{checksum, Program, FIRST};
 
 /// A device that has a single function. It counts how often it was asked for any.
 struct Only {
@@ -31,7 +31,7 @@ impl Device for Only {
 
 /// A program file that is as good as empty. The devices here do not look at it, but `call` wants one.
 fn with_program(test: impl FnOnce(&Program)) {
-    let mut bytes = Vec::from(*b"m\x01\x10\0\0\0\0\0\0\0ab");
+    let mut bytes = Vec::from([FIRST, 11, 0, 0, 0, 0, 0]);
     bytes.extend(checksum(&bytes).to_le_bytes());
     match Program::open(&bytes) {
         Ok(program) => test(&program),

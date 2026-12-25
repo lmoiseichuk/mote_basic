@@ -5,6 +5,7 @@
 //! What a program *does* is tested in the emulator. Here is what an emulator cannot notice: that the
 //! bytes themselves stay what they are, and that nothing superfluous is in them.
 
+use mote_machine::function;
 use mote_machine::instruction as code;
 use mote_machine::program::Program;
 use mote_translator::{translate, translate_as_written, Translation};
@@ -52,16 +53,13 @@ sub warn (value)
 end sub
 ";
     let mut expected: Vec<u8> = vec![
-        b'm', 1, // version 1
-        74, 0, // length
-        12, 0, // cells: two variables and ten elements
+        0xa1, // a program, version 1
+        64, 0, // length
         5, // stack: the argument of `warn`, two cells for its way back, and two to calculate
-        2, 5, 6, // the table: 2 lines for the array, 3 for functions, 1 for a stub, so 6 lines
-        2, 0, 10, 0, // the array: ten cells from cell 2 on
-        3, 0x90, // adc.read: one argument, gives a value. It has a stub, so it comes first
-        0, 0x10, // sleep: one argument
-        5, 0x20, // radio.send: two arguments
-        0xe7, 0x03, // 999 without adc.read
+        0x11, // one stub, one array
+        2, 0, // two variables
+        12, 0, // and ten elements, so this is the first cell behind the array
+        function::ADC_READ, 0xe7, 0x03, // 999 without adc.read
     ];
     // The short form: an instruction, and an operand below 16, in one byte.
     let short = |instruction, operand| code::to_short(instruction, operand).unwrap();
@@ -70,15 +68,15 @@ end sub
     // An array's number is counted twice, and one is added to store into it.
     let (from_list, to_list) = (0, 1);
     expected.extend([
-        code::RESTORE, 65, 0, // because the program reads data
+        code::RESTORE, 55, 0, // because the program reads data
         short(code::NUMBER, 1),
         short(code::STORE, i),
         short(code::NUMBER, 2), // the next round begins here
-        short(code::DEVICE, 0),
+        short(code::DEVICE, function::ADC_READ),
         short(code::LOAD, i),
         short(code::ELEMENT, to_list),
         short(code::NEXT_NUMBER, i), 8, 7,
-        code::RESTORE, 66, 0,
+        code::RESTORE, 56, 0,
         code::READ,
         short(code::STORE, low),
         short(code::NUMBER, 8),
@@ -92,12 +90,12 @@ end sub
         code::DIVIDE,
         code::CALL, 4, 0,
         code::HUNDREDS, 36,
-        short(code::DEVICE, 1),
+        short(code::DEVICE, function::TIME_SLEEP),
         code::END,
         1, 0, 2, // `warn`: one argument, no variables of its own, two cells to calculate
         short(code::TEXT, 3), b'l', b'o', b'w',
         short(code::LOAD, value),
-        short(code::DEVICE, 2),
+        short(code::DEVICE, function::RADIO_SEND),
         code::LEAVE,
         short(code::NUMBER, 5), // the data
         code::NUMBER_SHORT, 0xd4, 0xfe,
@@ -304,8 +302,7 @@ fn limits() {
     };
     let arrays = |count| {
         let lines: Vec<String> = (0..count).map(|number| format!("dim a{number}(0) : read a{number}(0)")).collect();
-        // One line of the table is for `sleep`.
-        format!("{}\nsleep a0(0)\ndata 1", lines.join("\n"))
+        format!("{}\ndata 1", lines.join("\n"))
     };
     // The second array has one cell, and the first all the others.
     let cells = |count: usize| format!("dim a({}), b(0) : read a(0), b(0)\ndata 1", count - 2);
@@ -334,7 +331,7 @@ fn limits() {
     let programs: [Limit; 9] = [
         (&variables, 192, "the program has 193 variables, and 192 is the limit"),
         (&parameters, 64, "`show` has more than 64 parameters and variables"),
-        (&arrays, 127, "the program uses too many arrays and device functions"),
+        (&arrays, 15, "the program has 16 arrays, and 15 is the limit"),
         (&cells, 65_535, "the arrays are too large"),
         (&waiting, 255, "the calculations and procedures hold more than 255 values at once"),
         (&brackets, 50, too_long),

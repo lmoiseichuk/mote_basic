@@ -164,28 +164,22 @@ fn the_page_has_the_limits() {
     let at_most = |count: usize, of: &str| assert!(BYTECODE.contains(&format!("\n| {count} | {of}")), "{of}");
     at_most(code::VARIABLES, "variables outside");
     at_most(code::SLOTS, "parameters and variables in one procedure");
-    at_most(program::LINES, "lines in the table");
+    at_most(program::ARRAYS, "arrays");
+    at_most(program::STUBS, "stubs other than 0");
 }
 
 #[test]
 fn the_page_has_all_device_functions() {
-    let mut on_page = Vec::new();
-    for row in rows(BYTECODE) {
-        // Only this table has five columns, and its head has no numbers.
-        if row.len() == 5 && row[0].parse::<u8>().is_ok() {
-            on_page.push(row.join(" | "));
-        }
-    }
+    let on_page: Vec<_> = table(BYTECODE, "number")[1..].iter().map(|row| row.join(" | ")).collect();
     let mut in_code = Vec::new();
     for description in FUNCTIONS {
         let mut arguments = Vec::new();
         for argument in description.arguments {
             arguments.push(if *argument == Argument::Text { "text" } else { "number" });
         }
-        let (module, number) = (description.function.module, description.function.number);
         let gives_value = if description.gives_value { "yes" } else { "no" };
-        let (name, arguments) = (description.name, arguments.join(", "));
-        in_code.push(format!("{module} | {number} | {name} | {arguments} | {gives_value}"));
+        let (number, name, arguments) = (description.function, description.name, arguments.join(", "));
+        in_code.push(format!("{number:02x} | {name} | {arguments} | {gives_value}"));
     }
     assert_eq!(on_page, in_code);
 }

@@ -76,29 +76,29 @@ the table.
 
 | in bytes | lines | as text | bytecode | native, CH32V003 | CH32V002 | CH32X035, ESP32-C6 |
 |---|---|---|---|---|---|---|
-| `fib` | 7 | 154 | 54 | 80 | 90 | 94 |
-| `list_build` | 8 | 222 | 65 | 62 | 62 | 62 |
-| `method_call` | 35 | 905 | 135 | 200 | 200 | 200 |
-| `binary_trees` | 39 | 1,213 | 313 | 505 | 501 | 513 |
-| `alarm` | 66 | 1,671 | 246 | 380 | 380 | 372 |
-| `button` | 69 | 1,596 | 273 | 498 | 502 | 498 |
-| `calibrate` | 45 | 1,234 | 343 | 619 | 615 | 623 |
-| `chart` | 22 | 609 | 161 | 320 | 320 | 260 |
-| `game` | 31 | 1,099 | 232 | 382 | 378 | 334 |
-| `garden_light` | 40 | 1,140 | 223 | 318 | 318 | 314 |
-| `greenhouse` | 55 | 1,633 | 320 | 558 | 546 | 510 |
-| `irrigation` | 54 | 1,593 | 286 | 528 | 520 | 480 |
-| `plant` | 11 | 220 | 62 | 84 | 84 | 88 |
-| `pump` | 36 | 988 | 144 | 249 | 245 | 233 |
-| `rain` | 44 | 937 | 180 | 338 | 338 | 306 |
-| `solar` | 46 | 1,286 | 273 | 513 | 505 | 485 |
-| `tank` | 57 | 1,468 | 253 | 412 | 408 | 388 |
-| `thermostat` | 46 | 1,201 | 240 | 372 | 352 | 332 |
-| all | 711 | 19,169 | 3,803 | 6,418 | 6,364 | 6,092 |
-| times the bytecode | | | | 1.69 | 1.67 | 1.60 |
+| `fib` | 7 | 154 | 47 | 80 | 90 | 94 |
+| `list_build` | 8 | 222 | 56 | 62 | 62 | 62 |
+| `method_call` | 35 | 905 | 122 | 200 | 200 | 200 |
+| `binary_trees` | 39 | 1,213 | 298 | 505 | 501 | 513 |
+| `alarm` | 66 | 1,671 | 229 | 380 | 380 | 372 |
+| `button` | 69 | 1,596 | 252 | 498 | 502 | 498 |
+| `calibrate` | 45 | 1,234 | 320 | 619 | 615 | 623 |
+| `chart` | 22 | 609 | 144 | 320 | 320 | 260 |
+| `game` | 31 | 1,099 | 216 | 382 | 378 | 334 |
+| `garden_light` | 40 | 1,140 | 206 | 318 | 318 | 314 |
+| `greenhouse` | 55 | 1,633 | 295 | 558 | 546 | 510 |
+| `irrigation` | 54 | 1,593 | 262 | 528 | 520 | 480 |
+| `plant` | 11 | 220 | 54 | 84 | 84 | 88 |
+| `pump` | 36 | 988 | 129 | 249 | 245 | 233 |
+| `rain` | 44 | 937 | 169 | 338 | 338 | 306 |
+| `solar` | 46 | 1,286 | 260 | 513 | 505 | 485 |
+| `tank` | 57 | 1,468 | 232 | 412 | 408 | 388 |
+| `thermostat` | 46 | 1,201 | 227 | 372 | 352 | 332 |
+| all | 711 | 19,169 | 3,518 | 6,418 | 6,364 | 6,092 |
+| times the bytecode | | | | 1.82 | 1.81 | 1.73 |
 
-- **A line of BASIC takes 5 to 6 bytes on average.** That is a fifth of its text, and what the radio has to carry.
+- **A line of BASIC takes about 5 bytes on average.** That is a fifth of its text, and what the radio has to carry.
 - **Native code takes more, except for `list_build`:** a loop over an array is as small in native code, and the bytecode
-  also has a header, its tables and a checksum. In a program as short as this one they are a third of the bytes.
+  also has a header and a checksum. In a program as short as this one they are a fifth of the bytes.
 - **Wren's bytecode takes 5 to 10 times as much:** 589 bytes for `fib`, 509 for `list_build`, 1,497 for `method_call`
   and 1,673 for `binary_trees`. It also has the names of the methods and variables in it.

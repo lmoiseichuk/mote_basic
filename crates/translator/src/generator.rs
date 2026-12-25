@@ -5,16 +5,16 @@
 //! What a program does not use is left out: procedures that nobody calls, such as those of an included
 //! file, and variables, arrays and `data` that nothing touches. What never runs has already gone, see
 //! [`crate::optimizer`]. What is used most gets the first number, because the instructions with small numbers are
-//! shorter: variables, arrays and device functions.
+//! shorter: variables and arrays.
 
 use crate::assembler::{data_value, number, with_operand, Assembler, LimitByte};
 use crate::complaint::{complaint, Complaint, Place};
 use crate::tree::{opposite, Expression, Label, Limit, Outline, Part, Step, Variable};
 use crate::Translation;
-use mote_machine::function::Description;
+use mote_machine::function::{Description, Function};
 use mote_machine::instruction as code;
 use mote_machine::program;
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 /// How often something is used, and which number it gets in the program file.
 #[derive(Clone, Default)]
@@ -39,8 +39,6 @@ struct Generator<'a> {
     assembler: Assembler,
     variables: Vec<Use>,
     arrays: Vec<Use>,
-    /// The device functions, in the order of the program's table.
-    functions: Vec<&'static Description>,
     /// Whether anything reads `data` values. Without that, a `restore` has nothing to do.
     reads_data: bool,
     /// The own variables of the part that is being written.
@@ -68,14 +66,16 @@ pub fn generate(outline: &Outline, share_ends: bool) -> Result<Translation, Comp
     let start = Place { file: 0, line: 1 };
     let used_parts = used_parts(outline);
     let mut generator = Generator::new(outline);
-    // The device functions, each with the number of its uses.
-    let mut functions: Vec<(&'static Description, usize)> = Vec::new();
+    // The device functions that the program uses, in the order of their numbers.
+    let mut functions = BTreeSet::new();
     for part in &used_parts {
         for (_, step) in &outline.parts[*part].steps {
             each_value(step, &mut |expression| match expression {
                 Expression::Variable(Variable::Program(number)) => generator.variables[*number].count += 1,
                 Expression::Element(number, _) => generator.arrays[*number].count += 1,
-                Expression::Device(description, _) => count_function(&mut functions, description),
+                Expression::Device(description, _) => {
+                    functions.insert(description.function);
+                }
                 Expression::Read => generator.reads_data = true,
                 _ => {}
             });
@@ -89,33 +89,33 @@ pub fn generate(outline: &Outline, share_ends: bool) -> Result<Translation, Comp
         return Err(complaint(start, format!("the program has {count} variables, and {limit} is the limit")));
     }
 
-    // The table: arrays, device functions, stubs.
+    // The arrays, and behind them the stubs of the functions that the program uses.
     let mut cells = order.len();
-    let mut table: Vec<u16> = Vec::new();
-    for number in give_numbers(&mut generator.arrays, 0) {
-        let count = outline.arrays[number];
-        // Too large a number is noticed below, so here it may be cut off.
-        table.extend([cells as u16, count as u16]);
-        cells += count;
+    let mut lists: Vec<u8> = Vec::new();
+    let arrays = give_numbers(&mut generator.arrays, 0);
+    for number in &arrays {
+        cells += outline.arrays[*number];
+        // Where it ends. Too large a number is noticed below, so here it may be cut off.
+        lists.extend((cells as u16).to_le_bytes());
     }
     if cells > usize::from(u16::MAX) {
         return Err(complaint(start, "the arrays are too large"));
     }
-    let first_function = table.len();
-    // Those with an answer of their own come first, because the table has no line for the answer 0.
-    functions.sort_by_key(|(description, count)| (stub_of(description, outline) == 0, std::cmp::Reverse(*count)));
-    generator.functions = functions.iter().map(|(description, _)| *description).collect();
-    table.extend(generator.functions.iter().map(|description| line_of(description)));
-    let first_stub = table.len();
-    for description in &generator.functions {
-        match stub_of(description, outline) {
-            0 => break,
-            // Two bytes hold it, and `as u16` keeps them as they are.
-            answer => table.push(answer as u16),
+    let mut stubs = 0;
+    for function in functions {
+        let answer = stub_of(function, outline);
+        // 0 is the usual answer and needs no stub.
+        if answer != 0 {
+            lists.push(function);
+            // Two bytes hold the answer, and `as i16` keeps them as they are.
+            lists.extend((answer as i16).to_le_bytes());
+            stubs += 1;
         }
     }
-    if table.len() > program::LINES {
-        return Err(complaint(start, "the program uses too many arrays and device functions"));
+    for (count, limit, name) in [(arrays.len(), program::ARRAYS, "arrays"), (stubs, program::STUBS, "stubs")] {
+        if count > limit {
+            return Err(complaint(start, format!("the program has {count} {name}, and {limit} is the limit")));
+        }
     }
 
     // Only a program with `data` values has to know where they are.
@@ -149,7 +149,7 @@ pub fn generate(outline: &Outline, share_ends: bool) -> Result<Translation, Comp
     }
 
     // Now the file, in the order described in `mote_machine::program`.
-    let first_instruction = program::HEADER + table.len() * program::LINE;
+    let first_instruction = program::HEADER + lists.len();
     let too_large = complaint(start, "the program is too large");
     let mut forms = vec![generator.assembler.clone()];
     if share_ends {
@@ -168,13 +168,12 @@ pub fn generate(outline: &Outline, share_ends: bool) -> Result<Translation, Comp
     }
 
     let mut bytes = Vec::with_capacity(length);
-    bytes.extend([program::LETTER, program::VERSION]);
+    bytes.push(program::FIRST);
     bytes.extend((length as u16).to_le_bytes());
-    bytes.extend((cells as u16).to_le_bytes());
-    bytes.extend([stack, first_function as u8, first_stub as u8, table.len() as u8]);
-    for line in table {
-        bytes.extend(line.to_le_bytes());
-    }
+    // The limits above are not higher than what these bytes can hold.
+    bytes.extend([stack, (stubs << 4 | arrays.len()) as u8]);
+    bytes.extend((order.len() as u16).to_le_bytes());
+    bytes.extend(lists);
     bytes.extend(assembled.bytes);
     let checksum = program::checksum(&bytes);
     bytes.extend(checksum.to_le_bytes());
@@ -195,29 +194,11 @@ pub fn generate(outline: &Outline, share_ends: bool) -> Result<Translation, Comp
     })
 }
 
-/// Count one more use of a device function.
-fn count_function(functions: &mut Vec<(&'static Description, usize)>, used: &'static Description) {
-    for (description, count) in functions.iter_mut() {
-        if description.function == used.function {
-            *count += 1;
-            return;
-        }
-    }
-    functions.push((used, 1));
-}
-
-/// A device function's line in the table: the module in the lower byte, the shape in the upper one.
-fn line_of(description: &Description) -> u16 {
-    let arguments = (description.arguments.len() as u8) << program::ARGUMENTS_SHIFT;
-    let gives_value = if description.gives_value { program::GIVES_VALUE } else { 0 };
-    u16::from_le_bytes([description.function.module, description.function.number | arguments | gives_value])
-}
-
 /// The answer for a missing device function: the last `'$stub:` counts, and 0 is the usual one.
-fn stub_of(description: &Description, outline: &Outline) -> i32 {
+fn stub_of(function: Function, outline: &Outline) -> i32 {
     let mut answer = 0;
     for (wanted, value) in &outline.stubs {
-        if wanted.function == description.function {
+        if wanted.function == function {
             answer = *value;
         }
     }
@@ -344,7 +325,6 @@ impl<'a> Generator<'a> {
             assembler: Assembler::default(),
             variables: vec![Use::default(); outline.variables.len()],
             arrays: vec![Use::default(); outline.arrays.len()],
-            functions: Vec::new(),
             reads_data: false,
             own: Vec::new(),
             first_value: outline.parts.len(),
@@ -582,9 +562,7 @@ impl<'a> Generator<'a> {
             self.value(argument);
         }
         self.pop(arguments.len());
-        // All of them were counted before, so this one is in the table.
-        let index = self.functions.iter().position(|function| function.function == description.function);
-        self.instruction(code::DEVICE, index.unwrap_or(0) as u8);
+        self.instruction(code::DEVICE, description.function);
     }
 }
 

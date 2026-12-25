@@ -2,7 +2,7 @@
 //!
 //! Loading a program: BASIC is translated, a translated file is taken as it is.
 
-use mote_machine::program::{LETTER, VERSION};
+use mote_machine::program::FIRST;
 use mote_translator::{translate, File, Place};
 use std::path::Path;
 
@@ -23,8 +23,8 @@ pub fn load(file: &str) -> Result<Loaded, String> {
         Ok(bytes) => bytes,
         Err(error) => return Err(format!("{file}: {error}")),
     };
-    // No BASIC program has such a second byte: it is no letter, no digit and no sign.
-    if bytes.starts_with(&[LETTER, VERSION]) {
+    // No BASIC program begins with this byte: it is no letter, no digit and no sign.
+    if bytes.first() == Some(&FIRST) {
         return Ok(Loaded { bytes, ..Loaded::default() });
     }
     // Old files may contain letters that are not UTF-8. They become a question mark and do no harm.
