@@ -96,7 +96,7 @@ probe:
 ```
 cd ports/ch32
 cargo build --release --config chips/ch32v003.toml --features time,print_serial,adc
-mote image target/riscv32e-unknown-none-elf/release/mote_ch32 sensor.bin --chip ch32v003 plant.bas
+../../tools/linux64/mote image target/riscv32e-unknown-none-elf/release/mote_ch32 sensor.bin --chip ch32v003 ../../examples/plant.bas
 wlink flash --address 0x08000000 sensor.bin
 ```
 
@@ -122,7 +122,7 @@ the flash into one file, and [esptool](https://github.com/espressif/esptool) wri
 cd ports/esp32c6
 cargo build --release --features time,print_usb,adc
 espflash save-image --chip esp32c6 --merge --skip-padding --flash-size 4mb target/riscv32imac-unknown-none-elf/release/mote_esp32c6 firmware.bin
-mote image firmware.bin sensor.bin --chip esp32c6 plant.bas
+../../tools/linux64/mote image firmware.bin sensor.bin --chip esp32c6 ../../examples/plant.bas
 esptool --chip esp32c6 write-flash 0x0 sensor.bin
 ```
 

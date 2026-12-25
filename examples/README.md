@@ -1,7 +1,8 @@
 # The examples
 
 Programs for sensors and other small devices, from the garden and the workshop. Each one tells in its first lines what
-it does, and how to try it on a PC with [the command `mote`](../README.md#a-first-program).
+it does, and how to try it on a PC with [the command `mote`](../README.md#the-command-mote). `cargo test` runs all these
+commands.
 
 | program | what it is | what it shows |
 |---|---|---|

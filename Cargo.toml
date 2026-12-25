@@ -20,3 +20,11 @@ needless_lifetimes = "allow"
 # times faster, and the checks of a debug build stay.
 [profile.dev]
 opt-level = 1
+
+# The command for the PC, as it lies in tools/linux64: small, and in one piece.
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

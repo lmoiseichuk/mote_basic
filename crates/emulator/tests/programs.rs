@@ -236,6 +236,49 @@ fn the_stored_bytecode_is_that_of_today() {
     assert_eq!(files("benchmarks/bytecode") + files("examples/bytecode"), stored);
 }
 
+/// Every example and every benchmark tells how it can be tried. The commands have to work, and the command for Linux in
+/// the folder `tools` has to do the same as the one that was built just now.
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+#[test]
+fn the_command_in_tools_is_that_of_today() {
+    const COMMAND: &str = "tools/linux64/mote ";
+    let mut lines = vec![String::from("help")];
+    for source in programs() {
+        let folder = source.parent().unwrap().file_name().unwrap().to_string_lossy().into_owned();
+        let place = format!("{folder}/{}", source.file_name().unwrap().to_string_lossy());
+        lines.push(format!("list {place}"));
+        let text = fs::read_to_string(&source).unwrap();
+        // They stand in the comment at the beginning, which ends with the first empty line.
+        let head = text.split("\n\n").next().unwrap();
+        let commands: Vec<&str> = head.lines().filter_map(|line| Some(line.split_once(COMMAND)?.1)).collect();
+        assert!(!commands.is_empty() || folder == "tests", "{place} does not tell how to try it");
+        assert!(commands.iter().all(|line| line.contains(&place) || line.starts_with("run sensor.files")), "{place}");
+        lines.extend(commands.into_iter().map(String::from));
+    }
+    // Both work in a folder of their own, because one of the commands writes a file. It has the same folders inside.
+    let work = std::env::temp_dir().join(format!("mote_basic_command_{}", std::process::id()));
+    let output = |command: &Path, line: &str, folder: &str| {
+        let folder = work.join(folder);
+        if fs::create_dir_all(&folder).is_ok() && !folder.join("tests").exists() {
+            for name in ["benchmarks", "examples", "tests"] {
+                let top = fs::canonicalize(repository()).unwrap();
+                std::os::unix::fs::symlink(top.join(name), folder.join(name)).unwrap();
+            }
+        }
+        let result = std::process::Command::new(command).args(line.split(' ')).current_dir(folder).output().unwrap();
+        assert!(result.status.success(), "{line}: {}", String::from_utf8_lossy(&result.stderr));
+        [result.stdout, result.stderr].concat()
+    };
+    let in_tools = fs::canonicalize(repository().join(COMMAND.trim_end())).unwrap();
+    for line in lines {
+        let today = output(Path::new(env!("CARGO_BIN_EXE_mote")), &line, "today");
+        let stored = output(&in_tools, &line, "stored");
+        assert!(stored == today, "{line}: tools/build_linux64.sh brings the command in `tools` up to date");
+    }
+    // These are only the links and the file of the sensor.
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// A listing without its comments is the program itself, with and without the source.
 #[test]
 fn a_listing_has_every_byte() {

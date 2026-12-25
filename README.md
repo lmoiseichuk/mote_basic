@@ -51,7 +51,7 @@ The PC can run it without any hardware, with readings given on the command line.
 no time there:
 
 ```
-$ mote run examples/plant.bas adc.read.2=521,530,518 --sleeps 2
+$ tools/linux64/mote run examples/plant.bas adc.read.2=521,530,518 --sleeps 2
   0:00:00   radio.send "moisture", 523
   0:00:00   radio.send "battery", 999
   0:00:00   sleep 3600
@@ -66,9 +66,21 @@ missing here, so the program got their stubs: adc.read.3
 
 [The other examples](examples/README.md) tell in their first lines how to try them.
 
-The interpreter in it is the same code that runs on a sensor; only the device functions are played by the PC.
-`mote list` shows the bytecode, `mote translate` writes the file for a sensor, and `mote` alone explains the
-rest. `cargo install --path crates/emulator` installs it.
+## The command `mote`
+
+`tools/linux64/mote` is ready to run on a PC with a 64-bit Linux. The PC is no port: the command comes from
+[`crates/emulator`](crates/emulator), with the same interpreter that runs on a sensor, and only the device functions are
+played by the PC. On another PC, `cargo install --path crates/emulator` builds and installs it. These pages call it
+`mote` for short.
+
+| command | what it does |
+|---|---|
+| `mote run plant.bas` | runs a program on the PC, with [readings](#a-first-program) from the command line |
+| `mote list plant.bas` | shows [the bytecode](doc/bytecode.md#an-example), with a comment behind every byte |
+| `mote translate plant.bas plant.mote --list plant.txt` | writes the file for a sensor, and the same with these comments |
+| `mote image`, `mote files`, `mote change` | are for [the flash of a sensor](doc/files.md#the-first-flash) and [updates](doc/files.md#an-update) |
+
+`mote` alone explains the rest.
 
 ## Why bytecode
 
@@ -240,10 +252,11 @@ milliseconds on a CH32V002 at 8 MHz.
 | `benchmarks` | programs to compare the speed and the size with other languages, [the results](benchmarks/README.md), and the bytecode |
 | `tests` | programs that try every part of the language, what each has to print, and what the translator refuses |
 | `freebasic` | the device functions for FreeBASIC on a PC |
-| `tools` | the comparison with FreeBASIC, and the drawings of the wires |
+| `tools` | [the command `mote`](#the-command-mote) for Linux, and what builds it, writes the bytecode of the examples, compares with FreeBASIC and draws the wires |
 
-`cargo test` checks the crates, and compares these pages and the stored bytecode with them. After a change of the translator
-it asks for `tools/write_bytecode.sh`, and then git shows what has become of every example.
+`cargo test` checks the crates, and compares these pages, the stored bytecode and `tools/linux64/mote` with them. After a
+change of the translator it asks for `tools/build_linux64.sh` and `tools/write_bytecode.sh`, and then git shows what has
+become of every example.
 `tools/compare_with_freebasic.sh` runs all examples and tests with FreeBASIC, which wrote the expected
 output.
 

@@ -28,7 +28,7 @@ asks for boot and main in the same way there, but the answer is always this one 
 Once, a sensor needs a cable. `mote image` puts everything into one file for it: the firmware, the list and the files.
 
 ```
-$ mote image mote_ch32 sensor.bin --chip ch32v003 boot=examples/boot.bas main=examples/meter.bas data=15
+$ tools/linux64/mote image mote_ch32 sensor.bin --chip ch32v003 boot=examples/boot.bas main=examples/meter.bas data=15
 ch32v003: 146 pages of 64 bytes
 file      first page  pages  bytes used
 (list)             0      2           0  the superblock and its backup

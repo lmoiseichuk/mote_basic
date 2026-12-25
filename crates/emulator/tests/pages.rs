@@ -225,7 +225,7 @@ fn the_readme_shows_the_command_as_it_is() {
     // The page has the program without the comment at its beginning, which ends with the first empty line.
     let (_, program) = PLANT.split_once("\n\n").unwrap();
     assert!(README.contains(program));
-    let (_, shown) = README.split_once("\n$ mote ").unwrap();
+    let (_, shown) = README.split_once("\n$ tools/linux64/mote ").unwrap();
     let (arguments, shown) = shown.split("```").next().unwrap().split_once('\n').unwrap();
     // Cargo tells a test where the finished command is, and `../..` is the top folder of the repository.
     let mut command = Command::new(env!("CARGO_BIN_EXE_mote"));
