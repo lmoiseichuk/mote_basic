@@ -34,10 +34,12 @@ Everything works with a translated file (.mote) as well.
 Readings are the answers of device functions, used in turn and then from the beginning again:
   adc.read.2=521,530     adc.read(2) gives 521, 530, 521, ...
   pin.read=1             pin.read gives 1 for every pin
+  pin.read.C1=0,0,1      the pin PC1 of a CH32, which is &hC1 in the program
 Without readings a function is missing, and the program gets its stub.
 
 Options for run:
   --sleeps 10            stop after so many `sleep`s; 10 is the usual number
+  --seconds 3600         stop after so many seconds on its clock instead
   --memory 4096          bytes of memory for the program
   --plain                no times, only what the program does
   --names names.txt      the names that go over the radio, for a file that does not have them
@@ -86,6 +88,10 @@ fn run_command(file: &str, options: &[&str]) -> Result<(), String> {
         match *option {
             "--plain" => board.style = Style::Plain,
             "--sleeps" => limits.sleeps = number_behind(option, rest.next())?,
+            "--seconds" => {
+                limits.clock = u64::from(number_behind(option, rest.next())?) * 1000;
+                limits.sleeps = u32::MAX;
+            }
             "--memory" => limits.cells = number_behind(option, rest.next())? as usize / 4,
             "--power" => power = Some(number_behind(option, rest.next())?.max(1)),
             "--names" => board.radio_names = names(rest.next().unwrap_or(&""))?,
@@ -104,6 +110,7 @@ fn run_command(file: &str, options: &[&str]) -> Result<(), String> {
     let reason = match outcome.stop {
         Stop::Ended => String::from("the program ended"),
         Stop::Sleeps => format!("stopped after {} sleeps", limits.sleeps),
+        Stop::Clock => String::from("stopped"),
         Stop::PowerFailed => String::from("the power failed"),
         Stop::Busy => format!("stopped: {} instructions without a `sleep`", limits.busy),
     };

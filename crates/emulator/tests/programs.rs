@@ -437,6 +437,9 @@ fn a_run_ends() {
         Ok(translation) => output_with(&translation.bytes, limits, &[]).1,
         Err(complaint) => panic!("{complaint}"),
     };
+    let one_second = Limits { clock: 1000, ..Limits::default() };
+    assert_eq!(outcome("do : time.pause 300 : loop", &one_second).stop, Stop::Clock);
+    assert_eq!(outcome("time.pause 900", &one_second).stop, Stop::Ended);
     let limits = Limits { sleeps: 2, busy: 1000, ..Limits::default() };
     assert_eq!(outcome("print 1", &limits).stop, Stop::Ended);
     assert_eq!(outcome("do : sleep 1 : loop", &limits).stop, Stop::Sleeps);
@@ -475,9 +478,35 @@ fn readings() {
     assert_eq!(output_with(&bytes, &limits, &["adc.read=1,2,3,4"]).0, " 1  2  3  4  1  2 ");
     let mut output = Vec::new();
     let mut board = Board::new(&mut output);
-    for wrong in ["adc.read", "adc.read=", "adc.read=five", "adc=5", "pin.write=5", "--plan"] {
+    let wrong = ["adc.read", "adc.read=", "adc.read=five", "adc=5", "pin.write=5", "--plan", "adc.read.C1=5"];
+    for wrong in wrong.into_iter().chain(["pin.read.=1", "pin.read.G1=1", "pin.read.1.2=1", "pin.reader=1"]) {
         assert!(board.add_reading(wrong).is_err(), "{wrong}");
     }
+}
+
+/// A pin has the name that stands on the board, on the command line and in the output.
+#[test]
+fn pins_have_their_names() {
+    let text =
+        "print pin.read(&hC1); pin.read(8) : pin.write &hD4, 1 : pin.write 4, 0 : dac.write 200, 1 : x = pin.read(&hC2)
+                print x";
+    let bytes = translate("test.bas", text, &|_| None).unwrap().bytes;
+    let mut output = Vec::new();
+    let mut board = Board::new(&mut output);
+    for reading in ["pin.read.C1=5", "pin.read.8=6"] {
+        board.add_reading(reading).unwrap();
+    }
+    run(&open(&bytes), &mut board, &Limits::default()).unwrap();
+    assert_eq!(board.missing_functions(), ["pin.read.C2"]);
+    let expected = "  0:00:00 |  5  6 
+  0:00:00   pin.write &hD4, 1
+  0:00:00   pin.write 4, 0
+  0:00:00   dac.write 200, 1
+  0:00:00 |  0 
+";
+    assert_eq!(String::from_utf8(output).unwrap(), expected);
+    // For FreeBASIC a pin is a number like any other.
+    assert_eq!(output_with(&bytes, &Limits::default(), &["pin.read.193=5"]).0.lines().nth(1), Some("pin.write 212, 1"));
 }
 
 /// The clock moves only while the program sleeps or waits.

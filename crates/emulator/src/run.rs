@@ -10,6 +10,8 @@ use mote_modules::files::Flash;
 pub struct Limits {
     /// Stop after so many `sleep`s.
     pub sleeps: u32,
+    /// Stop when so many milliseconds have passed on the sensor's clock.
+    pub clock: u64,
     /// Stop after so many instructions without a `sleep`.
     pub busy: u64,
     /// The memory for the program, in cells of 4 bytes.
@@ -19,7 +21,7 @@ pub struct Limits {
 impl Default for Limits {
     fn default() -> Limits {
         // 4 KB is what a CH32V002 has.
-        Limits { sleeps: 10, busy: 100_000_000, cells: 1024 }
+        Limits { sleeps: 10, clock: u64::MAX, busy: 100_000_000, cells: 1024 }
     }
 }
 
@@ -28,6 +30,7 @@ impl Default for Limits {
 pub enum Stop {
     Ended,
     Sleeps,
+    Clock,
     Busy,
     /// While the flash was written.
     PowerFailed,
@@ -65,6 +68,9 @@ pub fn run(program: &Program, board: &mut Board, limits: &Limits) -> Result<Outc
         }
         if sleeps >= limits.sleeps {
             return Ok(Outcome { stop: Stop::Sleeps, instructions });
+        }
+        if board.clock >= limits.clock {
+            return Ok(Outcome { stop: Stop::Clock, instructions });
         }
         if instructions - last_sleep >= limits.busy {
             return Ok(Outcome { stop: Stop::Busy, instructions });

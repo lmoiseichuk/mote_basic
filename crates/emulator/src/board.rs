@@ -65,23 +65,18 @@ impl<'output> Board<'output> {
         }
     }
 
-    /// Take readings in the form `adc.read.2=521,530`, or `adc.read=521` for all channels.
+    /// Take readings in the form `adc.read.2=521,530`, or `adc.read=521` for all channels. A pin has the name that
+    /// stands on the board, as in `pin.read.C1=0`.
     pub fn add_reading(&mut self, text: &str) -> Result<(), String> {
         let wrong = format!("`{text}` is neither an option nor a reading such as adc.read.2=521,530");
         let (name, list) = match text.split_once('=') {
             Some(parts) => parts,
             None => return Err(wrong),
         };
-        // The function's name, with nothing or with a dot and the arguments behind it.
-        let known = function::FUNCTIONS.iter().any(|description| {
-            let rest = name.strip_prefix(description.name);
-            let is_number = |argument: &function::Argument| *argument == function::Argument::Number;
-            let is_reading = description.gives_value && description.arguments.iter().all(is_number);
-            is_reading && rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
-        });
-        if !known {
-            return Err(format!("`{name}` is no device function that gives a value"));
-        }
+        let key = match key_of_readings(name) {
+            Some(key) => key,
+            None => return Err(format!("`{name}` is no device function that gives a value")),
+        };
         let mut values = Vec::new();
         for value in list.split(',') {
             match value.trim().parse() {
@@ -89,7 +84,7 @@ impl<'output> Board<'output> {
                 Err(_) => return Err(wrong),
             }
         }
-        self.readings.insert(String::from(name), Readings { values, next: 0 });
+        self.readings.insert(key, Readings { values, next: 0 });
         Ok(())
     }
 
@@ -135,6 +130,10 @@ impl<'output> Board<'output> {
                     format!("\"{}\"", String::from_utf8_lossy(program.text(*argument)))
                 }
                 Some(function::Argument::Name) => self.name_text(*argument),
+                // The plain form is for comparisons with FreeBASIC, which knows nothing about pins.
+                _ if self.style == Style::Timed && index == 0 && is_pin(description.name, *argument) => {
+                    format!("&h{argument:X}")
+                }
                 _ => argument.to_string(),
             };
             text.push_str(&word);
@@ -167,7 +166,12 @@ impl<'output> Board<'output> {
                 Some(value)
             }
             None => {
-                self.missing.insert(key);
+                // As it can be given on the command line.
+                let shown = match arguments {
+                    [pin] if is_pin(name, *pin) => format!("{name}.{pin:X}"),
+                    _ => key,
+                };
+                self.missing.insert(shown);
                 None
             }
         }
@@ -213,8 +217,8 @@ impl Device for Board<'_> {
                 self.sleeps += 1;
             }
             // The translator uses these two wherever it can, whichever way the program is written. So all look alike here.
-            (function::PIN_HIGH, [pin]) => self.report(&format!("pin.write {pin}, 1")),
-            (function::PIN_LOW, [pin]) => self.report(&format!("pin.write {pin}, 0")),
+            (function::PIN_HIGH, [pin]) => return self.call(function::PIN_WRITE, &[*pin, 1], program),
+            (function::PIN_LOW, [pin]) => return self.call(function::PIN_WRITE, &[*pin, 0], program),
             _ => {
                 // A function without a name comes from a newer version. This hardware lacks it.
                 let description = function::by_number(function)?;
@@ -227,6 +231,41 @@ impl Device for Board<'_> {
         }
         Some(0)
     }
+}
+
+/// Whether the first argument of this function is a pin of a CH32. Its name on the board begins with a letter, and that
+/// is a hexadecimal digit: PC4 is `&hC4`.
+fn is_pin(function: &str, number: i32) -> bool {
+    function.starts_with("pin.") && (0xa0..=0xff).contains(&number)
+}
+
+/// The readings for `pin.read.C1` have the key `pin.read.193`, like the call in the program. `None` if there is no such
+/// function, or if this cannot be its arguments.
+fn key_of_readings(name: &str) -> Option<String> {
+    for description in function::FUNCTIONS {
+        let is_number = |argument: &function::Argument| *argument == function::Argument::Number;
+        let is_reading = description.gives_value && description.arguments.iter().all(is_number);
+        match name.strip_prefix(description.name) {
+            Some("") if is_reading => return Some(String::from(name)),
+            Some(rest) if is_reading && rest.starts_with('.') => {
+                let mut key = String::from(description.name);
+                let arguments: Vec<&str> = rest[1..].split('.').collect();
+                for argument in &arguments {
+                    let number = match i32::from_str_radix(argument, 16) {
+                        Ok(number) if is_pin(description.name, number) && argument.starts_with(char::is_alphabetic) => {
+                            number
+                        }
+                        // `ok()?` leaves this function with `None` if it is no number at all.
+                        _ => argument.parse().ok()?,
+                    };
+                    key.push_str(&format!(".{number}"));
+                }
+                return (arguments.len() == description.arguments.len()).then_some(key);
+            }
+            _ => {}
+        }
+    }
+    None
 }
 
 /// Milliseconds as hours, minutes and seconds.
