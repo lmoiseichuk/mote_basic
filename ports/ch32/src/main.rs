@@ -18,8 +18,7 @@ mod modules;
 mod pins;
 mod program;
 
-use board::Board;
-use mote_machine::interpreter::Machine;
+use mote_machine::interpreter::{Device, Machine};
 
 /// The memory for the program's numbers: its variables, arrays and calculations. Four bytes each, out of the
 /// 4 KB of RAM. A `static` has a fixed place, so the linker can check that it fits beside everything else.
@@ -32,7 +31,7 @@ const STEPS: u32 = 1000;
 fn main() -> ! {
     clock::set();
     pins::park();
-    let mut board = Board::new();
+    let mut board = board::new();
     // `&raw mut` gives only the address, and that is always allowed.
     let cells = &raw mut CELLS;
     // SAFETY: Rust cannot see who else changes a `static`. Here it is used once, and nowhere else.
@@ -46,7 +45,7 @@ fn main() -> ! {
 }
 
 /// Run the program until its end. A program that is damaged or needs more memory is not started.
-fn run(board: &mut Board, cells: &mut [i32]) {
+fn run(board: &mut impl Device, cells: &mut [i32]) {
     // `let ... else` takes the value out of an `Ok`, and leaves if it was an `Err`.
     let Ok(program) = program::find() else { return };
     let Ok(mut machine) = Machine::new(program, cells) else { return };

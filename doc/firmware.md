@@ -88,8 +88,7 @@ cargo build --release --features time,print_memory,adc,probe
    gives `None` to all others.
    [`adc.rs`](../ports/ch32/src/modules/adc.rs) is the shortest example.
 2. **Its name** in `modules.rs` and under `[features]` in `Cargo.toml`.
-3. **Three places in [`board.rs`](../ports/ch32/src/board.rs):** the module in the board, its start, and its
-   turn.
+3. **Its line in [`board.rs`](../ports/ch32/src/board.rs),** where the modules are put together.
 
 Another form of a module that exists needs only the first two. `print` on a display would be a file
 `print_oled.rs` with an `Output`, and `board.rs` stays as it is.

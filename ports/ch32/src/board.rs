@@ -3,10 +3,8 @@
 //! The board: the modules that this firmware was built with.
 //!
 //! A module is a [`Device`], just like the whole board: it answers the device functions that it knows and
-//! gives `None` to all others. The board passes a call from one module to the next until one of them
-//! answers. If none does, the program gets its own answer.
-//!
-//! A new module needs three things here: its place in the board, its start, and its turn in `call`.
+//! gives `None` to all others. Two devices together are a device again, which asks the second one if the first
+//! has no answer. If none of them has one, the program gets its own.
 
 #[cfg(feature = "adc")]
 use crate::modules::adc::Adc;
@@ -18,65 +16,26 @@ use crate::modules::pin::Pin;
 use crate::modules::print::Print;
 #[cfg(feature = "time")]
 use crate::modules::time::Time;
-use mote_machine::function::Function;
-use mote_machine::interpreter::Device;
-use mote_machine::program::Program;
+use mote_machine::interpreter::{Device, NoDevice};
 
-pub struct Board {
+/// Start all modules, and put them together one by one.
+///
+/// Every `let board` makes a new variable with the same name out of the old one. Its type also is a new one each
+/// time, and `impl Device` spares us from writing the last of them: it stands for "some type that is a device".
+///
+/// The new module comes first in each pair and the rest of the board second. The other way round everything would work
+/// as well, but the firmware would be larger.
+pub fn new() -> impl Device {
+    let board = NoDevice;
     #[cfg(feature = "adc")]
-    adc: Adc,
+    let board = (Adc::new(), board);
     #[cfg(feature = "dac")]
-    dac: Dac,
+    let board = (Dac::new(), board);
     #[cfg(feature = "pin")]
-    pin: Pin,
+    let board = (Pin::new(), board);
     #[cfg(feature = "print")]
-    print: Print,
+    let board = (Print::new(), board);
     #[cfg(feature = "time")]
-    time: Time,
-}
-
-impl Board {
-    /// Start all modules.
-    pub fn new() -> Board {
-        Board {
-            #[cfg(feature = "adc")]
-            adc: Adc::new(),
-            #[cfg(feature = "dac")]
-            dac: Dac::new(),
-            #[cfg(feature = "pin")]
-            pin: Pin::new(),
-            #[cfg(feature = "print")]
-            print: Print::new(),
-            #[cfg(feature = "time")]
-            time: Time::new(),
-        }
-    }
-}
-
-impl Device for Board {
-    // Without any module nobody looks at the arguments.
-    #[allow(unused_variables)]
-    fn call(&mut self, function: Function, arguments: &[i32], program: &Program) -> Option<i32> {
-        #[cfg(feature = "adc")]
-        if let Some(answer) = self.adc.call(function, arguments, program) {
-            return Some(answer);
-        }
-        #[cfg(feature = "dac")]
-        if let Some(answer) = self.dac.call(function, arguments, program) {
-            return Some(answer);
-        }
-        #[cfg(feature = "pin")]
-        if let Some(answer) = self.pin.call(function, arguments, program) {
-            return Some(answer);
-        }
-        #[cfg(feature = "print")]
-        if let Some(answer) = self.print.call(function, arguments, program) {
-            return Some(answer);
-        }
-        #[cfg(feature = "time")]
-        if let Some(answer) = self.time.call(function, arguments, program) {
-            return Some(answer);
-        }
-        None
-    }
+    let board = (Time::new(), board);
+    board
 }
