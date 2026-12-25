@@ -94,3 +94,11 @@ fn with_place(source: &Source, complaint: &Complaint) -> String {
     };
     format!("{name}:{}: {}", complaint.place.line, complaint.text)
 }
+
+/// Read a list of the names that go over the radio. `file` is its name, for complaints.
+pub fn read_radio_names(file: &str, text: &str) -> Result<Vec<RadioName>, String> {
+    match radio_names::read(text, 0) {
+        Ok(names) => Ok(names),
+        Err(complaint) => Err(format!("{file}:{}: {}", complaint.place.line, complaint.text)),
+    }
+}

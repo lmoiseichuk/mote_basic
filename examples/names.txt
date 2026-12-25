@@ -48,3 +48,4 @@
 42 temperature
 43 target
 44 heating
+45 boot

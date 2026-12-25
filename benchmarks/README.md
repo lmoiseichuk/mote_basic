@@ -89,14 +89,15 @@ the table.
 | `garden_light` | 41 | 1,149 | 177 | 294 | 294 | 290 |
 | `greenhouse` | 56 | 1,642 | 256 | 525 | 517 | 477 |
 | `irrigation` | 55 | 1,602 | 213 | 456 | 448 | 404 |
+| `meter` | 16 | 356 | 71 | 113 | 113 | 113 |
 | `plant` | 12 | 229 | 34 | 56 | 56 | 54 |
 | `pump` | 37 | 997 | 99 | 210 | 206 | 194 |
 | `rain` | 45 | 946 | 122 | 272 | 270 | 240 |
 | `solar` | 47 | 1,295 | 189 | 400 | 394 | 376 |
 | `tank` | 58 | 1,477 | 195 | 380 | 376 | 360 |
 | `thermostat` | 47 | 1,210 | 181 | 324 | 304 | 280 |
-| all | 723 | 19,277 | 2,943 | 5,831 | 5,781 | 5,499 |
-| times the bytecode | | | | 1.98 | 1.96 | 1.87 |
+| all | 739 | 19,633 | 3,014 | 5,944 | 5,894 | 5,612 |
+| times the bytecode | | | | 1.97 | 1.96 | 1.86 |
 
 - **A line of BASIC takes about 4 bytes on average.** That is less than a sixth of its text, and what the radio has to carry.
 - **Native code takes more, except for `list_build`:** a loop over an array is as small in native code, and the bytecode

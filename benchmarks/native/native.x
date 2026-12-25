@@ -21,14 +21,17 @@ screen_text = 0x730;
 screen_number = 0x734;
 screen_box = 0x738;
 tone_play = 0x73c;
+file_create = 0x740;
+file_write = 0x744;
+file_read = 0x748;
 
 /* The compiler's own functions, for chips that cannot multiply or divide. A firmware has each of them once, for itself
    and for all programs, so they are not counted either. */
-__mulsi3 = 0x740;
-__divsi3 = 0x744;
-__modsi3 = 0x748;
-__udivsi3 = 0x74c;
-__umodsi3 = 0x750;
+__mulsi3 = 0x74c;
+__divsi3 = 0x750;
+__modsi3 = 0x754;
+__udivsi3 = 0x758;
+__umodsi3 = 0x75c;
 
 SECTIONS
 {

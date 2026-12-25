@@ -6,9 +6,11 @@
 //! and a function that gives a value takes it from the readings on the command line. Only time and
 //! `print` are special. A display can become so later, to show a picture.
 
+use crate::flash::{Memory, CHIPS};
 use mote_machine::function::{self, Function};
 use mote_machine::interpreter::Device;
 use mote_machine::program::Program;
+use mote_modules::files::Files;
 use mote_modules::print::{self, Output};
 use mote_translator::RadioName;
 use std::collections::{BTreeSet, HashMap};
@@ -39,6 +41,8 @@ pub struct Board<'output> {
     pub sleeps: u32,
     /// The names that go over the radio, so that they can be shown like a receiver does. A translated file has none.
     pub radio_names: Vec<RadioName>,
+    /// The files of this sensor. They are really written, into the PC's memory.
+    pub files: Files<Memory>,
     /// The program has printed something and not ended the line.
     line_open: bool,
     readings: HashMap<String, Readings>,
@@ -53,6 +57,7 @@ impl<'output> Board<'output> {
             clock: 0,
             sleeps: 0,
             radio_names: Vec::new(),
+            files: Files::new(Memory::new(CHIPS[0]), usize::MAX),
             line_open: false,
             readings: HashMap::new(),
             missing: BTreeSet::new(),
@@ -69,7 +74,9 @@ impl<'output> Board<'output> {
         // The function's name, with nothing or with a dot and the arguments behind it.
         let known = function::FUNCTIONS.iter().any(|description| {
             let rest = name.strip_prefix(description.name);
-            description.gives_value && rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+            let is_number = |argument: &function::Argument| *argument == function::Argument::Number;
+            let is_reading = description.gives_value && description.arguments.iter().all(is_number);
+            is_reading && rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
         });
         if !known {
             return Err(format!("`{name}` is no device function that gives a value"));
@@ -83,6 +90,13 @@ impl<'output> Board<'output> {
         }
         self.readings.insert(String::from(name), Readings { values, next: 0 });
         Ok(())
+    }
+
+    /// The sensor starts again after a power failure, with the flash as it is.
+    pub fn power_returns(&mut self, cells: usize) {
+        self.report("(the power failed and is back)");
+        let flash = self.files.flash().clone();
+        self.files = Files::new(flash.with_power(None), cells);
     }
 
     /// The functions that had no readings.
@@ -109,11 +123,14 @@ impl<'output> Board<'output> {
 
     /// A call as it would stand in the program: `radio.send "moisture", 521`
     fn call_text(&self, description: &function::Description, arguments: &[i32], program: &Program) -> String {
-        let mut text = String::from(description.name);
+        let mut text = match description.function {
+            function::RUN => String::from("run"),
+            _ => String::from(description.name),
+        };
         for (index, argument) in arguments.iter().enumerate() {
             text.push_str(if index == 0 { " " } else { ", " });
             let word = match description.arguments.get(index) {
-                Some(function::Argument::Text) => {
+                Some(function::Argument::Text | function::Argument::File) => {
                     format!("\"{}\"", String::from_utf8_lossy(program.text(*argument)))
                 }
                 Some(function::Argument::Name) => self.name_text(*argument),
@@ -176,6 +193,15 @@ impl Device for Board<'_> {
     fn call(&mut self, function: Function, arguments: &[i32], program: &Program) -> Option<i32> {
         // The module `print` is the same as in a firmware. Only its output is another one.
         if let Some(answer) = print::call(self, function, arguments, program) {
+            return Some(answer);
+        }
+        // So is the module `file`. It says what it has done, and nothing if it could not do it.
+        if let Some(answer) = self.files.call(function, arguments, program) {
+            let changes = !matches!(function, function::FILE_READ | function::FILE_SIZE);
+            if let (true, 1, Some(description)) = (changes, answer, function::by_number(function)) {
+                let text = self.call_text(description, arguments, program);
+                self.report(&text);
+            }
             return Some(answer);
         }
         match (function, arguments) {

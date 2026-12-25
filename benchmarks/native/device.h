@@ -21,6 +21,9 @@ void screen_box(int32_t x, int32_t y, int32_t width, int32_t height);
 void tone_play(int32_t frequency, int32_t milliseconds);
 void time_pause(int32_t milliseconds);
 void sleep(int32_t seconds);
+void file_create(const char *file, int length, int32_t numbers);
+void file_write(const char *file, int length, int32_t index, int32_t value);
+int32_t file_read(const char *file, int length, int32_t index);
 
 // A text and its length, without the 0 that C puts behind it.
 #define TEXT(text) text, sizeof(text) - 1

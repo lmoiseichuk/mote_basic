@@ -1,0 +1,461 @@
+//! mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
+//! The files of a sensor, on the flash of every chip, and what happens to them when the power fails.
+
+use mote_emulator::board::{Board, Style};
+use mote_emulator::change::change;
+use mote_emulator::files::{list, recognise};
+use mote_emulator::flash::{Chip, Memory, CHIPS};
+use mote_emulator::run::{run_files, Limits, Stop};
+use mote_machine::program::{checksum, Program};
+use mote_modules::files::{name, Files, Flash, Name, CHANGE, SUPERBLOCKS};
+use mote_translator::translate;
+use std::collections::BTreeMap;
+
+const CELLS: usize = 1024;
+
+/// Random numbers without a library, as in `random_programs.rs`.
+struct Random(u32);
+
+impl Random {
+    fn below(&mut self, limit: usize) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 17;
+        self.0 ^= self.0 << 5;
+        self.0 as usize % limit
+    }
+}
+
+fn program(text: &str) -> Vec<u8> {
+    match translate("test.bas", text, &|_| Some(String::from("0 a\n1 boot"))) {
+        Ok(translation) => translation.bytes,
+        Err(complaint) => panic!("{complaint}\n{text}"),
+    }
+}
+
+/// A flash with this boot, written as a cable would do it.
+fn with_boot(chip: Chip, boot: &[u8]) -> Memory {
+    let mut files = Files::new(Memory::new(chip), CELLS);
+    assert!(files.save(name(b"boot"), 0, boot));
+    // Only what the program does to the pages is counted.
+    Memory::with(chip, files.flash().bytes().to_vec())
+}
+
+/// All files with their pages and their bytes. On the way this sees that no two of them share a page.
+fn contents(files: &Files<Memory>) -> BTreeMap<String, (usize, Vec<u8>)> {
+    let mut all = BTreeMap::new();
+    let mut taken = vec![false; files.flash().bytes().len() / files.flash().page_size()];
+    taken[..SUPERBLOCKS].fill(true);
+    for entry in files.entries() {
+        let file = files.file(entry);
+        if file.exists() {
+            for page in &mut taken[file.first_page()..file.first_page() + file.pages()] {
+                assert!(!*page, "two files in one page");
+                *page = true;
+            }
+            let letters = files.name(entry).to_le_bytes().to_vec();
+            all.insert(
+                String::from_utf8(letters).unwrap(),
+                (file.pages(), files.from(file.first_page())[..file.length()].to_vec()),
+            );
+        }
+    }
+    all
+}
+
+/// Do one of the things that a program can do. `number` says which one, and with what.
+fn act(files: &mut Files<Memory>, programs: &[Vec<u8>], number: usize) {
+    let mut random = Random(number as u32 + 1);
+    random.below(10);
+    let names: [&[u8]; 4] = [b"data", b"log", b"main", b"change"];
+    let any = name(names[random.below(4)]);
+    let new = &programs[random.below(programs.len())];
+    match random.below(8) {
+        0 => drop(files.create(any, random.below(200) as i32)),
+        1 => drop(files.delete(any)),
+        2 | 3 => drop(files.write(any, random.below(60) as i32 - 2, random.below(1000) as i32)),
+        4 => drop(files.save(name(b"main"), random.below(5), new)),
+        5 => drop(files.save(name(b"change"), 0, new)),
+        6 => {
+            // A change from the main that is there to another one.
+            let main = files.find(name(b"main"));
+            if main.exists() {
+                let old = files.from(main.first_page()).get(..main.length()).unwrap_or(&[]).to_vec();
+                if Program::open(&old).is_ok() {
+                    let change = change(&old, new);
+                    files.save(name(b"change"), 0, &change);
+                }
+            }
+        }
+        _ => drop(files.update(name(b"main"), name(b"change"))),
+    }
+}
+
+/// At every step of every change the power fails once. After it the files are the old ones or the new ones, and nothing in
+/// between, also if the power fails a second time while the first failure is repaired.
+#[test]
+fn the_power_can_fail_at_every_step() {
+    let programs: Vec<Vec<u8>> = (1..=6)
+        .map(|size| {
+            let lines: String = (0..size * 7).map(|line| format!("x = x + {} : print x\n", line * size)).collect();
+            program(&format!("for i = 1 to {size}\n{lines}next"))
+        })
+        .collect();
+    let boot = program("do : sleep 60 : loop");
+    // One thread for each chip.
+    std::thread::scope(|scope| {
+        for chip in CHIPS {
+            let (programs, boot) = (&programs, &boot);
+            scope.spawn(move || failures(*chip, programs, boot));
+        }
+    });
+}
+
+fn failures(chip: Chip, programs: &[Vec<u8>], boot: &[u8]) {
+    let (mut changes, mut cuts) = (0, 0);
+    let mut flash = with_boot(chip, boot);
+    // The large pages take their time.
+    let rounds = if chip.page_size > 1000 { 60 } else { 300 };
+    for number in 0..rounds {
+        let mut files = Files::new(flash.clone(), CELLS);
+        let before = contents(&files);
+        act(&mut files, programs, number);
+        let after = contents(&files);
+        changes += usize::from(before != after);
+        let whole = files.into_flash();
+        for step in 1.. {
+            let mut files = Files::new(flash.clone().with_power(Some(step)), CELLS);
+            act(&mut files, programs, number);
+            let broken = files.into_flash();
+            if !broken.has_failed() {
+                break;
+            }
+            cuts += 1;
+            for second in [None, Some(1), Some(2), Some(3), Some(4)] {
+                let repaired = Files::new(broken.clone().with_power(second), CELLS).into_flash();
+                let files = Files::new(repaired.with_power(None), CELLS);
+                let found = contents(&files);
+                assert!(found == before || found == after, "{} {number}, step {step}, {second:?}", chip.name);
+                assert_eq!(found["boot\0\0\0\0"].1, boot, "boot has changed");
+                // And now both superblocks are good again, so either of them can be lost.
+                for page in [0, 1] {
+                    let mut bytes = files.flash().bytes().to_vec();
+                    bytes[page * chip.page_size + 5] ^= 1;
+                    assert_eq!(contents(&Files::new(Memory::with(chip, bytes), CELLS)), found);
+                }
+            }
+        }
+        flash = whole;
+    }
+    assert!(changes > rounds / 4 && cuts > changes * 4, "{changes} changes, {cuts} failures");
+}
+
+/// What a superblock is made of, byte by byte.
+#[test]
+fn the_bytes_of_a_superblock() {
+    let chip = CHIPS[1];
+    let mut files = Files::new(with_boot(chip, &program("sleep 60")), CELLS);
+    assert!(files.create(name(b"data"), 20));
+    assert!(files.write(name(b"data"), 1, 0x1234_5678));
+    let bytes = files.flash().bytes();
+    let mut expected = vec![0xf1, 1, 128, 0];
+    expected.extend(b"boot\0\0\0\0");
+    expected.extend([2, 1, 14, 0]);
+    expected.extend(b"data\0\0\0\0");
+    expected.extend([5, 2, 8, 0]);
+    // Two more entries, both of them free, and the rest up to the checksum.
+    expected.extend([0; 2 * 12 + 8]);
+    expected.extend(checksum(&expected).to_le_bytes());
+    assert_eq!(bytes[..64], expected);
+    assert_eq!(bytes[64..128], expected);
+    assert_eq!(bytes[5 * 64..5 * 64 + 9], [0, 0, 0, 0, 0x78, 0x56, 0x34, 0x12, 0xff]);
+    assert_eq!(recognise(bytes).unwrap().chip, chip);
+    // Those of another version are not taken, even though the checksum is right.
+    let mut other = bytes.to_vec();
+    for start in [0, 64] {
+        other[start] = 0xf2;
+        let sum = checksum(&other[start..start + 60]);
+        other[start + 60..start + 64].copy_from_slice(&sum.to_le_bytes());
+    }
+    assert!(recognise(&other).is_none());
+    assert_eq!(files.entries().count(), 4);
+    assert_eq!(
+        list(&files),
+        "ch32v003: 128 pages of 64 bytes
+file      first page  pages  bytes used
+(list)             0      2           0  the superblock and its backup
+boot               2      1          14  program 06ce94ad
+data               5      2           8  numbers 0 305419896
+(free)                  123
+"
+    );
+}
+
+/// Numbers that are not there are 0, and what does not fit changes nothing.
+#[test]
+fn numbers_in_files() {
+    for chip in CHIPS {
+        let mut files = Files::new(with_boot(*chip, &program("sleep 60")), CELLS);
+        assert!(!files.write(name(b"data"), 0, 5));
+        assert!(
+            !files.create(name(b"data"), 0)
+                && !files.create(name(b"data"), -1)
+                && !files.create(name(b"data"), i32::MAX)
+        );
+        assert!(files.create(name(b"data"), 3) && files.create(name(b"longname"), 1));
+        assert!(!files.create(name(b"data"), 100), "it is there already");
+        let last = (files.find(name(b"data")).pages() * chip.page_size / 4) as i32 - 1;
+        for index in [-1, last + 1, 0x4000_0000, i32::MIN, i32::MAX] {
+            assert!(!files.write(name(b"data"), index, 5), "{index}");
+            assert_eq!(files.read(name(b"data"), index), 0, "{index}");
+        }
+        assert!(
+            files.write(name(b"data"), 2, -7)
+                && files.write(name(b"data"), last, i32::MIN)
+                && files.write(name(b"data"), 0, -1)
+        );
+        let numbers = [0, 1, 2, 3, last].map(|index| files.read(name(b"data"), index));
+        assert_eq!(numbers, [-1, 0, -7, 0, i32::MIN]);
+        assert_eq!(files.find(name(b"data")).length(), (last as usize + 1) * 4);
+        // Nothing is written for a number that is there already. For a new one it is this page and both superblocks.
+        let erased = |files: &Files<Memory>| files.flash().erased.iter().sum::<u32>();
+        let before = erased(&files);
+        assert!(files.write(name(b"data"), 2, -7));
+        assert_eq!(erased(&files), before);
+        // Boot looks for an update at every start. When there is none, this costs nothing either.
+        assert!(!files.update(name(b"data"), name(b"change")) && !files.delete(name(b"change")));
+        assert_eq!(erased(&files), before);
+        assert!(files.write(name(b"data"), 2, -8));
+        assert_eq!(erased(&files), before + 3);
+        // Writing a 0 behind the last number makes the file longer, too.
+        assert!(files.write(name(b"longname"), 1, 0));
+        assert_eq!(files.find(name(b"longname")).length(), 8);
+        assert!(files.delete(name(b"data")) && !files.delete(name(b"data")));
+        assert_eq!(files.read(name(b"data"), 2), 0);
+        // A new file does not show what was there before.
+        assert!(files.create(name(b"data"), 3));
+        assert_eq!([0, 1, 2].map(|index| files.read(name(b"data"), index)), [0; 3]);
+        // More files than there are entries.
+        let made = (0..200).filter(|number| files.create(name(format!("f{number}").as_bytes()), 1)).count();
+        assert_eq!(made, files.entries().count().min(chip.size / chip.page_size - SUPERBLOCKS) - 3, "{}", chip.name);
+    }
+}
+
+/// A change makes exactly the new program, on every chip, and a damaged one makes nothing at all.
+#[test]
+fn updates() {
+    let mut random = Random(7);
+    let text = |random: &mut Random, lines: &mut Vec<String>| {
+        for _ in 0..=random.below(3) {
+            let line = format!("x = x + {} : print x", random.below(400));
+            match (random.below(3), lines.len()) {
+                (0, 4..) => drop(lines.remove(random.below(lines.len()))),
+                (1, 1..) => {
+                    let at = random.below(lines.len());
+                    lines[at] = line;
+                }
+                (_, length) => lines.insert(random.below(length + 1), line),
+            }
+        }
+        program(&format!("do\n{}\nsleep 5 : loop", lines.join("\n")))
+    };
+    for chip in CHIPS {
+        // Long enough that a change copies more than 255 bytes at once.
+        let mut lines: Vec<String> = (0..150).map(|line| format!("print {}", line * line)).collect();
+        let mut old = text(&mut random, &mut lines);
+        let mut files = Files::new(with_boot(*chip, &program("sleep 60")), CELLS);
+        assert!(files.save(name(b"main"), 3000_usize.div_ceil(chip.page_size), &old));
+        let (mut sent, mut whole) = (0, 0);
+        for round in 0..60 {
+            let new = text(&mut random, &mut lines);
+            let difference = change(&old, &new);
+            assert!(difference.len() <= new.len());
+            // One wrong bit somewhere in it.
+            let mut damaged = difference.clone();
+            let at = random.below(damaged.len());
+            damaged[at] ^= 1 << random.below(8);
+            assert!(files.save(name(b"change"), 0, &damaged));
+            let before = contents(&files);
+            if files.update(name(b"main"), name(b"change")) {
+                // It hit a byte that does not matter, or all of the old program was copied, with its checksum.
+                let main = &contents(&files)["main\0\0\0\0"].1;
+                assert!([&old, &new].contains(&main), "a damaged change was taken");
+                assert!(files.save(name(b"main"), 3000_usize.div_ceil(chip.page_size), &new));
+            } else {
+                let after = contents(&files);
+                assert_eq!(after["main\0\0\0\0"], before["main\0\0\0\0"]);
+                assert_eq!(after.len(), 2, "boot would try this one again and again");
+                assert!(files.save(name(b"change"), 0, &difference));
+                assert!(files.update(name(b"main"), name(b"change")), "{} {round}", chip.name);
+            }
+            let after = contents(&files);
+            assert_eq!(after["main\0\0\0\0"], (after["main\0\0\0\0"].0, new.clone()));
+            assert!(after["main\0\0\0\0"].0 == 3000_usize.div_ceil(chip.page_size), "it keeps its room");
+            assert_eq!(after.len(), 2, "the change is used up");
+            sent += difference.len();
+            whole += new.len();
+            old = new;
+        }
+        assert!(sent * 2 < whole, "{sent} bytes instead of {whole}");
+    }
+}
+
+/// Boot comes first. Without one, or with a damaged one, main starts by itself.
+#[test]
+fn without_boot() {
+    for chip in CHIPS {
+        let page = |files: &mut Files<Memory>| files.start() / chip.page_size;
+        assert_eq!(page(&mut Files::new(Memory::new(*chip), CELLS)), 0, "there is nothing to start");
+        let mut files = Files::new(Memory::new(*chip), CELLS);
+        // As `mote run` has it for a single program: the files work.
+        assert!(files.create(name(b"data"), 3) && files.write(name(b"data"), 0, 5));
+        assert_eq!(files.read(name(b"data"), 0), 5);
+        assert!(files.save(name(b"main"), 0, &program("print 5")));
+        let main = files.find(name(b"main")).first_page();
+        assert_eq!(page(&mut files), main);
+        // Boot is a file like any other, so a program that runs can also write a new one.
+        assert!(files.save(name(b"change"), 0, &program("print 6")) && files.update(name(b"boot"), name(b"change")));
+        let boot = files.find(name(b"boot")).first_page();
+        assert_eq!(page(&mut files), boot);
+        assert!(!files.delete(name(b"boot")), "now it runs itself");
+        // Now one bit of it is wrong.
+        let mut bytes = files.into_flash().bytes().to_vec();
+        bytes[boot * chip.page_size + 8] ^= 1;
+        let mut files = Files::new(Memory::with(*chip, bytes), CELLS);
+        assert_eq!(page(&mut files), main);
+        assert!(files.delete(name(b"boot")));
+        assert_eq!(page(&mut files), main);
+    }
+}
+
+/// A superblock that has worn out takes no new files, but the old ones are still there.
+#[test]
+fn a_worn_out_superblock() {
+    for page in [0, 1] {
+        let mut files = Files::new(with_boot(CHIPS[1], &program("sleep 60")), CELLS);
+        assert!(files.create(name(b"log"), 3) && files.write(name(b"log"), 0, 77));
+        assert!(files.create(name(b"data"), 3) && files.write(name(b"data"), 0, 5));
+        let mut flash = files.into_flash();
+        flash.worn_out = Some(page);
+        for _ in 0..5 {
+            let mut files = Files::new(flash, CELLS);
+            assert_eq!((files.read(name(b"data"), 0), files.read(name(b"log"), 0)), (5, 77));
+            for value in 6..20 {
+                assert!(!files.write(name(b"data"), 0, value) && !files.write(name(b"log"), 0, value));
+            }
+            flash = files.into_flash();
+        }
+    }
+}
+
+/// Neither the program that runs nor boot can be taken away.
+#[test]
+fn a_running_program_stays() {
+    let main = program("do : sleep 5 : loop");
+    let other = program("do : sleep 6 : loop");
+    let mut files = Files::new(with_boot(CHIPS[0], &program("sleep 60")), CELLS);
+    assert_eq!(files.start(), files.find(name(b"boot")).first_page() * 256);
+    assert!(!files.run(name(b"main")) && !files.is_next());
+    assert!(files.save(name(b"main"), 0, &main));
+    assert!(files.save(name(b"change"), 0, &other));
+    assert!(files.run(name(b"main")) && files.is_next());
+    assert_eq!(files.start(), files.find(name(b"main")).first_page() * 256);
+    let before = contents(&files);
+    assert!(
+        !files.delete(name(b"main"))
+            && !files.write(name(b"main"), 0, 5)
+            && !files.update(name(b"main"), name(b"change"))
+    );
+    assert!(!files.save(name(b"main"), 0, &[0; 4]));
+    assert_eq!(contents(&files), before);
+    // It has ended, and boot is back.
+    assert_eq!(files.start(), files.find(name(b"boot")).first_page() * 256);
+    assert!(files.update(name(b"main"), name(b"change")));
+    // A program that needs more memory than there is does not start, and does not take the place of a good one.
+    let large = program("dim list(2000) : list(5) = adc.read(1) : print list(adc.read(1))");
+    assert!(files.save(name(b"change"), 0, &large));
+    assert!(!files.update(name(b"main"), name(b"change")));
+    assert!(files.save(name(b"large"), 0, &large));
+    assert!(!files.run(name(b"large")) && files.run(name(b"main")));
+}
+
+/// Whatever is in the flash, nothing goes wrong: no crash, and nothing outside of the files.
+#[test]
+fn any_bytes() {
+    let mut random = Random(99);
+    let programs = [program("sleep 5"), program("print 1 : sleep 5")];
+    for round in 0..400 {
+        let chip = CHIPS[round % 2];
+        let mut bytes: Vec<u8> = (0..chip.size).map(|_| random.below(256) as u8).collect();
+        // Most of them have a superblock with any entries and the right checksum.
+        if round % 8 > 1 {
+            bytes[..3].copy_from_slice(&[0xf1, (chip.page_size / 64) as u8, (chip.size / chip.page_size) as u8]);
+            let length = 4 + (chip.page_size - 8) / 12 * 12;
+            for name in [&b"data\0\0\0\0"[..], b"main\0\0\0\0", b"change\0\0"].iter().enumerate() {
+                bytes[4 + name.0 * 12..][..8].copy_from_slice(name.1);
+            }
+            let sum = checksum(&bytes[..length]).to_le_bytes();
+            bytes[length..length + 4].copy_from_slice(&sum);
+            let change = 256 * usize::from(bytes[4 + 2 * 12 + 8]) % chip.size;
+            bytes[change] = CHANGE;
+        }
+        let mut files = Files::new(Memory::with(chip, bytes), CELLS);
+        files.start();
+        for number in 0..20 {
+            act(&mut files, &programs, round * 20 + number);
+            files.run(name(b"main"));
+            files.start();
+        }
+        list(&files);
+    }
+}
+
+fn output(flash: Memory, sleeps: u32) -> (String, Memory, Stop) {
+    let mut output = Vec::new();
+    let mut board = Board::new(&mut output);
+    board.style = Style::Plain;
+    board.files = Files::new(flash, CELLS);
+    let stop = run_files(&mut board, &Limits { sleeps, busy: 100_000, ..Limits::default() }).unwrap().stop;
+    let flash = board.files.flash().clone();
+    (String::from_utf8(output).unwrap(), flash, stop)
+}
+
+/// The boot of the examples with a main that works, with one that does not, and with a new one that comes in between.
+#[test]
+fn boot_and_main() {
+    let boot = program(include_str!("../../../examples/boot.bas"));
+    for chip in CHIPS {
+        let save = |flash: Memory, file: Name, bytes: &[u8]| {
+            let mut files = Files::new(flash, CELLS);
+            assert!(files.save(file, 0, bytes));
+            files.into_flash()
+        };
+        let lines = |text: &str| text.lines().map(String::from).collect::<Vec<_>>();
+        // Without a main, boot tries it three times, and then it only reports.
+        let (text, flash, _) = output(with_boot(*chip, &boot), 4);
+        assert_eq!(
+            lines(&text)[..4],
+            ["file.create \"data\", 15", "file.write \"data\", 0, 1", "radio.send 1, 0", "sleep 600"]
+        );
+        assert_eq!(lines(&text)[lines(&text).len() - 2..], ["radio.send 1, 3", "sleep 600"]);
+        // The first main arrives whole. It ends at once, every time.
+        let bad = program("print \"bad\"");
+        let (text, flash, stop) = output(save(flash, name(b"change"), &bad), 1);
+        assert_eq!(text.matches("bad\n").count(), 3, "{text}");
+        assert!(
+            text.starts_with("file.update \"main\", \"change\"\nfile.write \"data\", 0, 0\n") && stop == Stop::Sleeps
+        );
+        // A better one comes as a change, and says that it works.
+        let good = program("do : print \"good\" : sleep 5 : file.write \"data\", 0, 0 : loop");
+        let mut flash = save(flash, name(b"change"), &change(&bad, &good));
+        for _ in 0..5 {
+            let (text, next, stop) = output(flash, 3);
+            assert_eq!((text.matches("good\n").count(), stop), (3, Stop::Sleeps), "{text}");
+            flash = next;
+        }
+        // A program that ends and starts again for ever is found out, too.
+        let forever = program("do : run \"main\" : sleep 1 : loop");
+        let (_, _, stop) = output(save(with_boot(*chip, &forever), name(b"main"), &bad), 1);
+        assert_eq!(stop, Stop::Busy);
+    }
+}

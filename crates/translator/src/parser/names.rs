@@ -7,7 +7,7 @@ use crate::complaint::{complaint, Complaint, Place};
 use crate::lexer::{describe, Token};
 use crate::tree::{two, Expression, Part, Step, Variable};
 use crate::words;
-use mote_machine::function::{by_name, Argument, Description};
+use mote_machine::function::{by_name, Argument, Description, FILE_NAME};
 use mote_machine::instruction as code;
 
 /// What a name stands for.
@@ -732,6 +732,7 @@ impl<'a> Parser<'a> {
                 self.position += 1;
                 Ok(Expression::Text(text.clone()))
             }
+            (Some(Argument::File), _) => self.file_name(name),
             (Some(Argument::Name), Token::Text(text)) => {
                 let number = self.radio_number(name, text)?;
                 self.position += 1;
@@ -744,6 +745,20 @@ impl<'a> Parser<'a> {
                 self.wrong(format!("`{name}` needs a text in quotes here, not {}", describe(token)))
             }
             _ => self.expression(),
+        }
+    }
+
+    /// The name of a file, in quotes.
+    pub(super) fn file_name(&mut self, function: &str) -> Result<Expression, Complaint> {
+        match self.peek() {
+            Token::Text(text) if (1..=FILE_NAME).contains(&text.len()) => {
+                self.position += 1;
+                Ok(Expression::Text(text.clone()))
+            }
+            Token::Text(_) => self.wrong(format!("the name of a file has 1 to {FILE_NAME} letters")),
+            token => {
+                self.wrong(format!("`{function}` needs the name of a file in quotes here, not {}", describe(token)))
+            }
         }
     }
 
@@ -850,6 +865,7 @@ fn list(arguments: &[Argument]) -> String {
         .map(|argument| match argument {
             Argument::Number => "a number",
             Argument::Text => "a text",
+            Argument::File => "the name of a file",
             Argument::Name => "a name in quotes",
         })
         .collect();

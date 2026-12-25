@@ -191,6 +191,7 @@ fn the_page_has_all_device_functions() {
             arguments.push(match argument {
                 Argument::Number => "number",
                 Argument::Text => "text",
+                Argument::File => "file",
                 Argument::Name => "name",
             });
         }
@@ -266,9 +267,10 @@ fn the_language_page_has_all_words() {
 #[test]
 fn the_language_page_has_all_device_functions() {
     for description in FUNCTIONS {
-        // The three parts of `print` have no name of their own in BASIC.
-        if !description.name.starts_with("print") {
-            assert!(LANGUAGE.contains(&format!("\n| `{}", description.name)), "{}", description.name);
+        // The three parts of `print` have no name of their own in BASIC. `run` is a word of the language.
+        let name = description.name.trim_end_matches(" program");
+        if !name.starts_with("print") {
+            assert!(LANGUAGE.contains(&format!("\n| `{name}")), "{name}");
         }
     }
 }
@@ -338,11 +340,11 @@ fn the_benchmark_page_has_the_right_numbers() {
     let sizes = table(BENCHMARKS, "in bytes");
     let (names, last) = sizes[1..].split_at(sizes.len() - 3);
     let mut wanted: Vec<_> = ["fib", "list_build", "method_call", "binary_trees"].map(String::from).to_vec();
-    // plant_with_numbers.bas is plant.bas once more.
+    // plant_with_numbers.bas is plant.bas once more, and boot.bas does what native code cannot: it changes programs.
     wanted.extend(
         files(&repository.join("examples"))
             .into_iter()
-            .filter(|name| !["plant_with_numbers", "names"].contains(&name.as_str())),
+            .filter(|name| !["plant_with_numbers", "boot", "names"].contains(&name.as_str())),
     );
     assert_eq!(names.iter().map(|row| row[0]).collect::<Vec<_>>(), wanted);
     let mut sums = [0; 6];

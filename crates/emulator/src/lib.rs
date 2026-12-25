@@ -7,7 +7,10 @@
 //! an hour of sleep pass in no time.
 
 pub mod board;
+pub mod change;
 pub mod command;
+pub mod files;
+pub mod flash;
 pub mod listing;
 pub mod load;
 pub mod run;

@@ -7,8 +7,8 @@
 const KNOWN: &[&str] = &[
     "abs", "and", "as", "call", "case", "const", "data", "declare", "deflng", "dim", "do", "else", "elseif", "end",
     "endif", "exit", "for", "function", "gosub", "goto", "if", "is", "let", "long", "loop", "mod", "next", "not", "or",
-    "print", "read", "rem", "restore", "return", "select", "sgn", "shared", "static", "step", "sub", "then", "to",
-    "until", "wend", "while", "xor",
+    "print", "read", "rem", "restore", "return", "run", "select", "sgn", "shared", "static", "step", "sub", "then",
+    "to", "until", "wend", "while", "xor",
 ];
 
 /// The words it may learn later: they are only work for the translator.
@@ -52,8 +52,8 @@ const FOREIGN: &[&str] = &[
     "err", "error", "field", "fre", "freefile", "get", "inp", "input", "kill", "lib", "line", "loc", "local", "locate",
     "lock", "lof", "lpos", "lprint", "mkd", "mkdir", "mki", "mkl", "mks", "name", "open", "out", "output", "paint",
     "palette", "pascal", "pcopy", "peek", "pmap", "point", "poke", "pos", "preserve", "preset", "pset", "put",
-    "random", "redim", "reset", "resume", "rmdir", "run", "sadd", "screen", "seek", "shell", "stdcall", "stick",
-    "strig", "strptr", "system", "unlock", "varptr", "view", "wait", "width", "window", "write",
+    "random", "redim", "reset", "resume", "rmdir", "sadd", "screen", "seek", "shell", "stdcall", "stick", "strig",
+    "strptr", "system", "unlock", "varptr", "view", "wait", "width", "window", "write",
 ];
 
 /// Whether the translator understands this word.

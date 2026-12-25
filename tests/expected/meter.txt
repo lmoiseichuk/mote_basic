@@ -1,0 +1,16 @@
+file.create "data", 15
+radio.send "litres", 587
+file.write "data", 1, 587
+file.write "data", 0, 0
+radio.send "litres", 1214
+file.write "data", 1, 1214
+file.write "data", 0, 0
+radio.send "litres", 1823
+file.write "data", 1, 1823
+file.write "data", 0, 0
+radio.send "litres", 2440
+file.write "data", 1, 2440
+file.write "data", 0, 0
+radio.send "litres", 3082
+file.write "data", 1, 3082
+file.write "data", 0, 0

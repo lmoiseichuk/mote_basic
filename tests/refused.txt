@@ -817,3 +817,27 @@ nowhere:
 
 then print 1
 > 1: a statement does not begin with `then`
+
+run main
+> 1: `run` needs the name of a file in quotes here, not `main`
+
+run ""
+> 1: the name of a file has 1 to 8 letters
+
+run "main", 5
+> 1: `,` does not belong here
+
+file.write "irrigation", 0, 5
+> 1: the name of a file has 1 to 8 letters
+
+file.create data, 5
+> 1: `file.create` needs the name of a file in quotes here, not `data`
+
+x = file.read("data")
+> 1: `file.read` takes the name of a file and a number
+
+x = file.update("main", 5)
+> 1: `file.update` needs the name of a file in quotes here, not the number 5
+
+file.update "main", "change"
+> 1: `file.update` gives a value, and nothing happens with it

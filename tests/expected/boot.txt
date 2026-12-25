@@ -1,0 +1,101 @@
+file.create "data", 15
+file.write "data", 0, 1
+radio.send "boot", 0
+sleep 600
+file.write "data", 0, 2
+radio.send "boot", 1
+sleep 600
+file.write "data", 0, 3
+radio.send "boot", 2
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+radio.send "boot", 3
+sleep 600
+and so on: 20000 lines, checksum 1835741950

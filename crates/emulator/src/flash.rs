@@ -1,0 +1,130 @@
+//! mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
+//!
+//! The flash of a chip, played by the PC. The power can fail while it is written.
+
+use mote_modules::files::Flash;
+
+/// What a chip gives to the files.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Chip {
+    pub name: &'static str,
+    /// Bytes that are erased and written at once.
+    pub page_size: usize,
+    /// All bytes that belong to the files, and where they begin in the whole flash.
+    pub size: usize,
+    pub files_at: usize,
+}
+
+/// The chips that have a firmware. A test compares this list with `ports`.
+pub const CHIPS: &[Chip] = &[
+    Chip { name: "ch32v002", page_size: 256, size: 0x2000, files_at: 0x2000 },
+    Chip { name: "ch32v003", page_size: 64, size: 0x2000, files_at: 0x2000 },
+    Chip { name: "ch32x035", page_size: 256, size: 0xd800, files_at: 0x2000 },
+    Chip { name: "esp32c6", page_size: 4096, size: 0x1_0000, files_at: 0x9000 },
+];
+
+/// What a page is after it was erased, on most chips.
+const ERASED: u8 = 0xff;
+
+#[derive(Clone)]
+pub struct Memory {
+    pub chip: Chip,
+    bytes: Vec<u8>,
+    /// The words that have come for the page that is written now.
+    loaded: Vec<u8>,
+    /// How often each page was erased. A page does not live for ever.
+    pub erased: Vec<u32>,
+    /// How many more times the flash can erase or write a page until the power fails. `None` is a good battery.
+    power: Option<u32>,
+    /// A page that has worn out: nothing can be written there any more.
+    pub worn_out: Option<usize>,
+    /// For what is left in a page when the power fails.
+    random: u32,
+}
+
+impl Memory {
+    /// The flash of a new chip.
+    pub fn new(chip: Chip) -> Memory {
+        Memory::with(chip, vec![ERASED; chip.size])
+    }
+
+    /// The flash of a sensor, read from a file.
+    pub fn with(chip: Chip, bytes: Vec<u8>) -> Memory {
+        let erased = vec![0; chip.size / chip.page_size];
+        Memory { chip, bytes, loaded: Vec::new(), erased, power: None, worn_out: None, random: 1 }
+    }
+
+    /// The same flash, and the power fails after so many steps, or not at all.
+    pub fn with_power(self, power: Option<u32>) -> Memory {
+        Memory { power, ..self }
+    }
+
+    pub fn has_failed(&self) -> bool {
+        self.power == Some(0)
+    }
+
+    /// One step of the flash. Gives true if the power fails just now.
+    fn fails(&mut self) -> bool {
+        match &mut self.power {
+            Some(steps) => {
+                *steps -= 1;
+                *steps == 0
+            }
+            None => false,
+        }
+    }
+
+    /// The generator of George Marsaglia, as in the tests.
+    fn random(&mut self) -> u32 {
+        self.random ^= self.random << 13;
+        self.random ^= self.random >> 17;
+        self.random ^= self.random << 5;
+        self.random
+    }
+
+    /// What a page looks like if the power fails while it changes: some bits are the old ones and some the new ones.
+    fn half(&mut self, start: usize, new: &[u8]) {
+        for (index, byte) in new.iter().enumerate() {
+            let mask = self.random() as u8;
+            let old = self.bytes[start + index];
+            self.bytes[start + index] = old & mask | byte & !mask;
+        }
+    }
+}
+
+impl Flash for Memory {
+    fn page_size(&self) -> usize {
+        self.chip.page_size
+    }
+
+    fn bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+
+    fn write(&mut self, position: usize, word: u32) {
+        // Without power nothing happens any more.
+        let page_size = self.chip.page_size;
+        if self.has_failed() || self.worn_out == Some(position / page_size) {
+            return;
+        }
+        let start = position / page_size * page_size;
+        if position == start {
+            self.loaded.clear();
+            self.erased[start / page_size] += 1;
+            let empty = vec![ERASED; page_size];
+            if self.fails() {
+                return self.half(start, &empty);
+            }
+            self.bytes[start..start + page_size].copy_from_slice(&empty);
+        }
+        assert_eq!(self.loaded.len(), position - start, "the words of a page have to come one after the other");
+        self.loaded.extend(word.to_le_bytes());
+        if self.loaded.len() == page_size {
+            let loaded = std::mem::take(&mut self.loaded);
+            if self.fails() {
+                return self.half(start, &loaded);
+            }
+            self.bytes[start..start + page_size].copy_from_slice(&loaded);
+        }
+    }
+}

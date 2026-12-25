@@ -65,6 +65,20 @@ pub const TONE_PLAY: Function = 13;
 /// Analogue output. A chip without a DAC can play it with a timer (PWM) and a filter.
 pub const DAC_WRITE: Function = 14;
 
+/// So many letters fit into the name of a file.
+pub const FILE_NAME: usize = 8;
+
+/// Files. `run` ends this program and starts another one; if it is not there, the program gets 0 and goes on.
+/// `file.size`, `file.read` and `file.write` are for files that hold numbers, and `file.update` puts a program that has
+/// arrived in the place of an old one.
+pub const RUN: Function = takes(1) | GIVES;
+pub const FILE_DELETE: Function = takes(1);
+pub const FILE_CREATE: Function = takes(2);
+pub const FILE_WRITE: Function = takes(3);
+pub const FILE_READ: Function = takes(2) | GIVES;
+pub const FILE_UPDATE: Function = (takes(2) | GIVES) + 1;
+pub const FILE_SIZE: Function = (takes(1) | GIVES) + 1;
+
 /// The upper half of a function's number, if it takes so many arguments and gives no value. `const fn` means
 /// that the compiler can work it out, so nothing of it is left in a firmware.
 const fn takes(arguments: u8) -> u8 {
@@ -118,6 +132,8 @@ pub enum Argument {
     /// A fixed text. The function receives its position; [`crate::program::Program::text`] gives the
     /// letters.
     Text,
+    /// The name of a file: a text with 1 to [`FILE_NAME`] letters.
+    File,
     /// In BASIC a fixed text, too, but the function receives a number from 0 to 255: the one that the name has in the
     /// list of the names that go over the radio.
     Name,
@@ -132,7 +148,7 @@ pub struct Description {
     pub gives_value: bool,
 }
 
-use Argument::{Name, Number, Text};
+use Argument::{File, Name, Number, Text};
 
 /// All device functions, in the order of their numbers.
 ///
@@ -157,6 +173,13 @@ pub static FUNCTIONS: &[Description] = &[
     Description { name: "screen.box", function: SCREEN_BOX, arguments: &[Number; 4], gives_value: false },
     Description { name: "screen.clear", function: SCREEN_CLEAR, arguments: &[], gives_value: false },
     Description { name: "screen.show", function: SCREEN_SHOW, arguments: &[], gives_value: false },
+    Description { name: "file.delete", function: FILE_DELETE, arguments: &[File], gives_value: false },
+    Description { name: "file.create", function: FILE_CREATE, arguments: &[File, Number], gives_value: false },
+    Description { name: "file.write", function: FILE_WRITE, arguments: &[File, Number, Number], gives_value: false },
+    Description { name: "run program", function: RUN, arguments: &[File], gives_value: true },
+    Description { name: "file.size", function: FILE_SIZE, arguments: &[File], gives_value: true },
+    Description { name: "file.read", function: FILE_READ, arguments: &[File, Number], gives_value: true },
+    Description { name: "file.update", function: FILE_UPDATE, arguments: &[File, File], gives_value: true },
 ];
 
 /// Find a function by the name it has in BASIC.

@@ -5,6 +5,11 @@
 declare function digits (value) as string
 declare function by.chance (number, channel)
 declare sub called (lines)
+declare function file.number (what as string)
+
+' The files, as a CH32V002 has them: 20 at most, and room for 64 numbers in each page of its flash. A program finds no
+' other programs here, so `run` and `file.update` have nothing to do.
+dim shared names(19) as string, pages(19), used(19), numbers(19, 1023)
 
 ' A program for a sensor never ends by itself, so it ends here: when the device functions have printed 20,000 lines,
 ' or after 400,000 calls.
@@ -105,3 +110,72 @@ sub tone.play (frequency, milliseconds)
   print "tone.play "; digits(frequency); ", "; digits(milliseconds)
   called 1
 end sub
+
+' Where this file is in the list, or -1. An empty place has an empty name.
+function file.number (what as string)
+  file.number = -1
+  for i = 0 to 19
+    if names(i) = what then
+      file.number = i
+      exit function
+    end if
+  next
+end function
+
+sub file.create (what as string, count)
+  if count > 0 and count <= 1024 and file.number(what) < 0 then
+    n = file.number("")
+    names(n) = what : pages(n) = (count + 63) \ 64 : used(n) = 0
+    print "file.create "; chr$(34); what; chr$(34); ", "; digits(count)
+    called 1
+  else
+    called 0
+  end if
+end sub
+
+sub file.delete (what as string)
+  n = file.number(what)
+  if n < 0 then
+    called 0
+  else
+    names(n) = ""
+    print "file.delete "; chr$(34); what; chr$(34)
+    called 1
+  end if
+end sub
+
+sub file.write (what as string, index, value)
+  n = file.number(what)
+  if n >= 0 then
+    if index >= 0 and index < pages(n) * 64 then
+      for i = used(n) to index : numbers(n, i) = 0 : next
+      if index >= used(n) then used(n) = index + 1
+      numbers(n, index) = value
+      print "file.write "; chr$(34); what; chr$(34); ", "; digits(index); ", "; digits(value)
+      called 1
+      exit sub
+    end if
+  end if
+  called 0
+end sub
+
+function file.read (what as string, index)
+  called 0
+  n = file.number(what)
+  if n >= 0 then
+    if index >= 0 and index < used(n) then file.read = numbers(n, index)
+  end if
+end function
+
+function file.size (what as string)
+  called 0
+  n = file.number(what)
+  if n >= 0 then file.size = used(n)
+end function
+
+' What is no program is taken away.
+function file.update (what as string, change as string)
+  n = file.number(change)
+  if n >= 0 then names(n) = ""
+  called 0
+end function

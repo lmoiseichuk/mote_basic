@@ -3,10 +3,14 @@
 //! The command line: what `mote` understands, and what it does then.
 
 use crate::board::{Board, Style};
+use crate::change::change;
+use crate::flash::Memory;
 use crate::load::{load, Loaded};
-use crate::run::{run, Limits, Stop};
-use crate::{board, listing};
+use crate::run::{run, run_files, Limits, Outcome, Stop};
+use crate::{board, files, listing};
 use mote_machine::program::Program;
+use mote_modules::files::Files;
+use mote_translator::{read_radio_names, RadioName};
 
 const USAGE: &str = "\
 mote translates BASIC programs for small sensors and tries them on the PC.
@@ -14,6 +18,11 @@ mote translates BASIC programs for small sensors and tries them on the PC.
   mote run plant.bas [readings] [options]   run a program
   mote list plant.bas                       show its bytecode
   mote translate plant.bas [plant.mote]     write the file for a sensor
+
+  mote files sensor.files [boot=boot.bas] [main=plant.bas] [data=40]
+                                            the files alone, to try them on the PC
+  mote run sensor.files [options]           run that sensor: boot, and what it starts
+  mote change old.bas new.bas main.change   write only what is different, for an update
 
 Everything works with a translated file (.mote) as well.
 
@@ -25,7 +34,14 @@ Without readings a function is missing, and the program gets its stub.
 Options for run:
   --sleeps 10            stop after so many `sleep`s; 10 is the usual number
   --memory 4096          bytes of memory for the program
-  --plain                no times, only what the program does";
+  --plain                no times, only what the program does
+  --names names.txt      the names that go over the radio, for a file that does not have them
+  --power 7              the power fails when the flash is erased or written for the 7th time, and comes back
+
+Options for files:
+  --chip ch32v003        begin with the empty flash of this chip; without it this is a ch32v002
+  main=plant.bas:1024    allocate so many bytes, for longer programs that may come later
+  data=                  delete this file";
 
 /// Do what the arguments ask for. An error is a text for the user.
 pub fn execute(arguments: &[String]) -> Result<(), String> {
@@ -33,6 +49,8 @@ pub fn execute(arguments: &[String]) -> Result<(), String> {
     let words: Vec<&str> = arguments.iter().map(String::as_str).collect();
     match words.as_slice() {
         ["run", file, options @ ..] => run_command(file, options),
+        ["files", file, words @ ..] => files::command(file, words),
+        ["change", old, new, output] => change_command(old, new, output),
         ["list", file] => list_command(file),
         ["translate", file] => translate_command(file, &with_ending(file, "mote")),
         ["translate", file, output] => translate_command(file, output),
@@ -45,11 +63,17 @@ pub fn execute(arguments: &[String]) -> Result<(), String> {
 }
 
 fn run_command(file: &str, options: &[&str]) -> Result<(), String> {
-    let loaded = open(file)?;
+    // The flash of a sensor, or a single program.
+    let flash = std::fs::read(file).ok().and_then(|bytes| files::recognise(&bytes));
+    let loaded = match flash {
+        Some(_) => Loaded::default(),
+        None => open(file)?,
+    };
     let mut output = std::io::stdout().lock();
     let mut board = Board::new(&mut output);
     board.radio_names = loaded.radio_names.clone();
     let mut limits = Limits::default();
+    let mut power = None;
     let mut rest = options.iter();
     // `while let` and not `for`, because an option may take the word behind it from the list too.
     while let Some(option) = rest.next() {
@@ -57,11 +81,16 @@ fn run_command(file: &str, options: &[&str]) -> Result<(), String> {
             "--plain" => board.style = Style::Plain,
             "--sleeps" => limits.sleeps = number_behind(option, rest.next())?,
             "--memory" => limits.cells = number_behind(option, rest.next())? as usize / 4,
+            "--power" => power = Some(number_behind(option, rest.next())?.max(1)),
+            "--names" => board.radio_names = names(rest.next().unwrap_or(&""))?,
             reading => board.add_reading(reading)?,
         }
     }
-    let program = program(&loaded)?;
-    let outcome = run(&program, &mut board, &limits)?;
+    let is_sensor = flash.is_some();
+    let outcome = match flash {
+        Some(flash) => run_sensor(file, flash.with_power(power), &mut board, &limits)?,
+        None => run(&program(&loaded)?, &mut board, &limits)?,
+    };
     let clock = board::time(board.clock);
     let missing = board.missing_functions();
 
@@ -69,13 +98,48 @@ fn run_command(file: &str, options: &[&str]) -> Result<(), String> {
     let reason = match outcome.stop {
         Stop::Ended => String::from("the program ended"),
         Stop::Sleeps => format!("stopped after {} sleeps", limits.sleeps),
+        Stop::PowerFailed => String::from("the power failed"),
         Stop::Busy => format!("stopped: {} instructions without a `sleep`", limits.busy),
     };
     eprintln!("\n{reason}, {clock} on its clock, {} instructions", outcome.instructions);
-    eprintln!("{}", size(&program, loaded.recursive));
+    if !is_sensor {
+        eprintln!("{}", size(&program(&loaded)?, loaded.recursive));
+    }
     if !missing.is_empty() {
         eprintln!("missing here, so the program got their stubs: {}", missing.join(", "));
     }
+    Ok(())
+}
+
+/// Run a whole sensor, and keep what it has written into its flash.
+fn run_sensor(file: &str, flash: Memory, board: &mut Board, limits: &Limits) -> Result<Outcome, String> {
+    board.files = Files::new(flash, limits.cells);
+    let mut outcome = run_files(board, limits)?;
+    if outcome.stop == Stop::PowerFailed {
+        board.power_returns(limits.cells);
+        let first = outcome.instructions;
+        outcome = run_files(board, limits)?;
+        outcome.instructions += first;
+    }
+    files::save(file, board.files.flash())?;
+    Ok(outcome)
+}
+
+fn names(file: &str) -> Result<Vec<RadioName>, String> {
+    match std::fs::read_to_string(file) {
+        Ok(text) => read_radio_names(file, &text),
+        Err(error) => Err(format!("{file}: {error}")),
+    }
+}
+
+fn change_command(old: &str, new: &str, output: &str) -> Result<(), String> {
+    let (old, new) = (open(old)?, open(new)?);
+    let new = program(&new)?.bytes().to_vec();
+    let change = change(program(&old)?.bytes(), &new);
+    if let Err(error) = std::fs::write(output, &change) {
+        return Err(format!("{output}: {error}"));
+    }
+    println!("{output}: {} bytes, and the whole program has {}", change.len(), new.len());
     Ok(())
 }
 

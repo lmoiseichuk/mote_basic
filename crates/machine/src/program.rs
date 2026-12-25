@@ -93,6 +93,11 @@ impl<'a> Program<'a> {
         Ok(program)
     }
 
+    /// The whole file.
+    pub fn bytes(&self) -> &'a [u8] {
+        self.bytes
+    }
+
     /// The length of the whole file.
     pub fn length(&self) -> usize {
         self.bytes.len()
@@ -157,13 +162,8 @@ impl<'a> Program<'a> {
     ///
     /// The checksum lies behind the last instruction, so four bytes can be read even where only one
     /// belongs to an instruction.
-    #[cfg_attr(not(feature = "fast"), inline(never))]
     pub fn long(&self, position: usize) -> i32 {
-        // The pattern takes the four bytes apart, and the compiler knows that there are four.
-        match self.bytes.get(position..position + 4) {
-            Some(&[first, second, third, fourth]) => i32::from_le_bytes([first, second, third, fourth]),
-            _ => 0,
-        }
+        long(self.bytes, position)
     }
 
     /// The answer of a device function that the hardware does not have.
@@ -209,10 +209,25 @@ impl<'a> Program<'a> {
     }
 }
 
+/// Four bytes as a number with a sign, or 0 where there are not so many any more.
+#[cfg_attr(not(feature = "fast"), inline(never))]
+pub fn long(bytes: &[u8], position: usize) -> i32 {
+    // The pattern takes the four bytes apart, and the compiler knows that there are four.
+    match bytes.get(position..position + 4) {
+        Some(&[first, second, third, fourth]) => i32::from_le_bytes([first, second, third, fourth]),
+        _ => 0,
+    }
+}
+
 /// The usual CRC-32, the one of zip files and Ethernet, calculated bit by bit. A table would be
 /// faster and take 1 KB of flash.
 pub fn checksum(bytes: &[u8]) -> u32 {
-    let mut sum = u32::MAX;
+    checksum_of_more(0, bytes)
+}
+
+/// Go on with a checksum: `sum` is the one of everything before these bytes, or 0 at the beginning.
+pub fn checksum_of_more(sum: u32, bytes: &[u8]) -> u32 {
+    let mut sum = !sum;
     for byte in bytes {
         sum ^= u32::from(*byte);
         for _ in 0..8 {
@@ -243,6 +258,7 @@ mod tests {
     fn the_checksum_is_the_usual_one() {
         // The test value every description of CRC-32 gives.
         assert_eq!(checksum(b"123456789"), 0xcbf4_3926);
+        assert_eq!(checksum_of_more(checksum(b"1234"), b"56789"), 0xcbf4_3926);
     }
 
     #[test]

@@ -71,6 +71,20 @@ void screen_box(int32_t x, int32_t y, int32_t width, int32_t height)
 }
 void tone_play(int32_t frequency, int32_t milliseconds) { REPORT("tone.play %d, %d", frequency, milliseconds); }
 
+// One file is enough here, and it always has room.
+static int32_t numbers[64];
+void file_create(const char *file, int length, int32_t count) { REPORT("file.create \"%.*s\", %d", length, file, count); }
+void file_write(const char *file, int length, int32_t index, int32_t value)
+{
+    numbers[index] = value;
+    REPORT("file.write \"%.*s\", %d, %d", length, file, index, value);
+}
+int32_t file_read(const char *file, int length, int32_t index)
+{
+    (void)file, (void)length, called(0);
+    return numbers[index];
+}
+
 int main(void)
 {
     program();

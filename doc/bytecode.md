@@ -241,6 +241,13 @@ whether a value has to come back, and the stub is that value.
 | 0f | `screen.box` | number, number, number, number | no |
 | 10 | `screen.clear` | | no |
 | 11 | `screen.show` | | no |
+| 20 | `file.delete` | file | no |
+| 30 | `file.create` | file, number | no |
+| 40 | `file.write` | file, number, number | no |
+| a0 | `run program` | file | yes |
+| a1 | `file.size` | file | yes |
+| b0 | `file.read` | file, number | yes |
+| b1 | `file.update` | file, file | yes |
 
 `sleep` counts in seconds and `time.pause` in milliseconds. The three parts of `print` have no name of
 their own in BASIC. For a text the function gets one number: the position of its first letter in the

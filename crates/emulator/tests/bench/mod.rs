@@ -43,6 +43,10 @@ impl Device for Bench<'_> {
         if matches!(function, function::PRINT_TEXT | function::PRINT_NUMBER | function::PRINT_LINE) {
             return self.board.call(function, arguments, program);
         }
+        // Neither does `run`, which belongs to the language there.
+        if function == function::RUN {
+            return self.board.call(function, arguments, program);
+        }
         self.calls += 1;
         match (function, arguments) {
             (function::ADC_READ | function::PIN_READ, [channel]) => {
@@ -60,10 +64,19 @@ impl Device for Bench<'_> {
                 Some(first + (second - first) * (number % steps) / steps)
             }
             _ => {
-                if function != function::TIME_PAUSE {
+                let answer = self.board.call(function, arguments, program);
+                // What changes a file says so only when it could.
+                let is_silent = match function {
+                    function::TIME_PAUSE | function::FILE_READ | function::FILE_SIZE => true,
+                    function::FILE_CREATE | function::FILE_DELETE | function::FILE_WRITE | function::FILE_UPDATE => {
+                        answer == Some(0)
+                    }
+                    _ => false,
+                };
+                if !is_silent {
                     self.lines += 1;
                 }
-                self.board.call(function, arguments, program)
+                answer
             }
         }
     }

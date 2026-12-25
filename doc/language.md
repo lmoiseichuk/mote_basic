@@ -195,6 +195,7 @@ There are no text variables: a text stands in `print` or in the call of a device
 | `screen.box x, y, width, height` | fills a box |
 | `screen.show` | brings the picture to the screen |
 | `tone.play frequency, milliseconds` | plays a tone |
+| `file.create`, `file.read(...)` and others | [keep numbers and programs](#files) |
 
 What gives a value needs brackets. All else can be written in three ways: `pin.write 4, 1`,
 `pin.write(4, 1)` and `call pin.write(4, 1)`.
@@ -241,7 +242,32 @@ examples is [`examples/names.txt`](../examples/names.txt).
 The PC shows the names: `mote run plant.bas` prints `radio.send "moisture", 523`. With the translated file it does not
 have the list, and prints `radio.send 1, 523`.
 
-## Several files
+## Files
+
+The variables of a program are gone when it ends or when the battery is empty. What has to stay goes into a file:
+
+```basic
+file.create "data", 15                  ' room for 15 numbers, unless the file is there already
+total = file.read("data", 1)            ' 0 where nothing was written yet
+file.write "data", 1, total + 1
+```
+
+| in BASIC | what it does |
+|---|---|
+| `file.create "data", numbers` | makes a file with room for so many numbers. One that is there stays as it is |
+| `file.write "data", index, value` | saves a number. The index counts from 0 |
+| `file.read("data", index)` | gives a number |
+| `file.size("data")` | gives how many numbers there are: one more than the largest index written |
+| `file.delete "data"` | takes the file away |
+| `file.update("main", "change")` | makes a new program of the old one and of what has arrived, and gives 1 if it is good |
+| `run "main"` | ends this program and starts another one |
+
+If there is no program for `run`, or not a good one, the program goes on in its next line. When the other program ends,
+the sensor starts again with `boot`, or with `main` if there is no boot.
+
+A name has 1 to 8 letters. All else is as with arrays: what does not fit changes nothing, and what is not there reads as 0.
+
+## Several files of BASIC
 
 `'$include: 'filters.bas'` puts another file in this place. Procedures and variables that a program does
 not use are left out of the bytecode, so a file with many functions costs nothing.
@@ -309,10 +335,10 @@ program for QuickBASIC.
 
 | | |
 |---|---|
-| known | `abs` `and` `as` `call` `case` `const` `data` `declare` `deflng` `dim` `do` `else` `elseif` `end` `endif` `exit` `for` `function` `gosub` `goto` `if` `is` `let` `long` `loop` `mod` `next` `not` `or` `print` `read` `rem` `restore` `return` `select` `sgn` `shared` `static` `step` `sub` `then` `to` `until` `wend` `while` `xor` |
+| known | `abs` `and` `as` `call` `case` `const` `data` `declare` `deflng` `dim` `do` `else` `elseif` `end` `endif` `exit` `for` `function` `gosub` `goto` `if` `is` `let` `long` `loop` `mod` `next` `not` `or` `print` `read` `rem` `restore` `return` `run` `select` `sgn` `shared` `static` `step` `sub` `then` `to` `until` `wend` `while` `xor` |
 | later, as they are only work for the translator | `andalso` `byref` `byval` `cint` `clng` `common` `defint` `enum` `eqv` `erase` `imp` `integer` `lbound` `on` `option` `orelse` `stop` `swap` `type` `ubound` |
 | need numbers with a fraction: about 2.6 KB more in the interpreter | `atn` `cdbl` `cos` `csng` `defdbl` `defsng` `double` `exp` `fix` `int` `log` `randomize` `rnd` `sin` `single` `sqr` `tan` `timer` |
 | need text variables: more memory than a small sensor has | `asc` `chr` `defstr` `instr` `lcase` `len` `lset` `ltrim` `mid` `rset` `rtrim` `spc` `str` `string` `tab` `ucase` `using` `val` |
-| files, printers, the graphics of a PC, pointers, errors: nothing for a sensor | `access` `alias` `any` `append` `beep` `binary` `bload` `bsave` `cdecl` `chain` `chdir` `circle` `clear` `close` `cls` `color` `csrlin` `cvd` `cvi` `cvl` `cvs` `defined` `draw` `dynamic` `eof` `erl` `err` `error` `field` `fre` `freefile` `get` `inp` `input` `kill` `lib` `line` `loc` `local` `locate` `lock` `lof` `lpos` `lprint` `mkd` `mkdir` `mki` `mkl` `mks` `name` `open` `out` `output` `paint` `palette` `pascal` `pcopy` `peek` `pmap` `point` `poke` `pos` `preserve` `preset` `pset` `put` `random` `redim` `reset` `resume` `rmdir` `run` `sadd` `screen` `seek` `shell` `stdcall` `stick` `strig` `strptr` `system` `unlock` `varptr` `view` `wait` `width` `window` `write` |
+| files, printers, the graphics of a PC, pointers, errors: nothing for a sensor | `access` `alias` `any` `append` `beep` `binary` `bload` `bsave` `cdecl` `chain` `chdir` `circle` `clear` `close` `cls` `color` `csrlin` `cvd` `cvi` `cvl` `cvs` `defined` `draw` `dynamic` `eof` `erl` `err` `error` `field` `fre` `freefile` `get` `inp` `input` `kill` `lib` `line` `loc` `local` `locate` `lock` `lof` `lpos` `lprint` `mkd` `mkdir` `mki` `mkl` `mks` `name` `open` `out` `output` `paint` `palette` `pascal` `pcopy` `peek` `pmap` `point` `poke` `pos` `preserve` `preset` `pset` `put` `random` `redim` `reset` `resume` `rmdir` `sadd` `screen` `seek` `shell` `stdcall` `stick` `strig` `strptr` `system` `unlock` `varptr` `view` `wait` `width` `window` `write` |
 
 `deflng a-z` and `as long` say what is true here anyway, and are allowed.

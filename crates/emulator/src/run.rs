@@ -5,6 +5,7 @@
 use crate::board::Board;
 use mote_machine::interpreter::Machine;
 use mote_machine::program::Program;
+use mote_modules::files::Flash;
 
 pub struct Limits {
     /// Stop after so many `sleep`s.
@@ -28,6 +29,8 @@ pub enum Stop {
     Ended,
     Sleeps,
     Busy,
+    /// While the flash was written.
+    PowerFailed,
 }
 
 pub struct Outcome {
@@ -48,7 +51,11 @@ pub fn run(program: &Program, board: &mut Board, limits: &Limits) -> Result<Outc
     let mut last_sleep = 0;
     let mut sleeps = 0;
     loop {
-        if !machine.step(board) {
+        let goes_on = machine.step(board);
+        if board.files.flash().has_failed() {
+            return Ok(Outcome { stop: Stop::PowerFailed, instructions });
+        }
+        if !goes_on {
             return Ok(Outcome { stop: Stop::Ended, instructions });
         }
         instructions += 1;
@@ -62,5 +69,44 @@ pub fn run(program: &Program, board: &mut Board, limits: &Limits) -> Result<Outc
         if instructions - last_sleep >= limits.busy {
             return Ok(Outcome { stop: Stop::Busy, instructions });
         }
+    }
+}
+
+/// Run a whole sensor, as a firmware does it: boot, then the program that it asks for, and then boot again.
+pub fn run_files(board: &mut Board, limits: &Limits) -> Result<Outcome, String> {
+    let mut instructions = 0;
+    let mut sleeps = board.sleeps;
+    let mut since_sleep = 0;
+    loop {
+        let is_first = !board.files.is_next();
+        let start = board.files.start();
+        let flash = board.files.flash();
+        // A chip runs the program where it lies. Here a copy keeps the borrow checker out of the way: the program is
+        // read while the files change. They never change where it lies, and the tests watch over that.
+        let bytes = flash.bytes()[start..].to_vec();
+        let program = match Program::open(&bytes) {
+            Ok(program) => program,
+            Err(_) => return Err(String::from("there is neither a good boot nor a good main")),
+        };
+        let outcome = run(&program, board, limits)?;
+        let length = program.length();
+        assert!(
+            board.files.flash().bytes()[start..start + length] == bytes[..length],
+            "a program was changed while it ran"
+        );
+        instructions += outcome.instructions;
+        since_sleep += outcome.instructions;
+        if board.sleeps > sleeps {
+            (sleeps, since_sleep) = (board.sleeps, 0);
+        }
+        let stop = match outcome.stop {
+            // The first one can also end for good. After every other program it is boot's turn again.
+            Stop::Ended if is_first && !board.files.is_next() => Stop::Ended,
+            // Two programs can also start each other for ever.
+            Stop::Ended if since_sleep >= limits.busy => Stop::Busy,
+            Stop::Ended => continue,
+            stop => stop,
+        };
+        return Ok(Outcome { stop, instructions });
     }
 }

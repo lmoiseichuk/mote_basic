@@ -308,6 +308,7 @@ impl<'a> Parser<'a> {
             "else" => return self.else_statement(),
             "endif" => self.end_if()?,
             "end" => self.end_statement()?,
+            "run" => self.run_statement()?,
             "select" => self.select_statement()?,
             "case" => self.case_statement()?,
             "for" => self.for_statement()?,
@@ -349,6 +350,18 @@ impl<'a> Parser<'a> {
             Token::Word(word) if word == "sub" || word == "function" => self.end_procedure(word),
             token => Err(complaint(self.place, format!("`end` cannot go with {}", describe(token)))),
         }
+    }
+
+    /// `run "main"`: end this program and start another one. If it is not there, this one goes on.
+    fn run_statement(&mut self) -> Result<(), Complaint> {
+        let name = self.file_name("run")?;
+        let goes_on = self.new_label();
+        if let Some(run) = function::by_number(function::RUN) {
+            self.add(Step::JumpIf(Expression::Device(run, vec![name]), false, goes_on));
+        }
+        self.add(Step::End);
+        self.put_label(goes_on);
+        Ok(())
     }
 
     // ---- Jumps ----

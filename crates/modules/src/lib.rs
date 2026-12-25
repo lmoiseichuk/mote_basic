@@ -9,11 +9,13 @@
 //!
 //! - [`print`] -- what printed texts and numbers look like, for any output
 //! - [`pin`] -- which pin `&hC4` is, and the ways to set one
+//! - [`files`] -- the files of a sensor: programs, updates of them, and numbers that are kept
 //! - [`sleep`] -- a long sleep, made of the short periods that a chip can count
 
 #![no_std]
 #![forbid(unsafe_code)]
 
+pub mod files;
 pub mod pin;
 pub mod print;
 pub mod sleep;
