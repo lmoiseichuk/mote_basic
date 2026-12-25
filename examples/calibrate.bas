@@ -1,4 +1,5 @@
 ' Look at every channel for a while and tell how good the readings are. Runs once.
+'$names: 'names.txt'
 declare function root (x)
 const channels = 8, rounds = 200
 dim smallest(channels), largest(channels), sum(channels), squares(channels)

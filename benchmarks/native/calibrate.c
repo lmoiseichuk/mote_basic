@@ -59,9 +59,9 @@ void program(void)
         if (average > 4092)
             print_text(TEXT("at the supply"));
         print_end();
-        radio_send(TEXT("channel"), c);
-        radio_send(TEXT("average"), average);
-        radio_send(TEXT("deviation"), deviation);
+        radio_send(name("channel"), c);
+        radio_send(name("average"), average);
+        radio_send(name("deviation"), deviation);
     }
     print_text(TEXT("supply"));
     print_number(1200 * 4096 / (sum[8] / ROUNDS));

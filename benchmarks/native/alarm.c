@@ -23,7 +23,7 @@ void program(void)
         int32_t locked = pin_read(KEY) == 0;
         if (!locked && state != IDLE) {
             state = IDLE;
-            radio_send(TEXT("off"), events);
+            radio_send(name("off"), events);
         }
         switch (state) {
         case IDLE:
@@ -41,12 +41,12 @@ void program(void)
             pin_write(LAMP, blink);
             if (countdown == 0) {
                 if (open_door) {
-                    radio_send(TEXT("door open"), 1);
+                    radio_send(name("door open"), 1);
                     countdown = EXIT_TIME;
                 } else {
                     state = ARMED;
                     pin_write(LAMP, 0);
-                    radio_send(TEXT("on"), 1);
+                    radio_send(name("on"), 1);
                 }
             }
             break;
@@ -74,7 +74,7 @@ void program(void)
         case ALARM:
             if (countdown == SIREN_TIME) {
                 events++;
-                radio_send(TEXT("alarm"), events);
+                radio_send(name("alarm"), events);
             }
             pin_write(SIREN, 1);
             pin_write(LAMP, 1);
@@ -89,8 +89,8 @@ void program(void)
         seconds++;
         if (seconds == 3600) {
             seconds = 0;
-            radio_send(TEXT("state"), state);
-            radio_send(TEXT("battery"), 1200 * 4096 / adc_read(8));
+            radio_send(name("state"), state);
+            radio_send(name("battery"), 1200 * 4096 / adc_read(8));
         }
         sleep(1);
     }

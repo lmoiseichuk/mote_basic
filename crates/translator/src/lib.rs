@@ -18,11 +18,13 @@ mod generator;
 pub mod lexer;
 mod optimizer;
 mod parser;
+mod radio_names;
 mod tree;
 mod words;
 
 pub use complaint::Place;
 pub use lexer::{File, Files};
+pub use radio_names::RadioName;
 
 use complaint::Complaint;
 use lexer::Source;
@@ -39,6 +41,8 @@ pub struct Translation {
     pub variables: Vec<String>,
     /// The procedures: the position in `bytes` where each begins, and its name.
     pub procedures: Vec<(usize, String)>,
+    /// The list of the names that go over the radio, if the program has one.
+    pub radio_names: Vec<RadioName>,
     /// A procedure calls itself, directly or through others. Then nobody knows how much memory the
     /// program needs.
     pub recursive: bool,
@@ -60,7 +64,13 @@ pub fn translate_as_written(name: &str, text: &str, files: Files) -> Result<Tran
 fn translate_with(name: &str, text: &str, files: Files, optimize: bool) -> Result<Translation, String> {
     let mut source = Source::default();
     match read(name, text, files, &mut source, optimize) {
-        Ok(translation) => Ok(Translation { files: source.files, ..translation }),
+        Ok(translation) => {
+            let radio_names = match source.radio_names {
+                Some(list) => list.names,
+                None => Vec::new(),
+            };
+            Ok(Translation { files: source.files, radio_names, ..translation })
+        }
         Err(complaint) => Err(with_place(&source, &complaint)),
     }
 }

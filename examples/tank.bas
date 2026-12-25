@@ -1,4 +1,5 @@
 ' Water level in a tank: a pressure sensor, the median of nine readings, and a table from the tank's drawing.
+'$names: 'names.txt'
 declare function litres.for (x)
 const sensor = 2, samples = 9, points = 6
 const report.every = 3600, check.every = 60

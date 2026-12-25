@@ -1,4 +1,5 @@
 ' A solar charger's monitor: energy per day, and the load is switched off before the battery is empty.
+'$names: 'names.txt'
 declare function millivolts (channel, divider)
 const panel = 0, cell = 1, current = 2, load = &hC4
 const full = 4150, low = 3400, recovered = 3650

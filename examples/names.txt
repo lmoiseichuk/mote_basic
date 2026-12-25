@@ -1,0 +1,50 @@
+' The names that go over the radio, and their numbers. All sensors and the receiver use this one list.
+'
+' A number stays with its name for ever: a sensor in the garden goes on sending the numbers of the day its program was
+' made. So new names come at the end, and the number of a name that is not used any more is not given to another one.
+' The numbers 0 to 15 make the shortest programs.
+0 battery
+1 moisture
+2 day
+3 off
+4 door open
+5 on
+6 alarm
+7 state
+8 timer
+9 level
+10 press
+11 channel
+12 average
+13 deviation
+14 dusk
+15 dawn
+16 inside
+17 outside
+18 humidity
+19 power
+20 night
+21 bed
+22 watered
+23 leak?
+24 pump
+25 rain begins
+26 rain over
+27 hour
+28 strongest
+29 load off
+30 load on
+31 charged
+32 drawn
+33 best panel
+34 panel
+35 cell
+36 current
+37 full
+38 litres
+39 spread
+40 used
+41 sensor broken
+42 temperature
+43 target
+44 heating

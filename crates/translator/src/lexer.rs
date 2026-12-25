@@ -7,6 +7,7 @@
 //! named in `'$include:` stand where they were included, and the parser only sees BASIC.
 
 use crate::complaint::{complaint, Complaint, Place};
+use crate::radio_names::{self, RadioName};
 use crate::words;
 
 /// Reads a file that a program includes. `None` if there is no such file.
@@ -46,6 +47,13 @@ pub struct Stub {
     pub place: Place,
 }
 
+/// The names that go over the radio, and the file they come from: `'$names: 'names.txt'`.
+#[derive(Debug)]
+pub struct NameList {
+    pub file: String,
+    pub names: Vec<RadioName>,
+}
+
 /// A source file as it was read.
 pub struct File {
     pub name: String,
@@ -63,6 +71,7 @@ pub struct Source {
     pub files: Vec<File>,
     pub lexemes: Vec<Lexeme>,
     pub stubs: Vec<Stub>,
+    pub radio_names: Option<NameList>,
     /// How many files include each other at the moment.
     depth: usize,
 }
@@ -141,20 +150,19 @@ impl Source {
         match name.as_str() {
             "include" => self.include(rest, place, files),
             "stub" => self.stub(rest, place),
+            "names" => self.names(rest, place, files),
             _ => Err(complaint(
                 place,
-                format!("`'${name}:` is not an instruction. There are `'$include:` and `'$stub:`"),
+                format!("`'${name}:` is not an instruction. There are `'$include:`, `'$names:` and `'$stub:`"),
             )),
         }
     }
 
     /// `'$include: 'filters.bas'`
     fn include(&mut self, rest: &str, place: Place, files: Files) -> Result<(), Complaint> {
-        // Cut at the quotes: before the first, between them, after the second.
-        let mut pieces = rest.splitn(3, '\'');
-        let name = match (pieces.next(), pieces.next(), pieces.next()) {
-            (Some(before), Some(name), Some(_)) if before.trim().is_empty() => name.trim(),
-            _ => return Err(complaint(place, "write it as `'$include: 'filters.bas'`")),
+        let name = match in_quotes(rest) {
+            Some(name) => name,
+            None => return Err(complaint(place, "write it as `'$include: 'filters.bas'`")),
         };
         if self.depth >= DEEPEST_INCLUDE {
             return Err(complaint(place, format!("`{name}` is included by itself, over and over")));
@@ -163,6 +171,31 @@ impl Source {
             Some(text) => self.add(name, &text, files),
             None => Err(complaint(place, format!("there is no file `{name}`"))),
         }
+    }
+
+    /// `'$names: 'names.txt'`
+    fn names(&mut self, rest: &str, place: Place, files: Files) -> Result<(), Complaint> {
+        let name = match in_quotes(rest) {
+            Some(name) => name,
+            None => return Err(complaint(place, "write it as `'$names: 'names.txt'`")),
+        };
+        if let Some(list) = &self.radio_names {
+            // An included file may name the list for itself. But with two lists a number could mean two things.
+            return match list.file == name {
+                true => Ok(()),
+                false => Err(complaint(place, format!("the program has the list `{}` already", list.file))),
+            };
+        }
+        let text = match files(name) {
+            Some(text) => text,
+            None => return Err(complaint(place, format!("there is no file `{name}`"))),
+        };
+        // Among the source files it is only there for complaints about it.
+        let file = self.files.len();
+        self.files.push(File { name: String::from(name), lines: text.lines().map(String::from).collect() });
+        let names = radio_names::read(&text, file)?;
+        self.radio_names = Some(NameList { file: String::from(name), names });
+        Ok(())
     }
 
     /// `'$stub: adc.read 999`
@@ -188,6 +221,16 @@ impl Source {
         }
         self.stubs.push(Stub { name: name.clone(), answer, place });
         Ok(())
+    }
+}
+
+/// The file's name in `'filters.bas'`, and whatever may stand behind it.
+fn in_quotes(rest: &str) -> Option<&str> {
+    // Cut at the quotes: before the first, between them, after the second.
+    let mut pieces = rest.splitn(3, '\'');
+    match (pieces.next(), pieces.next(), pieces.next()) {
+        (Some(before), Some(name), Some(_)) if before.trim().is_empty() => Some(name.trim()),
+        _ => None,
     }
 }
 

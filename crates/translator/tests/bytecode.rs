@@ -10,8 +10,16 @@ use mote_machine::instruction as code;
 use mote_machine::program::Program;
 use mote_translator::{translate, translate_as_written, Translation};
 
+/// The only file there is: the names for the radio.
+fn files(name: &str) -> Option<String> {
+    match name {
+        "names.txt" => Some(String::from("2 low\n200 value")),
+        _ => None,
+    }
+}
+
 fn translated(text: &str) -> Translation {
-    match translate("test.bas", text, &|_| None) {
+    match translate("test.bas", text, &files) {
         Ok(translation) => translation,
         Err(complaint) => panic!("{complaint}\n{text}"),
     }
@@ -19,7 +27,7 @@ fn translated(text: &str) -> Translation {
 
 /// The program as it is written: these tests are about the instructions, whatever the optimizer thinks of the program.
 fn written(text: &str) -> Translation {
-    match translate_as_written("test.bas", text, &|_| None) {
+    match translate_as_written("test.bas", text, &files) {
         Ok(translation) => translation,
         Err(complaint) => panic!("{complaint}\n{text}"),
     }
@@ -41,6 +49,7 @@ fn instructions(text: &str) -> Vec<u8> {
 fn a_whole_program_byte_by_byte() {
     let text = "\
 '$stub: adc.read 999
+'$names: 'names.txt'
 dim list(9)
 for i = 1 to 8 : list(i) = adc.read(2) : next
 restore more : read low
@@ -54,7 +63,7 @@ end sub
 ";
     let mut expected: Vec<u8> = vec![
         0xa1, // a program, version 1
-        59, 0, // length
+        56, 0, // length
         5, // stack: the argument of `warn`, two cells for its way back, and two to calculate
         0x11, // one stub, one array
         2, 0, // two variables
@@ -69,14 +78,14 @@ end sub
     // An array's number is counted twice, and one is added to store into it.
     let (from_list, to_list) = (0, 1);
     expected.extend([
-        code::RESTORE, 50, 0, // because the program reads data
+        code::RESTORE, 47, 0, // because the program reads data
         pair(row(code::NUMBER, 1), row(code::STORE, i)),
         pair(row(code::NUMBER, 2), row(code::DEVICE, function::ADC_READ)), // the next round begins here
         row(code::LOAD, i),
         row(code::ELEMENT, to_list),
         row(code::NUMBER, 8),
         row(code::NEXT, i), 250, // 6 bytes back
-        code::RESTORE, 51, 0,
+        code::RESTORE, 48, 0,
         code::READ,
         row(code::STORE, low),
         row(code::NUMBER, 8),
@@ -92,7 +101,7 @@ end sub
         row(code::DEVICE, function::TIME_SLEEP),
         code::END,
         1, 2 << 2, // `warn`: one argument, no variables of its own, two cells to calculate
-        row(code::TEXT, 3), b'l', b'o', b'w',
+        row(code::NUMBER, 2), // `low` in the list of names
         pair(row(code::LOAD, value), row(code::DEVICE, function::RADIO_SEND)),
         code::LEAVE,
         row(code::NUMBER, 5), // the data
@@ -107,8 +116,8 @@ end sub
     let numbers: Vec<String> = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
     assert_eq!(
         numbers.join(" "),
-        "a1 3b 00 05 11 02 00 0c 00 04 e7 03 07 32 00 e8 ca 60 99 38 a0 fa 07 33 00 01 81 38 98 61 d1 06 38 98 3a 25 0c \
-         04 10 24 77 00 01 08 58 6c 6f 77 ab 03 35 05 d4 fe 00 0c 10 02 80"
+        "a1 38 00 05 11 02 00 0c 00 04 e7 03 07 2f 00 e8 ca 60 99 38 a0 fa 07 30 00 01 81 38 98 61 d1 06 38 98 3a 25 0c \
+         04 10 24 77 00 01 08 32 ab 03 35 05 d4 fe 00 7a 2f cd 16"
     );
 }
 
@@ -225,7 +234,8 @@ fn a_variable_gets_the_number_that_makes_the_program_shortest() {
 fn what_never_runs_is_left_out() {
     let text = |debug: i32| {
         format!(
-            "const debug = {debug}
+            "'$names: 'names.txt'
+             const debug = {debug}
              do
                if debug then
                  for i = 1 to 3 : show i : next

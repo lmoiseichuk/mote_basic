@@ -1,4 +1,5 @@
 ' Pump controller: water when the soil is dry, and protect the battery.
+'$names: 'names.txt'
 declare function average (channel)
 
 const probe = 2, battery = 3          ' ADC channels

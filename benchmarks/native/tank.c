@@ -50,10 +50,10 @@ void program(void)
         waited += CHECK_EVERY;
         int32_t change = volume - last;
         if (change >= 20 || change <= -20 || waited >= REPORT_EVERY) {
-            radio_send(TEXT("litres"), volume);
-            radio_send(TEXT("spread"), spread);
+            radio_send(name("litres"), volume);
+            radio_send(name("spread"), spread);
             if (volume < last - 100)
-                radio_send(TEXT("used"), last - volume);
+                radio_send(name("used"), last - volume);
             last = volume;
             waited = 0;
         }

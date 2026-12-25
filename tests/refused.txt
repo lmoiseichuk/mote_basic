@@ -172,11 +172,51 @@ adc.read = 5
 dim adc.read
 > 1: `adc.read` is a device function already
 
-radio.send moisture, 5
-> 1: `radio.send` needs a text in quotes here, not `moisture`
+radio.send "moisture", 5
+> 1: `radio.send` sends a number for the name, from a list such as `'$names: 'names.txt'`, and there is none
 
+'$names: 'names.txt'
+radio.send moisture, 5
+> 2: `radio.send` needs a name in quotes here, not `moisture`
+
+'$names: 'names.txt'
+radio.send 1, 5
+> 2: `radio.send` needs a name in quotes here, not the number 1
+
+'$names: 'names.txt'
+radio.send "moistre", 5
+> 2: `moistre` is not in the list `names.txt`
+
+'$names: 'names.txt'
+radio.send "moisture"
+> 2: `radio.send` takes a name in quotes and a number
+
+'$names: names.txt
+> 1: write it as `'$names: 'names.txt'`
+
+'$names: 'nowhere.txt'
+> 1: there is no file `nowhere.txt`
+
+'$names: 'names.txt'
+'$names: 'names.txt'
+'$names: 'others.txt'
+> 3: the program has the list `names.txt` already
+
+'$names: 'same_number.txt'
+> same_number.txt:2: the number 0 belongs to `battery` already
+
+'$names: 'same_name.txt'
+> same_name.txt:2: `battery` has the number 0 already
+
+'$names: 'too_many.txt'
+> too_many.txt:2: write it as `1 moisture`: a number from 0 to 255 and a name
+
+'$names: 'no_number.txt'
+> no_number.txt:1: write it as `1 moisture`: a number from 0 to 255 and a name
+
+'$names: 'names.txt'
 radio.send "moisture", "wet"
-> 1: a text can only be printed or given to a device function
+> 2: a text can only be printed or given to a device function
 
 x = oled.ssd1306.width()
 > 1: `oled.ssd1306.width` is unknown: it is no sub, no function, no array and no device function
@@ -725,7 +765,7 @@ x = 5 : '$include: 'nowhere.bas'
 > 1: `pin.write` gives no value, so it needs no stub
 
 '$stab: adc.read 999
-> 1: `'$stab:` is not an instruction. There are `'$include:` and `'$stub:`
+> 1: `'$stab:` is not an instruction. There are `'$include:`, `'$names:` and `'$stub:`
 
 option explicit
 > 1: `option`: mote_basic does not have this word yet

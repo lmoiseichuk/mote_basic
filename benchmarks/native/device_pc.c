@@ -50,7 +50,14 @@ void time_pause(int32_t milliseconds) { (void)milliseconds, called(0); }
 void sleep(int32_t seconds) { REPORT("sleep %d", seconds); }
 void pin_write(int32_t pin, int32_t level) { REPORT("pin.write %d, %d", pin, level); }
 void dac_write(int32_t channel, int32_t value) { REPORT("dac.write %d, %d", channel, value); }
-void radio_send(const char *name, int length, int32_t value) { REPORT("radio.send \"%.*s\", %d", length, name, value); }
+void radio_send(int32_t name, int32_t value)
+{
+    static const char *names[256] = {
+#define NAME(number, text) [number] = text,
+#include "names.h"
+    };
+    REPORT("radio.send \"%s\", %d", names[name], value);
+}
 void screen_clear(void) { REPORT("screen.clear"); }
 void screen_show(void) { REPORT("screen.show"); }
 void screen_text(int32_t x, int32_t y, const char *text, int length)

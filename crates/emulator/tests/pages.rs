@@ -63,9 +63,17 @@ fn files(folder: &Path) -> Vec<String> {
     names
 }
 
+/// The list of names that the examples use. No other file is there.
+fn list_of_names(file: &str) -> Option<String> {
+    match file {
+        "names.txt" => Some(String::from(include_str!("../../../examples/names.txt"))),
+        _ => None,
+    }
+}
+
 /// What a program prints with so much memory, and how many instructions it takes.
 fn run_with(source: &str, cells: usize) -> (String, usize) {
-    let translation = match translate("benchmark.bas", source, &|_| None) {
+    let translation = match translate("benchmark.bas", source, &list_of_names) {
         Ok(translation) => translation,
         Err(complaint) => panic!("{complaint}"),
     };
@@ -180,7 +188,11 @@ fn the_page_has_all_device_functions() {
     for description in FUNCTIONS {
         let mut arguments = Vec::new();
         for argument in description.arguments {
-            arguments.push(if *argument == Argument::Text { "text" } else { "number" });
+            arguments.push(match argument {
+                Argument::Number => "number",
+                Argument::Text => "text",
+                Argument::Name => "name",
+            });
         }
         let gives_value = if description.gives_value { "yes" } else { "no" };
         let (number, name, arguments) = (description.function, description.name, arguments.join(", "));
@@ -191,7 +203,7 @@ fn the_page_has_all_device_functions() {
 
 #[test]
 fn the_page_shows_the_example_as_it_is() {
-    let translation = translate("plant.bas", PLANT, &|_| None).unwrap();
+    let translation = translate("plant.bas", PLANT, &list_of_names).unwrap();
     let loaded = Loaded {
         bytes: translation.bytes,
         files: translation.files,
@@ -327,7 +339,11 @@ fn the_benchmark_page_has_the_right_numbers() {
     let (names, last) = sizes[1..].split_at(sizes.len() - 3);
     let mut wanted: Vec<_> = ["fib", "list_build", "method_call", "binary_trees"].map(String::from).to_vec();
     // plant_with_numbers.bas is plant.bas once more.
-    wanted.extend(files(&repository.join("examples")).into_iter().filter(|name| name != "plant_with_numbers"));
+    wanted.extend(
+        files(&repository.join("examples"))
+            .into_iter()
+            .filter(|name| !["plant_with_numbers", "names"].contains(&name.as_str())),
+    );
     assert_eq!(names.iter().map(|row| row[0]).collect::<Vec<_>>(), wanted);
     let mut sums = [0; 6];
     for (index, row) in names.iter().enumerate() {
@@ -343,7 +359,7 @@ fn the_benchmark_page_has_the_right_numbers() {
             }
         }
         let text = lines.iter().map(|line| line.len() + 1).sum::<usize>();
-        let bytecode = translate(row[0], &source, &|_| None).unwrap().bytes.len();
+        let bytecode = translate(row[0], &source, &list_of_names).unwrap().bytes.len();
         // `sizes.sh --page` brings all of them up to date.
         assert_eq!([number(row[1]), number(row[2]), number(row[3])], [lines.len(), text, bytecode], "{}", row[0]);
         for (sum, cell) in sums.iter_mut().zip(&row[1..]) {
@@ -363,7 +379,7 @@ fn the_benchmark_page_has_the_right_numbers() {
 /// How much a sensor has to do for one measurement, as the README and the page about the bytecode say.
 #[test]
 fn a_measurement_takes_so_many_instructions() {
-    let bytes = translate("plant.bas", PLANT, &|_| None).unwrap().bytes;
+    let bytes = translate("plant.bas", PLANT, &list_of_names).unwrap().bytes;
     let count = |sleeps| {
         let mut output = Vec::new();
         let limits = Limits { sleeps, ..Limits::default() };
@@ -447,7 +463,7 @@ fn the_programs_on_the_pages_can_be_translated() {
         // Behind every "```basic" stands a program, up to the next "```".
         for piece in page.split("```basic\n").skip(1) {
             let program = piece.split("```").next().unwrap();
-            match translate(name, program, &|_| Some(String::new())) {
+            match translate(name, program, &|file| list_of_names(file).or(Some(String::new()))) {
                 Ok(translation) => assert!(translation.warnings.is_empty(), "{:?}\n{program}", translation.warnings),
                 Err(complaint) => panic!("{complaint}\n{program}"),
             }

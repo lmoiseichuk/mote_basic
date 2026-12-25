@@ -1,4 +1,5 @@
 ' A greenhouse: a heater with a proportional and integral controller, a fan, and a mist valve.
+'$names: 'names.txt'
 declare function degrees (channel)
 const inside = 1, outside = 2, humidity = 3, heater = 0, fan = &hC5, mist = &hC6
 const target = 220, too.hot = 280, too.dry = 500

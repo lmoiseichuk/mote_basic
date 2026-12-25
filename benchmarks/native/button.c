@@ -15,8 +15,8 @@ static void show(void)
     print_text(TEXT("level"));
     print_number(level);
     print_end();
-    radio_send(TEXT("level"), level);
-    radio_send(TEXT("press"), press);
+    radio_send(name("level"), level);
+    radio_send(name("press"), press);
 }
 
 static void chirp(int32_t length)
@@ -85,7 +85,7 @@ void program(void)
             print_text(TEXT("timer"));
             print_number(minutes);
             print_end();
-            radio_send(TEXT("timer"), minutes);
+            radio_send(name("timer"), minutes);
             break;
         }
         if (press == 0 && minutes > 0) {

@@ -13,6 +13,8 @@ set -eu
 cd "$(dirname "$0")/../.."
 work=$(mktemp -d)
 trap 'rm -r "$work"' EXIT
+# The names that go over the radio, for device.h: `1 moisture` becomes `NAME(1, "moisture")`.
+sed -nE 's/^([0-9]+) +(.*)$/NAME(\1, "\2")/p' examples/names.txt >"$work/names.h"
 programs=(benchmarks/{fib,list_build,method_call,binary_trees}.bas)
 for source in examples/*.bas; do
   # plant_with_numbers.bas is plant.bas once more.
@@ -23,7 +25,7 @@ if [ "${1:-}" = --check ]; then
   failed=0
   for source in "${programs[@]}"; do
     name=$(basename "$source" .bas)
-    gcc -O2 -Wall -fwrapv -fno-builtin "benchmarks/native/$name.c" benchmarks/native/device_pc.c -o "$work/$name"
+    gcc -O2 -Wall -fwrapv -fno-builtin -I "$work" "benchmarks/native/$name.c" benchmarks/native/device_pc.c -o "$work/$name"
     "$work/$name" >"$work/whole"
     # The same short form as in tools/compare_with_freebasic.sh.
     head -n 100 "$work/whole" >"$work/output"
@@ -43,7 +45,7 @@ fi
 
 native() { # program, instruction set, calling convention
   riscv64-unknown-elf-gcc -Os -march="$2" -mabi="$3" -ffreestanding -nostdlib -ffunction-sections \
-    -Wl,--gc-sections,--relax,--no-warn-rwx-segments -T benchmarks/native/native.x \
+    -Wl,--gc-sections,--relax,--no-warn-rwx-segments -T benchmarks/native/native.x -I "$work" \
     "benchmarks/native/$1.c" -o "$work/$1"
   riscv64-unknown-elf-size -A "$work/$1" | awk '$1 == ".text" { print $2 }'
 }

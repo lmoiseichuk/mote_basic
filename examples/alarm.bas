@@ -1,4 +1,5 @@
 ' A shed: a door contact, a motion sensor, a key switch, a siren and a lamp.
+'$names: 'names.txt'
 const door = &hC1, motion = &hC2, key = &hC3, siren = &hD4, lamp = &hC4
 const idle = 0, leaving = 1, armed = 2, entering = 3, alarm = 4
 const exit.time = 30, entry.time = 20, siren.time = 180

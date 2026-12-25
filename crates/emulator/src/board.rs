@@ -10,6 +10,7 @@ use mote_machine::function::{self, Function};
 use mote_machine::interpreter::Device;
 use mote_machine::program::Program;
 use mote_modules::print::{self, Output};
+use mote_translator::RadioName;
 use std::collections::{BTreeSet, HashMap};
 use std::io::Write;
 
@@ -36,6 +37,8 @@ pub struct Board<'output> {
     /// Milliseconds since the start. Only sleeping and pausing take time here.
     pub clock: u64,
     pub sleeps: u32,
+    /// The names that go over the radio, so that they can be shown like a receiver does. A translated file has none.
+    pub radio_names: Vec<RadioName>,
     /// The program has printed something and not ended the line.
     line_open: bool,
     readings: HashMap<String, Readings>,
@@ -49,6 +52,7 @@ impl<'output> Board<'output> {
             style: Style::Timed,
             clock: 0,
             sleeps: 0,
+            radio_names: Vec::new(),
             line_open: false,
             readings: HashMap::new(),
             missing: BTreeSet::new(),
@@ -101,6 +105,33 @@ impl<'output> Board<'output> {
             self.show(&format!("{:>9}   ", time(self.clock)));
         }
         self.show(&format!("{text}\n"));
+    }
+
+    /// A call as it would stand in the program: `radio.send "moisture", 521`
+    fn call_text(&self, description: &function::Description, arguments: &[i32], program: &Program) -> String {
+        let mut text = String::from(description.name);
+        for (index, argument) in arguments.iter().enumerate() {
+            text.push_str(if index == 0 { " " } else { ", " });
+            let word = match description.arguments.get(index) {
+                Some(function::Argument::Text) => {
+                    format!("\"{}\"", String::from_utf8_lossy(program.text(*argument)))
+                }
+                Some(function::Argument::Name) => self.name_text(*argument),
+                _ => argument.to_string(),
+            };
+            text.push_str(&word);
+        }
+        text
+    }
+
+    /// A name that goes over the radio, in quotes. Without the list there is only its number.
+    fn name_text(&self, number: i32) -> String {
+        for known in &self.radio_names {
+            if i32::from(known.number) == number {
+                return format!("\"{}\"", known.name);
+            }
+        }
+        number.to_string()
     }
 
     /// The next reading of a function that gives a value.
@@ -163,27 +194,12 @@ impl Device for Board<'_> {
                 if description.gives_value {
                     return self.read(description.name, arguments);
                 }
-                let text = call_text(description, arguments, program);
+                let text = self.call_text(description, arguments, program);
                 self.report(&text);
             }
         }
         Some(0)
     }
-}
-
-/// A call as it would stand in the program: `radio.send "moisture", 521`
-fn call_text(description: &function::Description, arguments: &[i32], program: &Program) -> String {
-    let mut text = String::from(description.name);
-    for (index, argument) in arguments.iter().enumerate() {
-        text.push_str(if index == 0 { " " } else { ", " });
-        match description.arguments.get(index) {
-            Some(function::Argument::Text) => {
-                text.push_str(&format!("\"{}\"", String::from_utf8_lossy(program.text(*argument))));
-            }
-            _ => text.push_str(&argument.to_string()),
-        }
-    }
-    text
 }
 
 /// Milliseconds as hours, minutes and seconds.

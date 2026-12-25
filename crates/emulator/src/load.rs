@@ -3,7 +3,7 @@
 //! Loading a program: BASIC is translated, a translated file is taken as it is.
 
 use mote_machine::program::FIRST;
-use mote_translator::{translate, File, Place};
+use mote_translator::{translate, File, Place, RadioName};
 use std::path::Path;
 
 /// A program, and what is known about its source. A translated file has none.
@@ -14,6 +14,7 @@ pub struct Loaded {
     pub lines: Vec<(usize, Place)>,
     pub variables: Vec<String>,
     pub procedures: Vec<(usize, String)>,
+    pub radio_names: Vec<RadioName>,
     pub recursive: bool,
     pub warnings: Vec<String>,
 }
@@ -42,6 +43,7 @@ pub fn load(file: &str) -> Result<Loaded, String> {
         lines: program.lines,
         variables: program.variables,
         procedures: program.procedures,
+        radio_names: program.radio_names,
         recursive: program.recursive,
         warnings: program.warnings,
     })

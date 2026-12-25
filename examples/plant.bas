@@ -1,5 +1,6 @@
 ' Plant sensor: measure, report, sleep for an hour.
 '$stub: adc.read 999            ' the answer on hardware without an ADC
+'$names: 'names.txt'            ' the numbers that stand for names on the radio
 const probe = 2, battery = 3    ' ADC channels
 
 do

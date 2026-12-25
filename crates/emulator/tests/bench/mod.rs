@@ -12,7 +12,7 @@ use std::io::Write;
 /// The board that runs the programs of the repository. Its readings go up and down by themselves, and it ends the
 /// program. `freebasic/mote_pc.bas` does the same.
 pub struct Bench<'output> {
-    board: Board<'output>,
+    pub board: Board<'output>,
     /// How many readings each channel and each pin has given: the function, and the number there.
     taken: HashMap<(Function, i32), i32>,
     calls: u32,

@@ -356,6 +356,7 @@ impl Author {
     }
 
     fn program(mut self) -> String {
+        self.line("'$names: 'names.txt'");
         for number in 0..self.random.below(5) {
             let gives_value = self.random.percent(50);
             let word = if gives_value { "function" } else { "sub" };
@@ -460,14 +461,19 @@ fn difference(one: &str, other: &str) -> String {
     text
 }
 
+/// The names for the radio.
+fn names(_: &str) -> Option<String> {
+    Some(String::from("0 a\n77 bc\n255 def"))
+}
+
 /// See that both forms of a program do the same. Gives their sizes in bytes.
 fn compare(name: &str, source: &str) -> (usize, usize) {
     let translated = |result: Result<Translation, String>| match result {
         Ok(translation) => translation,
         Err(complaint) => panic!("{name}: {complaint}\n{source}"),
     };
-    let plain = translated(translate_as_written("test.bas", source, &|_| None));
-    let short = translated(translate("test.bas", source, &|_| None));
+    let plain = translated(translate_as_written("test.bas", source, &names));
+    let short = translated(translate("test.bas", source, &names));
     let (wanted, ended) = run(&plain, 20_000);
     // The optimized one may take a few instructions more, but it gets to the same place.
     let (found, found_end) = run(&short, 30_000);

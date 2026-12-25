@@ -1,4 +1,5 @@
 ' Device functions in all forms, and names with dots.
+'$names: 'names.txt'
 print "Hello"; : print ", world" : print
 print 5; -5; 0; "text"; 7; "text"
 print "no space";-3;"end"

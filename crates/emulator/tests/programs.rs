@@ -15,7 +15,7 @@ use mote_emulator::load::{load, Loaded};
 use mote_emulator::run::{run, Limits, Outcome, Stop};
 use mote_machine::interpreter::Machine;
 use mote_machine::program::{Program, CHECKSUM};
-use mote_translator::{translate, translate_as_written};
+use mote_translator::{translate, translate_as_written, Translation};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -72,11 +72,12 @@ fn shortened(output: &str) -> String {
 }
 
 /// What a translated program prints on that board, with so much memory.
-fn output(bytes: &[u8], cells: usize) -> String {
+fn output(loaded: &Loaded, cells: usize) -> String {
     let mut output = Vec::new();
     let mut bench = Bench::new(&mut output);
+    bench.board.radio_names = loaded.radio_names.clone();
     let mut cells = vec![0; cells];
-    let mut machine = Machine::new(open(bytes), &mut cells).ok().unwrap();
+    let mut machine = Machine::new(open(&loaded.bytes), &mut cells).ok().unwrap();
     while !bench.is_over() && machine.step(&mut bench) {}
     String::from_utf8(output).unwrap()
 }
@@ -90,6 +91,11 @@ fn output_with(bytes: &[u8], limits: &Limits, readings: &[&str]) -> (String, Out
     }
     let outcome = run(&open(bytes), &mut board, limits).unwrap();
     (String::from_utf8(output).unwrap(), outcome)
+}
+
+/// A program without anything that is known about its source.
+fn bare(translation: Translation) -> Loaded {
+    Loaded { bytes: translation.bytes, ..Loaded::default() }
 }
 
 /// The output of a program that is written here in the test.
@@ -107,12 +113,12 @@ fn every_program_prints_what_freebasic_prints() {
         let expected = fs::read_to_string(repository().join(format!("tests/expected/{name}.txt"))).unwrap();
         let loaded = load(&path.to_string_lossy()).unwrap();
         // The benchmarks need the memory of a large chip, and this is what the ESP32-C6 gives a program.
-        assert_eq!(shortened(&output(&loaded.bytes, 32_768)), expected, "{name}");
+        assert_eq!(shortened(&output(&loaded, 32_768)), expected, "{name}");
         // The memory that the program asks for is enough, unless a procedure calls itself. Nothing may
         // pile up on the stack either.
         let program = open(&loaded.bytes);
         if !loaded.recursive {
-            assert_eq!(shortened(&output(&loaded.bytes, program.cells() + program.stack())), expected, "{name}");
+            assert_eq!(shortened(&output(&loaded, program.cells() + program.stack())), expected, "{name}");
         }
     }
 }
@@ -327,10 +333,10 @@ fn a_procedure_without_memory_is_passed_over() {
 fn many_included_files() {
     let text = format!("{}print x", "'$include: 'more.bas'\n".repeat(20));
     let translation = translate("test.bas", &text, &|_| Some(String::from("x = x + 1"))).unwrap();
-    assert_eq!(output(&translation.bytes, 1024), " 20 \n");
+    assert_eq!(output(&bare(translation), 1024), " 20 \n");
     // The end of a file is the end of a line, even if `_` says that the line goes on.
     let half = translate("test.bas", "'$include: 'half.bas'\nprint x", &|_| Some(String::from("x = 5 _"))).unwrap();
-    assert_eq!(output(&half.bytes, 1024), " 5 \n");
+    assert_eq!(output(&bare(half), 1024), " 5 \n");
     // Eight files inside each other are the limit, and the program itself is the first.
     let chain = |last: usize| {
         translate("1", "'$include: '2'", &|name| match name.parse::<usize>() {
@@ -338,7 +344,7 @@ fn many_included_files() {
             _ => Some(String::from("print 5")),
         })
     };
-    assert_eq!(output(&chain(8).unwrap().bytes, 1024), " 5 \n");
+    assert_eq!(output(&bare(chain(8).unwrap()), 1024), " 5 \n");
     assert_eq!(chain(9).err().unwrap(), "8:1: `9` is included by itself, over and over");
 }
 
@@ -477,9 +483,10 @@ fn readings() {
 /// The clock moves only while the program sleeps or waits.
 #[test]
 fn time_passes_while_the_program_sleeps() {
-    let text = "print \"a\"; : time.pause 1500 : print \"b\" : print : sleep 3600 : print \"c\"; : radio.send \"d\", -5
+    let text = "'$names: 'names.txt'
+print \"a\"; : time.pause 1500 : print \"b\" : print : sleep 3600 : print \"c\"; : radio.send \"d\", -5
 time.pause -5 : sleep 0 : sleep -5";
-    let bytes = match translate("test.bas", text, &|_| None) {
+    let bytes = match translate("test.bas", text, &|_| Some(String::from("7 d"))) {
         Ok(translation) => translation.bytes,
         Err(complaint) => panic!("{complaint}"),
     };
@@ -487,11 +494,12 @@ time.pause -5 : sleep 0 : sleep -5";
     let mut board = Board::new(&mut output);
     run(&open(&bytes), &mut board, &Limits::default()).unwrap();
     assert_eq!(board.clock, 3_601_500);
+    // The board was not told the names, as with a translated file. So it shows the number.
     let expected = "  0:00:00 | ab
   0:00:01 | 
   0:00:01   sleep 3600
   1:00:01 | c
-  1:00:01   radio.send \"d\", -5
+  1:00:01   radio.send 7, -5
   1:00:01   sleep 0
   1:00:01   sleep -5
 ";

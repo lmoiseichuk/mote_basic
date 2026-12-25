@@ -48,6 +48,7 @@ fn run_command(file: &str, options: &[&str]) -> Result<(), String> {
     let loaded = open(file)?;
     let mut output = std::io::stdout().lock();
     let mut board = Board::new(&mut output);
+    board.radio_names = loaded.radio_names.clone();
     let mut limits = Limits::default();
     let mut rest = options.iter();
     // `while let` and not `for`, because an option may take the word behind it from the list too.

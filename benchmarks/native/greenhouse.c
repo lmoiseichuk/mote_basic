@@ -78,10 +78,10 @@ void program(void)
         passed += 5;
         if (passed >= 900) {
             passed = 0;
-            radio_send(TEXT("inside"), t);
-            radio_send(TEXT("outside"), o);
-            radio_send(TEXT("humidity"), h);
-            radio_send(TEXT("power"), power);
+            radio_send(name("inside"), t);
+            radio_send(name("outside"), o);
+            radio_send(name("humidity"), h);
+            radio_send(name("power"), power);
         }
         sleep(5);
     }

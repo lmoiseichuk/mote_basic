@@ -33,7 +33,7 @@ void program(void)
         int32_t t = temperature(adc_read(SENSOR));
         if (t == -1000) {
             pin_write(HEATER, 0);
-            radio_send(TEXT("sensor broken"), 1);
+            radio_send(name("sensor broken"), 1);
             sleep(60);
             continue;
         }
@@ -50,9 +50,9 @@ void program(void)
             heating++;
         ticks++;
         if (ticks >= 30) {
-            radio_send(TEXT("temperature"), t);
-            radio_send(TEXT("target"), target);
-            radio_send(TEXT("heating"), heating * 100 / ticks);
+            radio_send(name("temperature"), t);
+            radio_send(name("target"), target);
+            radio_send(name("heating"), heating * 100 / ticks);
             ticks = 0;
             heating = 0;
         }

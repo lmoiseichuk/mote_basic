@@ -12,8 +12,8 @@ void program(void)
         int32_t total = 0;
         for (int i = 1; i <= 8; i++)
             total += adc_read(PROBE);
-        radio_send(TEXT("moisture"), total / 8);
-        radio_send(TEXT("battery"), adc_read(BATTERY));
+        radio_send(name("moisture"), total / 8);
+        radio_send(name("battery"), adc_read(BATTERY));
         sleep(3600);
     }
 }

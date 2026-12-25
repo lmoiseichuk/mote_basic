@@ -5,9 +5,23 @@
 
 use mote_translator::translate;
 
+/// The lists of names that the programs in these files ask for: a good one, and some with a mistake.
+fn files(name: &str) -> Option<String> {
+    let text = match name {
+        "names.txt" => "' the usual one\n\n0 battery\n1 moisture\n",
+        "others.txt" => "0 temperature",
+        "same_number.txt" => "0 battery\n0 moisture",
+        "same_name.txt" => "0 battery\n1 battery",
+        "too_many.txt" => "255 last\n256 one too many",
+        "no_number.txt" => "battery",
+        _ => return None,
+    };
+    Some(String::from(text))
+}
+
 /// The translator's words about a program: `12: here should be ...`, one per line.
 fn words_about(program: &str, refused: bool) -> String {
-    let words = match (translate("", program, &|_| None), refused) {
+    let words = match (translate("", program, &files), refused) {
         (Err(complaint), true) => vec![complaint],
         (Ok(translation), false) => translation.warnings,
         (Err(complaint), false) => vec![format!("refused, and it should not be: {complaint}")],

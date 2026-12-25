@@ -1,4 +1,5 @@
 ' Garden light: on at dusk for four hours, dimmed, and bright while somebody walks by.
+'$names: 'names.txt'
 const light = 6, motion = &hD2, dimmer = 0, battery = 1
 const dusk = 250, dawn = 400, evening = 14400, bright.time = 45
 declare sub fade (wanted)

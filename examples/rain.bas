@@ -1,4 +1,5 @@
 ' A rain gauge with a reed contact, and the rain of the last 24 hours.
+'$names: 'names.txt'
 const contact = &hC1, tip = 28   ' hundredths of a millimetre for each tip
 dim hour(23)
 do

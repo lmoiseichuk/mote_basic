@@ -81,24 +81,24 @@ the table.
 | `list_build` | 8 | 222 | 45 | 62 | 62 | 62 |
 | `method_call` | 35 | 905 | 105 | 200 | 200 | 200 |
 | `binary_trees` | 39 | 1,213 | 265 | 505 | 501 | 513 |
-| `alarm` | 66 | 1,671 | 214 | 380 | 380 | 372 |
-| `button` | 69 | 1,596 | 223 | 498 | 502 | 498 |
-| `calibrate` | 45 | 1,234 | 305 | 619 | 615 | 623 |
+| `alarm` | 67 | 1,680 | 182 | 312 | 312 | 304 |
+| `button` | 70 | 1,605 | 208 | 474 | 478 | 474 |
+| `calibrate` | 46 | 1,243 | 282 | 579 | 575 | 583 |
 | `chart` | 22 | 609 | 142 | 320 | 320 | 260 |
 | `game` | 31 | 1,099 | 207 | 382 | 378 | 334 |
-| `garden_light` | 40 | 1,140 | 185 | 318 | 318 | 314 |
-| `greenhouse` | 55 | 1,633 | 279 | 558 | 546 | 510 |
-| `irrigation` | 54 | 1,593 | 244 | 528 | 520 | 480 |
-| `plant` | 11 | 220 | 49 | 84 | 84 | 88 |
-| `pump` | 36 | 988 | 117 | 249 | 245 | 233 |
-| `rain` | 44 | 937 | 155 | 338 | 338 | 306 |
-| `solar` | 46 | 1,286 | 240 | 513 | 505 | 485 |
-| `tank` | 57 | 1,468 | 208 | 412 | 408 | 388 |
-| `thermostat` | 46 | 1,201 | 216 | 372 | 352 | 332 |
-| all | 711 | 19,169 | 3,240 | 6,418 | 6,364 | 6,092 |
-| times the bytecode | | | | 1.98 | 1.96 | 1.88 |
+| `garden_light` | 41 | 1,149 | 177 | 294 | 294 | 290 |
+| `greenhouse` | 56 | 1,642 | 256 | 525 | 517 | 477 |
+| `irrigation` | 55 | 1,602 | 213 | 456 | 448 | 404 |
+| `plant` | 12 | 229 | 34 | 56 | 56 | 54 |
+| `pump` | 37 | 997 | 99 | 210 | 206 | 194 |
+| `rain` | 45 | 946 | 122 | 272 | 270 | 240 |
+| `solar` | 47 | 1,295 | 189 | 400 | 394 | 376 |
+| `tank` | 58 | 1,477 | 195 | 380 | 376 | 360 |
+| `thermostat` | 47 | 1,210 | 181 | 324 | 304 | 280 |
+| all | 723 | 19,277 | 2,943 | 5,831 | 5,781 | 5,499 |
+| times the bytecode | | | | 1.98 | 1.96 | 1.87 |
 
-- **A line of BASIC takes about 5 bytes on average.** That is a sixth of its text, and what the radio has to carry.
+- **A line of BASIC takes about 4 bytes on average.** That is less than a sixth of its text, and what the radio has to carry.
 - **Native code takes more, except for `list_build`:** a loop over an array is as small in native code, and the bytecode
   also has a header and a checksum. In a program as short as this one they are more than a quarter of the bytes.
 - **Wren's bytecode takes 6 to 14 times as much:** 589 bytes for `fib`, 509 for `list_build`, 1,497 for `method_call`

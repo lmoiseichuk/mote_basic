@@ -51,9 +51,9 @@ void program(void)
             if (rest > 0)
                 rest--;
         }
-        radio_send(TEXT("moisture"), moisture);
-        radio_send(TEXT("battery"), volts);
-        radio_send(TEXT("pump"), running);
+        radio_send(name("moisture"), moisture);
+        radio_send(name("battery"), volts);
+        radio_send(name("pump"), running);
         sleep(1);
     }
 }

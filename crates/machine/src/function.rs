@@ -29,7 +29,7 @@
 /// The number of a device function. `type` gives a second name to a type, to say what it is for.
 pub type Function = u8;
 
-/// A small radio: a named value to whoever listens.
+/// A small radio: a named value to whoever listens. It sends the name's number, not its letters.
 pub const RADIO_SEND: Function = 0;
 
 /// Digital pins: 0 or 1. `pin.high 4` is a shorter `pin.write 4, 1`, and `pin.low 4` a shorter `pin.write 4, 0`.
@@ -118,6 +118,9 @@ pub enum Argument {
     /// A fixed text. The function receives its position; [`crate::program::Program::text`] gives the
     /// letters.
     Text,
+    /// In BASIC a fixed text, too, but the function receives a number from 0 to 255: the one that the name has in the
+    /// list of the names that go over the radio.
+    Name,
 }
 
 /// Everything the translator has to know about a function.
@@ -129,14 +132,14 @@ pub struct Description {
     pub gives_value: bool,
 }
 
-use Argument::{Number, Text};
+use Argument::{Name, Number, Text};
 
 /// All device functions, in the order of their numbers.
 ///
 /// Only the translator and the emulator look at this table. A firmware uses the constants, so the
 /// linker leaves the names out of it.
 pub static FUNCTIONS: &[Description] = &[
-    Description { name: "radio.send", function: RADIO_SEND, arguments: &[Text, Number], gives_value: false },
+    Description { name: "radio.send", function: RADIO_SEND, arguments: &[Name, Number], gives_value: false },
     Description { name: "pin.high", function: PIN_HIGH, arguments: &[Number], gives_value: false },
     Description { name: "pin.low", function: PIN_LOW, arguments: &[Number], gives_value: false },
     Description { name: "print number", function: PRINT_NUMBER, arguments: &[Number], gives_value: false },

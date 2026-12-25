@@ -10,6 +10,7 @@ line probably does not do what it says, it complains.
 ```basic
 ' Switch a lamp on when it is dark, and report once an hour.
 '$stub: adc.read 999          ' the answer on a board without an ADC
+'$names: 'names.txt'          ' the numbers that stand for names on the radio
 const light = 1, lamp = &hC4  ' an ADC channel, and the pin PC4
 
 do
@@ -19,7 +20,7 @@ do
     time.pause 100
   next
   if dark >= 3 then pin.write lamp, 1 else pin.write lamp, 0
-  radio.send "dark", dark
+  radio.send "dusk", dark >= 3
   sleep 3600
 loop
 ```
@@ -116,6 +117,7 @@ goes on for ever, as in most programs for a sensor. `exit do` and `exit for` lea
 ## Procedures
 
 ```basic
+'$names: 'names.txt'
 declare function average (channel)
 declare sub report (value)
 dim shared reports
@@ -186,7 +188,7 @@ There are no text variables: a text stands in `print` or in the call of a device
 | `pin.write pin, level` | sets a pin to 0 or 1 |
 | `pin.high pin` | the same as `pin.write pin, 1` |
 | `pin.low pin` | the same as `pin.write pin, 0` |
-| `radio.send "name", value` | sends a named value |
+| `radio.send "name", value` | sends a value with [a name](#names-on-the-radio) |
 | `screen.clear` | clears the picture |
 | `screen.text x, y, "text"` | writes a text into it, with its upper left corner there |
 | `screen.number x, y, value` | writes a number |
@@ -213,13 +215,39 @@ it, as in `oled.ssd1306.flush`; for BASIC the whole is one name. A function that
 is no mistake: it does nothing and gives 0, or what the program says in a line such as
 `'$stub: adc.read 999`.
 
+## Names on the radio
+
+`radio.send "moisture", m` is good to read, but the name does not travel. It would take 8 letters of the program, and
+8 letters of every message. The sensor sends a number instead, and both sides find it in a list:
+
+```
+0 battery
+1 moisture
+2 day
+```
+
+A program says with `'$names: 'names.txt'` which list it uses, and the translator writes the numbers into the bytecode.
+A name that is not in the list is refused, so a misspelt one is found on the PC and not in the garden. The list of the
+examples is [`examples/names.txt`](../examples/names.txt).
+
+- **One list is for all sensors and for the receiver.** So a number means the same wherever it comes from, and the
+  receiver needs only this file to show the names. It does not have to know which program a sensor has.
+- **A number stays with its name for ever.** A sensor goes on sending the numbers of the day its program was made. New
+  names come at the end, and the number of a name that is not used any more is not given to another one.
+- **There are 256 numbers,** because a message has one byte for them. 0 to 15 take one byte in the program and the
+  others two, so they are for what is sent most.
+- A line that begins with `'` is a comment. All else is a number, a blank and the name, which may have blanks too.
+
+The PC shows the names: `mote run plant.bas` prints `radio.send "moisture", 523`. With the translated file it does not
+have the list, and prints `radio.send 1, 523`.
+
 ## Several files
 
 `'$include: 'filters.bas'` puts another file in this place. Procedures and variables that a program does
 not use are left out of the bytecode, so a file with many functions costs nothing.
 
-`'$include:` comes from QuickBASIC, and FreeBASIC knows it too. `'$stub:` is the only instruction that is new,
-and just a comment for both of them. A misspelt one such as `'$stab:` is refused.
+`'$include:` comes from QuickBASIC, and FreeBASIC knows it too. `'$stub:` and `'$names:` are new, and just comments
+for both of them. A misspelt one such as `'$stab:` is refused.
 
 ## Line numbers
 

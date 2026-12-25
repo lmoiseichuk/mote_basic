@@ -1,4 +1,5 @@
 ' A heater with an NTC resistor. Temperatures are in tenths of a degree.
+'$names: 'names.txt'
 declare function temperature (x)
 const sensor = 1, knob = 2, light = 6, heater = &hC4, led = &hD2
 const hysteresis = 3, night.drop = 40

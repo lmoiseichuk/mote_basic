@@ -732,11 +732,37 @@ impl<'a> Parser<'a> {
                 self.position += 1;
                 Ok(Expression::Text(text.clone()))
             }
+            (Some(Argument::Name), Token::Text(text)) => {
+                let number = self.radio_number(name, text)?;
+                self.position += 1;
+                Ok(Expression::Number(number))
+            }
+            (Some(Argument::Name), token) => {
+                self.wrong(format!("`{name}` needs a name in quotes here, not {}", describe(token)))
+            }
             (Some(Argument::Text), token) => {
                 self.wrong(format!("`{name}` needs a text in quotes here, not {}", describe(token)))
             }
             _ => self.expression(),
         }
+    }
+
+    /// The number of a name that goes over the radio.
+    fn radio_number(&self, function: &str, name: &str) -> Result<i32, Complaint> {
+        let list = match &self.source.radio_names {
+            Some(list) => list,
+            None => {
+                return self.wrong(format!(
+                    "`{function}` sends a number for the name, from a list such as `'$names: 'names.txt'`, and there is none"
+                ))
+            }
+        };
+        for known in &list.names {
+            if known.name == name {
+                return Ok(i32::from(known.number));
+            }
+        }
+        self.wrong(format!("`{name}` is not in the list `{}`", list.file))
     }
 
     /// A name inside a calculation.
@@ -824,6 +850,7 @@ fn list(arguments: &[Argument]) -> String {
         .map(|argument| match argument {
             Argument::Number => "a number",
             Argument::Text => "a text",
+            Argument::Name => "a name in quotes",
         })
         .collect();
     match words.as_slice() {

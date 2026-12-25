@@ -184,6 +184,7 @@ pub fn generate(outline: &Outline, share_ends: bool) -> Result<Translation, Comp
     Ok(Translation {
         bytes,
         files: Vec::new(),
+        radio_names: Vec::new(),
         lines: assembled.lines,
         variables: order.iter().map(|number| outline.variables[*number].clone()).collect(),
         procedures,

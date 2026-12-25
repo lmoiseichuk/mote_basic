@@ -223,7 +223,7 @@ whether a value has to come back, and the stub is that value.
 
 | number | in BASIC | arguments | gives a value |
 |---|---|---|---|
-| 00 | `radio.send` | text, number | no |
+| 00 | `radio.send` | name, number | no |
 | 01 | `pin.high` | number | no |
 | 02 | `pin.low` | number | no |
 | 03 | `print number` | number | no |
@@ -244,40 +244,41 @@ whether a value has to come back, and the stub is that value.
 
 `sleep` counts in seconds and `time.pause` in milliseconds. The three parts of `print` have no name of
 their own in BASIC. For a text the function gets one number: the position of its first letter in the
-program, and in the upper 16 bits its length.
+program, and in the upper 16 bits its length. For a name it gets the number that stands for it in
+[the list of names](language.md#names-on-the-radio).
 
 ## An example
 
 [`examples/plant.bas`](../examples/plant.bas), as `mote list` shows it: position, bytes, meaning.
 
 ```
-49 bytes of flash, 20 bytes of memory
-plant.bas:5: do
-plant.bas:6: total = 0
+34 bytes of flash, 20 bytes of memory
+plant.bas:6: do
+plant.bas:7: total = 0
      10  d8               number 0, store total
-plant.bas:7: for i = 1 to 8
+plant.bas:8: for i = 1 to 8
      11  e9               number 1, store i
-plant.bas:8: total = total + adc.read(probe)
+plant.bas:9: total = total + adc.read(probe)
      12  ca               number 2, adc.read
      13  90               add to total
-plant.bas:9: next
+plant.bas:10: next
      14  38               number 8
      15  a1 fb            next i, back to 12
-plant.bas:10: radio.send "moisture", total \ 8
-     17  5d 6d 6f 69 73   text "moisture"
-     26  60               load total
-     27  38               number 8
-     28  25               \
-     29  70               radio.send
-plant.bas:11: radio.send "battery", adc.read(battery)
-     30  5c 62 61 74 74   text "battery"
-     38  cb               number 3, adc.read
-     39  70               radio.send
-plant.bas:12: sleep 3600
-     40  10 24            number 3600
-     42  77               sleep
-plant.bas:13: loop
-     43  09 dd            jump to 10
+plant.bas:11: radio.send "moisture", total \ 8
+     17  31               number 1
+     18  60               load total
+     19  38               number 8
+     20  25               \
+     21  70               radio.send
+plant.bas:12: radio.send "battery", adc.read(battery)
+     22  30               number 0
+     23  cb               number 3, adc.read
+     24  70               radio.send
+plant.bas:13: sleep 3600
+     25  10 24            number 3600
+     27  77               sleep
+plant.bas:14: loop
+     28  09 ec            jump to 10
 ```
 
 The first 10 bytes are the header and one stub:
@@ -285,7 +286,7 @@ The first 10 bytes are the header and one stub:
 | bytes | meaning |
 |---|---|
 | `a1` | a program, version 1 |
-| `31 00` | 49 bytes |
+| `22 00` | 34 bytes |
 | `03` | 3 cells for the stack |
 | `10` | no arrays, one stub |
 | `02 00` | 2 cells for variables |

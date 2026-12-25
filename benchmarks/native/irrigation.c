@@ -38,14 +38,14 @@ void program(void)
         if (dark && !was_dark) {
             for (int b = 0; b < BEDS; b++)
                 used[b] = 0;
-            radio_send(TEXT("night"), 1);
+            radio_send(name("night"), 1);
         }
         was_dark = dark;
         int32_t volts = adc_read(BATTERY) * 990 / 4096;
         for (int b = 0; b < BEDS; b++) {
             int32_t moisture = average(bed[b].channel);
-            radio_send(TEXT("bed"), b);
-            radio_send(TEXT("moisture"), moisture);
+            radio_send(name("bed"), b);
+            radio_send(name("moisture"), moisture);
             if (dark && volts > 118 && moisture < bed[b].dry && used[b] < DAILY_LIMIT) {
                 pin_write(bed[b].valve, 1);
                 time_pause(500);
@@ -60,12 +60,12 @@ void program(void)
                 time_pause(500);
                 pin_write(bed[b].valve, 0);
                 used[b] += seconds;
-                radio_send(TEXT("watered"), seconds);
+                radio_send(name("watered"), seconds);
                 if (seconds >= LONGEST && moisture < bed[b].dry)
-                    radio_send(TEXT("leak?"), b);
+                    radio_send(name("leak?"), b);
             }
         }
-        radio_send(TEXT("battery"), volts);
+        radio_send(name("battery"), volts);
         sleep(600);
     }
 }

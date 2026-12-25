@@ -12,7 +12,7 @@ int32_t adc_read(int32_t channel);
 void dac_write(int32_t channel, int32_t value);
 int32_t pin_read(int32_t pin);
 void pin_write(int32_t pin, int32_t level);
-void radio_send(const char *name, int length, int32_t value);
+void radio_send(int32_t name, int32_t value);
 void screen_clear(void);
 void screen_show(void);
 void screen_text(int32_t x, int32_t y, const char *text, int length);
@@ -24,3 +24,17 @@ void sleep(int32_t seconds);
 
 // A text and its length, without the 0 that C puts behind it.
 #define TEXT(text) text, sizeof(text) - 1
+
+// The number that stands for a name on the radio. sizes.sh writes names.h, with a line `NAME(1, "moisture")` for each
+// one in examples/names.txt. All this happens while the compiler works, so of the names nothing is left in the program.
+// One that is not in the list is an error.
+void unknown_name(void) __attribute__((error("this name is not in examples/names.txt")));
+
+__attribute__((always_inline)) static inline int32_t name(const char *wanted)
+{
+#define NAME(number, text) if (__builtin_strcmp(wanted, text) == 0) return number;
+#include "names.h"
+#undef NAME
+    unknown_name();
+    return 0;
+}

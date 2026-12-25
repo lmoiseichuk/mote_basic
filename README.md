@@ -33,6 +33,7 @@ A plant sensor, [`examples/plant.bas`](examples/plant.bas):
 ```basic
 ' Plant sensor: measure, report, sleep for an hour.
 '$stub: adc.read 999            ' the answer on hardware without an ADC
+'$names: 'names.txt'            ' the numbers that stand for names on the radio
 const probe = 2, battery = 3    ' ADC channels
 
 do
@@ -59,7 +60,7 @@ $ mote run examples/plant.bas adc.read.2=521,530,518 --sleeps 2
   1:00:00   sleep 3600
 
 stopped after 2 sleeps, 2:00:00 on its clock, 111 instructions
-49 bytes of flash, 20 bytes of memory
+34 bytes of flash, 20 bytes of memory
 missing here, so the program got their stubs: adc.read.3
 ```
 
@@ -74,7 +75,7 @@ Because of the radio. An HC-12 takes 9,600 baud by default, and every byte costs
 | what is sent | bytes | time at 9,600 baud |
 |---|---|---|
 | firmware that fills a 16 KB chip | 16,384 | 17 s |
-| [`irrigation.bas`](examples/irrigation.bas), 54 lines | 244 | 0.25 s |
+| [`irrigation.bas`](examples/irrigation.bas), 55 lines | 213 | 0.22 s |
 
 Listening costs even more. An HC-12 draws [about 16 mA](https://www.elecrow.com/download/HC-12.pdf)
 while it listens in its default mode. Five seconds an hour take 0.5 mAh a day; listening all the time
@@ -195,8 +196,8 @@ There are also the results of other languages, and of every single program.
 Checking a program file before it starts takes 70 to 140 bytes more, and printing numbers 114 to 320. A whole
 firmware for a CH32 chip has [about 2.6 KB, and 4.2 to 4.4 KB with its modules](doc/firmware.md#the-modules).
 
-A line of BASIC takes about [5 bytes, and 9 in native code](benchmarks/README.md#how-dense-the-bytecode-is). So BASIC
-saves flash only from about 500 lines on. A shorter program costs flash, and what it buys is the update by radio.
+A line of BASIC takes about [4 bytes, and 8 in native code](benchmarks/README.md#how-dense-the-bytecode-is). So BASIC
+saves flash only from about 550 lines on. A shorter program costs flash, and what it buys is the update by radio.
 
 **RAM:** 60 bytes for the interpreter, up to 100 for its stack, and 4 for every number the program keeps.
 The plant sensor needs 20.

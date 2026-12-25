@@ -1,5 +1,6 @@
 ' Four beds, each with a probe and a valve, and one pump for all of them.
 '$stub: adc.read 2000
+'$names: 'names.txt'
 declare function average (channel)
 const beds = 4, pump = &hC0, light = 6, battery = 7
 const night.level = 600, longest = 900, daily.limit = 2400

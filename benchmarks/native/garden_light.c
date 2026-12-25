@@ -33,11 +33,11 @@ void program(void)
         if (night == 0 && l < DUSK) {
             night = 1;
             lit = EVENING;
-            radio_send(TEXT("dusk"), l);
+            radio_send(name("dusk"), l);
         } else if (night == 1 && l > DAWN) {
             night = 0;
             lit = 0;
-            radio_send(TEXT("dawn"), visitors);
+            radio_send(name("dawn"), visitors);
             visitors = 0;
         }
         if (night) {

@@ -38,11 +38,11 @@ void program(void)
         if (c < LOW) {
             pin_write(LOAD, 0);
             if (off == 0)
-                radio_send(TEXT("load off"), c);
+                radio_send(name("load off"), c);
             off = 1;
         } else if (c > RECOVERED && off == 1) {
             pin_write(LOAD, 1);
-            radio_send(TEXT("load on"), c);
+            radio_send(name("load on"), c);
             off = 0;
         }
         if (p > best)
@@ -53,21 +53,21 @@ void program(void)
             dark = 0;
         if (dark == 6) {
             days++;
-            radio_send(TEXT("day"), days);
-            radio_send(TEXT("charged"), charged / 10);
-            radio_send(TEXT("drawn"), drawn / 10);
-            radio_send(TEXT("best panel"), best);
+            radio_send(name("day"), days);
+            radio_send(name("charged"), charged / 10);
+            radio_send(name("drawn"), drawn / 10);
+            radio_send(name("best panel"), best);
             charged = 0;
             drawn = 0;
             best = 0;
         }
         count++;
         if (count % 6 == 0) {
-            radio_send(TEXT("panel"), p);
-            radio_send(TEXT("cell"), c);
-            radio_send(TEXT("current"), i);
+            radio_send(name("panel"), p);
+            radio_send(name("cell"), c);
+            radio_send(name("current"), i);
             if (c >= FULL)
-                radio_send(TEXT("full"), 1);
+                radio_send(name("full"), 1);
         }
         sleep(600);
     }

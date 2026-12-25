@@ -16,9 +16,9 @@ static void report(int32_t now)
         if (hour[i] > most)
             most = hour[i];
     }
-    radio_send(TEXT("hour"), hour[now]);
-    radio_send(TEXT("day"), total);
-    radio_send(TEXT("strongest"), most);
+    radio_send(name("hour"), hour[now]);
+    radio_send(name("day"), total);
+    radio_send(name("strongest"), most);
 }
 
 void program(void)
@@ -34,7 +34,7 @@ void program(void)
                     hour[now] += TIP;
                     tips++;
                     if (tips == 1)
-                        radio_send(TEXT("rain begins"), 1);
+                        radio_send(name("rain begins"), 1);
                     quiet = 0;
                 }
             }
@@ -46,7 +46,7 @@ void program(void)
             second++;
             quiet++;
             if (quiet == 1800 && tips > 0) {
-                radio_send(TEXT("rain over"), tips * TIP);
+                radio_send(name("rain over"), tips * TIP);
                 tips = 0;
             }
         }

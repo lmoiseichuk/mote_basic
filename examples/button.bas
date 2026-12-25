@@ -1,4 +1,5 @@
 ' One button: short, long and double presses set a lamp and a timer.
+'$names: 'names.txt'
 const button = &hC1, lamp = 0, buzzer = &hC5
 declare function wait.for.press
 declare sub show
