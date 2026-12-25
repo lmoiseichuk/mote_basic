@@ -7,7 +7,7 @@ use super::effects::{self, comes_before, of_value, Effects};
 use super::{new_label, shorten};
 use crate::complaint::Place;
 use crate::generator::generate;
-use crate::tree::{Expression, Outline, Step, Variable};
+use crate::tree::{Exchanges, Expression, Outline, Step, Variable};
 
 /// Write procedures in the place of their calls, wherever that is shorter: a procedure that is called only once, or one
 /// that is hardly longer than its call.
@@ -25,6 +25,54 @@ pub fn put_procedures_in_place(outline: &mut Outline) {
             }
         }
     }
+}
+
+/// The most used variables and arrays have the smallest numbers, because the instructions with these are the shortest.
+/// Which of them should be the very first also depends on what stands beside them: only for these there are bytes that
+/// stand for two instructions, such as `x = 0`. So this exchanges the numbers of two of them, wherever that makes the
+/// program shorter.
+pub fn exchange_numbers(outline: &mut Outline) {
+    let Some(mut size) = size_of(outline) else { return };
+    let (variables, arrays) = (outline.variables.len(), outline.arrays.len());
+    loop {
+        let before = size;
+        // The first 6 variables have bytes that stand for two instructions, and the first 12 have instructions of one
+        // byte. For the arrays it is the first one, and the first 4.
+        size = exchange(outline, |exchanges| &mut exchanges.variables, [6, 12], variables, size);
+        size = exchange(outline, |exchanges| &mut exchanges.arrays, [1, 4], arrays, size);
+        if size == before {
+            return;
+        }
+    }
+}
+
+/// Try it with any two of them. Gives the new length of the program.
+///
+/// `list` is a function that finds the right list, so that this one works for variables and for arrays. `groups` says
+/// where the second and the third group of numbers begin. Within a group all of them are worth the same.
+fn exchange(
+    outline: &mut Outline,
+    list: fn(&mut Exchanges) -> &mut Vec<(usize, usize)>,
+    groups: [usize; 2],
+    count: usize,
+    mut size: usize,
+) -> usize {
+    let [second, third] = groups;
+    // What stands far behind is used so little that it would gain nothing.
+    let count = count.min(third + 4);
+    for one in 0..third.min(count) {
+        let next_group = if one < second { second } else { third };
+        for other in next_group..count {
+            list(&mut outline.exchanges).push((one, other));
+            match size_of(outline) {
+                Some(new) if new < size => size = new,
+                _ => {
+                    list(&mut outline.exchanges).pop();
+                }
+            }
+        }
+    }
+    size
 }
 
 /// The length of the finished program, without shared ends, because they take longer to find than all the rest. `None`

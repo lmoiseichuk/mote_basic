@@ -202,6 +202,24 @@ fn the_most_used_variables_come_first() {
     assert_eq!(translated(&text).variables[0], "v39");
 }
 
+/// Only the first variables have bytes that stand for two instructions. One that needs them comes first, even if others
+/// are used more.
+#[test]
+fn a_variable_gets_the_number_that_makes_the_program_shortest() {
+    let mut text = String::from("do\n");
+    for name in ["a", "b", "c", "d", "e", "f"] {
+        // Nothing here has such a byte: read, store, and load for `dac.write`.
+        text.push_str(&format!("read {name} : dac.write {name}, {name} : dac.write {name}, {name}\n"));
+    }
+    text.push_str("counter = counter + 1 : if counter = 1 then sleep 60\nloop\ndata 1");
+    let translation = translated(&text);
+    let place = translation.variables.iter().position(|name| name == "counter").unwrap();
+    assert!(place < 6, "counter has place {place}");
+    let one = code::to_row(code::NUMBER, 1).unwrap();
+    let add = code::to_row(code::ADD_TO, code::place_of_variable(place) as u8).unwrap();
+    assert!(translation.bytes.contains(&code::pair(one, add).unwrap()));
+}
+
 /// `const debug = 0` switches a part of the program off completely, loops and calls included.
 #[test]
 fn what_never_runs_is_left_out() {

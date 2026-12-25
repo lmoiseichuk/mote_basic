@@ -202,6 +202,15 @@ pub struct Outline {
     pub data: Vec<i32>,
     /// Device functions and the answers the program wants when they are missing.
     pub stubs: Vec<(&'static Description, i32)>,
+    pub exchanges: Exchanges,
+}
+
+/// Which variables exchange their numbers, and which arrays. They are named by the places that they have in the order of
+/// their use, where the one that is used most comes first.
+#[derive(Clone, Default)]
+pub struct Exchanges {
+    pub variables: Vec<(usize, usize)>,
+    pub arrays: Vec<(usize, usize)>,
 }
 
 impl Outline {

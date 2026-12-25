@@ -31,6 +31,7 @@ pub fn optimize(outline: &mut Outline) {
     loops::begin_with_next(outline, &effects);
     shorten(outline, &all);
     attempts::put_procedures_in_place(outline);
+    attempts::exchange_numbers(outline);
 }
 
 /// Go through all passes until nothing changes any more: every one can make something new superfluous for the others.

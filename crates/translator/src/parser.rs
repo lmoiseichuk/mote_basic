@@ -15,7 +15,7 @@ mod names;
 
 use crate::complaint::{complaint, Complaint, Place};
 use crate::lexer::{describe, Source, Token};
-use crate::tree::{Expression, Label, Outline, Part, Step};
+use crate::tree::{Exchanges, Expression, Label, Outline, Part, Step};
 use crate::words;
 use blocks::Block;
 use mote_machine::function;
@@ -547,6 +547,7 @@ impl<'a> Parser<'a> {
             arrays: self.arrays,
             data: self.data,
             stubs,
+            exchanges: Exchanges::default(),
         };
         Ok((outline, self.warnings))
     }

@@ -81,7 +81,7 @@ pub fn generate(outline: &Outline, share_ends: bool) -> Result<Translation, Comp
     }
 
     // The most used variables first.
-    let order = give_numbers(&mut generator.variables, 0);
+    let order = give_numbers(&mut generator.variables, 0, &outline.exchanges.variables);
     if order.len() > code::VARIABLES {
         let (count, limit) = (order.len(), code::VARIABLES);
         return Err(complaint(start, format!("the program has {count} variables, and {limit} is the limit")));
@@ -90,7 +90,7 @@ pub fn generate(outline: &Outline, share_ends: bool) -> Result<Translation, Comp
     // The arrays, and behind them the stubs of the functions that the program uses.
     let mut cells = order.len();
     let mut lists: Vec<u8> = Vec::new();
-    let arrays = give_numbers(&mut generator.arrays, 0);
+    let arrays = give_numbers(&mut generator.arrays, 0, &outline.exchanges.arrays);
     for number in &arrays {
         cells += outline.arrays[*number];
         // Where it ends. Too large a number is noticed below, so here it may be cut off.
@@ -203,12 +203,18 @@ fn stub_of(function: Function, outline: &Outline) -> i32 {
     answer
 }
 
-/// Give numbers to everything that is used, beginning with `first`: the most used one first. Gives
-/// the list of what got a number, in that order.
-fn give_numbers(uses: &mut [Use], first: usize) -> Vec<usize> {
+/// Give numbers to everything that is used, beginning with `first`: the most used one first, apart from those that
+/// exchange their places. Gives the list of what got a number, in that order.
+fn give_numbers(uses: &mut [Use], first: usize, exchanges: &[(usize, usize)]) -> Vec<usize> {
     let mut order: Vec<usize> = (first..uses.len()).filter(|index| uses[*index].count > 0).collect();
     // Equal counts keep their order, so the same program always gives the same bytes.
     order.sort_by_key(|index| std::cmp::Reverse(uses[*index].count));
+    for (one, other) in exchanges {
+        // Some are not used at all, and then there are fewer places.
+        if one.max(other) < &order.len() {
+            order.swap(*one, *other);
+        }
+    }
     for (number, index) in order.iter().enumerate() {
         uses[*index].number = first + number;
     }
@@ -355,7 +361,7 @@ impl<'a> Generator<'a> {
         for (index, argument) in self.own.iter_mut().enumerate().take(part.arguments) {
             argument.number = index;
         }
-        self.measured.own = give_numbers(&mut self.own, part.arguments).len();
+        self.measured.own = give_numbers(&mut self.own, part.arguments, &[]).len();
         let place = match steps.first() {
             Some((place, _)) => *place,
             None => Place::default(),
