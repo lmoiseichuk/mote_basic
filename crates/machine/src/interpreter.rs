@@ -32,6 +32,29 @@ pub trait Device {
     fn call(&mut self, function: Function, arguments: &[i32], program: &Program) -> Option<i32>;
 }
 
+/// A device that has nothing at all: a program on it gets all its stubs.
+pub struct NoDevice;
+
+impl Device for NoDevice {
+    fn call(&mut self, _: Function, _: &[i32], _: &Program) -> Option<i32> {
+        None
+    }
+}
+
+/// Two devices together are a device again. The second one is only asked for what the first does not have.
+///
+/// The second can be such a pair itself, and so any number of devices can be put together: `(a, (b, (c, NoDevice)))`.
+impl<First: Device, Second: Device> Device for (First, Second) {
+    // Otherwise every pair would become a function of its own in the firmware, and make it larger.
+    #[inline(always)]
+    fn call(&mut self, function: Function, arguments: &[i32], program: &Program) -> Option<i32> {
+        match self.0.call(function, arguments, program) {
+            Some(answer) => Some(answer),
+            None => self.1.call(function, arguments, program),
+        }
+    }
+}
+
 /// The program needs more memory than there is. Holds the number of cells it needs at least.
 ///
 /// This is found before a program starts, so a sensor can refuse a program that is too large and keep
@@ -394,7 +417,7 @@ impl<'a> Machine<'a> {
             Some(arguments) => arguments,
             None => &[],
         };
-        let answer = device.call(entry.function, arguments, &self.program);
+        let answer = ask(device, entry.function, arguments, &self.program);
         self.top = first;
         if entry.gives_value {
             let value = match answer {
@@ -404,6 +427,13 @@ impl<'a> Machine<'a> {
             self.push(value);
         }
     }
+}
+
+/// All modules of a firmware in one function, apart from the interpreter. Together the two would need more
+/// registers than the smallest chips have, and the firmware would be larger.
+#[inline(never)]
+fn ask<D: Device>(device: &mut D, function: Function, arguments: &[i32], program: &Program) -> Option<i32> {
+    device.call(function, arguments, program)
 }
 
 /// Positions and cells are numbers from 0 to 65535. Cutting off everything above keeps a damaged
