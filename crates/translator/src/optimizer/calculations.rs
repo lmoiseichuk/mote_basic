@@ -21,7 +21,7 @@ pub fn simplify(outline: &mut Outline) {
 }
 
 /// The same calculation, simplified from the inside to the outside.
-fn simplified(mut value: Expression) -> Expression {
+pub fn simplified(mut value: Expression) -> Expression {
     for inner in value.inner_mut() {
         *inner = simplified(inner.clone());
     }

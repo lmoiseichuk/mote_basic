@@ -8,18 +8,30 @@
 //! - [`paths`] -- what never runs, and jumps that can be spared
 //! - [`values`] -- what variables hold, and variables that can be spared
 //! - [`calculations`] -- shorter ways to calculate the same
+//! - [`loops`] -- how a `for` loop begins
 //! - [`effects`] -- what calculations and steps read and change, for the others
 
 mod calculations;
 mod effects;
+mod loops;
 mod paths;
 mod values;
 
 use crate::tree::Outline;
+use calculations::simplified;
 
 pub fn optimize(outline: &mut Outline) {
     clean(outline);
-    // Every round can make something new superfluous. The number is only there to be sure of an end.
+    shorten(outline);
+    // This comes behind the first questions that are not needed at all: `for i = 1 to 8` always has a first round.
+    let effects = effects::of_parts(outline);
+    loops::begin_with_next(outline, &effects);
+    shorten(outline);
+}
+
+/// Go through all passes until nothing changes any more: every one can make something new superfluous for the others.
+fn shorten(outline: &mut Outline) {
+    // The number is only there to be sure of an end.
     for _ in 0..20 {
         let before: Vec<_> = outline.parts.iter().map(|part| part.steps.clone()).collect();
         let effects = effects::of_parts(outline);
