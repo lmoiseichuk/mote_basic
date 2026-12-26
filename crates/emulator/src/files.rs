@@ -12,6 +12,8 @@ use mote_modules::programs::{self, LETTERS};
 const CELLS: usize = 32_768;
 
 /// Whether these bytes are the flash of a sensor, and of which one: the superblocks tell. One of them may be damaged.
+///
+/// Of chips with the same flash this gives the first in the list, the one with less memory. What runs there runs on all.
 pub fn recognise(bytes: &[u8]) -> Option<Memory> {
     for chip in CHIPS {
         if let Some(chip) = chip.with_size(bytes.len()) {
@@ -150,7 +152,8 @@ pub fn list(files: &Files<Memory>) -> String {
     let flash = files.flash();
     let page_size = flash.page_size();
     let pages = flash.bytes().len() / page_size;
-    let mut text = format!("{}: {pages} pages of {page_size} bytes\n", flash.chip.name);
+    let chips: Vec<&str> = CHIPS.iter().filter(|chip| chip.is_like(flash.chip)).map(|chip| chip.name).collect();
+    let mut text = format!("{}: {pages} pages of {page_size} bytes\n", chips.join(" or "));
     text.push_str("file      first page  pages  bytes used\n");
     let mut line = |name: &str, first: usize, pages: usize, length: usize, what: &str| {
         text.push_str(&format!("{name:<8}  {first:>10}  {pages:>5}  {length:>10}  {what}\n"));

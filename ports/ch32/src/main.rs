@@ -17,10 +17,13 @@ mod chip;
 #[cfg(chip = "ch32v003")]
 #[path = "chips/ch32v003.rs"]
 mod chip;
+#[cfg(chip = "ch32v006")]
+#[path = "chips/ch32v006.rs"]
+mod chip;
 #[cfg(chip = "ch32x035")]
 #[path = "chips/ch32x035.rs"]
 mod chip;
-#[cfg(not(any(chip = "ch32v002", chip = "ch32v003", chip = "ch32x035")))]
+#[cfg(not(any(chip = "ch32v002", chip = "ch32v003", chip = "ch32v006", chip = "ch32x035")))]
 compile_error!("name the chip, for example: cargo build --release --config chips/ch32v002.toml");
 mod clock;
 // Only for a processor without the instruction, which `m` stands for.

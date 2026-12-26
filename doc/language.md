@@ -208,7 +208,7 @@ less finely gives them in larger steps. On the ESP32-C6, `adc.read` gives 4095 f
 digit: PC4 is `&hC4`, and PD6 is `&hD6`. On an ESP32 they are plain numbers. Which pins and channels each chip has
 stands with [pins and wires](pinmap.md#the-pins-of-the-modules).
 
-The CH32V003, CH32V002, CH32X035, ESP32-C3 and ESP32-C6 cannot make an analogue voltage. There
+The CH32V003, CH32V002, CH32V006, CH32X035, ESP32-C3 and ESP32-C6 cannot make an analogue voltage. There
 `dac.write` switches a pin very fast, and the value sets for how much of the time it is on. A resistor
 and a capacitor behind the pin turn this into a voltage.
 

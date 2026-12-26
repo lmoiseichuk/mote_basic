@@ -5,9 +5,9 @@ A small BASIC for small sensors: the idea of
 and up, modular and updatable over the air.
 
 **Status, December 2026:** the translator works, and so does the emulator, which runs programs on the PC.
-There is [firmware](doc/firmware.md) for the CH32V003, the CH32V002, the CH32X035 and the ESP32-C6, with modules for
+There is [firmware](doc/firmware.md) for the CH32V003, CH32V002, CH32V006, CH32X035 and ESP32-C6, with modules for
 `print`, `sleep`, the ADC, pins, an analogue output and files, so boot can start main and replace it. The tests of the
-language print the same on all four chips as with FreeBASIC. The radio is still to be written.
+language print the same on each of these chips as with FreeBASIC. The radio is still to be written.
 
 ## What it is for
 
@@ -205,7 +205,7 @@ There are also the results of other languages, and of every single program.
 
 **Flash**, in bytes, for the interpreter without device functions:
 
-| | CH32V003 | CH32V002 | CH32X035, ESP32-C6 | Cortex-M0 | Cortex-M3 |
+| | CH32V003 | CH32V002, CH32V006 | CH32X035, ESP32-C6 | Cortex-M0 | Cortex-M3 |
 |---|---|---|---|---|---|
 | small build | 2,030 | 2,002 | 1,884 | 2,016 | 1,750 |
 | fast build | 2,674 | 2,642 | 2,486 | 2,566 | 2,162 |

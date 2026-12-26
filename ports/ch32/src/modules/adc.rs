@@ -3,7 +3,7 @@
 //! The module `adc`: `adc.read(channel)` gives 0 for ground and 4095 for the supply voltage.
 //!
 //! The channels are those of the chip's datasheet. One of them is a fixed voltage of 1.2 V inside the chip. On
-//! the CH32V003 and CH32V002 it has the number 8, so `1200 * 4096 \ adc.read(8)` is the supply voltage in millivolts.
+//! the CH32V003, CH32V002 and CH32V006 it has the number 8, so `1200 * 4096 \ adc.read(8)` is the supply voltage in millivolts.
 //!
 //! The converter takes about a milliamp, and it would go on doing so in deep sleep. So it is on only for the
 //! moment of a reading.

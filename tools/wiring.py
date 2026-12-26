@@ -166,6 +166,7 @@ def probe(*pads):
 
 V003 = dict(top="GND VIN GND VCC C3 C2 C1 C0 D0 A2 A1 D7", bottom="GND VCC C4 C5 C6 C7 D1 D2 D3 D4 D5 D6",
             header="VCC GND NR DIO")
+V006 = V003  # the same board with another chip
 X035 = dict(top="3V3 3V3 GND GND C15 C14 B12 B11 B3 B1 B0 GND", bottom="VBUS VCC GND A0 A1 A2 A3 A4 A5 A6 A7 GND",
             header="3V3 GND DCK DIO")
 C6 = dict(top="5V GND 3V3 20 19 18 15 14 9 8", bottom="TX RX 0 1 2 3 4 5 6 7", header="")
@@ -192,6 +193,10 @@ BENCHES = {
         {"V002.1 PROBE.RX": "x190 y45 x530 y84",
          "PROBE.3V3 V002.4": "x510 y250 x190 y200",
          "PROBE.GND V002.2": "x530 y275 x165 y140"}),
+    "wiring_ch32v006.svg": (
+        [board("V006", "CH32V006", 90, 60, V006),
+         probe(("3V3", 108), ("GND", 134), ("SWDIO", 186), ("RX", 212))],
+        {"V006.D6 PROBE.RX": "y252 x530 y212"}),
     "wiring_ch32x035.svg": (
         [board("X035", "CH32X035", 90, 60, X035),
          probe(("RX", 82), ("3V3", 108), ("GND", 134), ("SWCLK", 160), ("SWDIO", 186)),

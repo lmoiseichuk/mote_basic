@@ -25,6 +25,7 @@ pub struct Chip {
 pub const CHIPS: &[Chip] = &[
     Chip { name: "ch32v002", page_size: 256, size: 0x2000, files_at: 0x2000, is_behind_firmware: true, numbers: 704 },
     Chip { name: "ch32v003", page_size: 64, size: 0x2000, files_at: 0x2000, is_behind_firmware: true, numbers: 320 },
+    Chip { name: "ch32v006", page_size: 256, size: 0xd800, files_at: 0x2000, is_behind_firmware: true, numbers: 1728 },
     Chip { name: "ch32x035", page_size: 256, size: 0xd800, files_at: 0x2000, is_behind_firmware: true, numbers: 4096 },
     Chip {
         name: "esp32c6",
@@ -40,6 +41,11 @@ pub const CHIPS: &[Chip] = &[
 const LEAST: usize = 1024;
 
 impl Chip {
+    /// Whether this chip has the same flash as the other one. Then nothing in the files tells which of them it is.
+    pub fn is_like(self, other: Chip) -> bool {
+        (self.page_size, self.end()) == (other.page_size, other.end())
+    }
+
     /// Where the files end. For most chips this is the end of the flash.
     pub fn end(self) -> usize {
         self.files_at + self.size

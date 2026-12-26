@@ -51,13 +51,17 @@ qingke-rt = { version = "0.7", features = ["v2"] }
 ch32-metapac = { version = "0.1", features = ["ch32v003x4x6", "memory-x", "rt"] }
 qingke-rt = { version = "0.7", features = ["v2"] }
 
+[target.'cfg(chip = "ch32v006")'.dependencies]
+ch32-metapac = { version = "0.1", features = ["ch32v006x8x6", "memory-x", "rt"] }
+qingke-rt = { version = "0.7", features = ["v2"] }
+
 [target.'cfg(chip = "ch32x035")'.dependencies]
 ch32-metapac = { version = "0.1", features = ["ch32x035f8u6", "memory-x", "rt"] }
 qingke-rt = { version = "0.7", features = ["v4"] }
 
 # The names that `chip` can have, so that the compiler finds a wrong one.
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(chip, values("ch32v002", "ch32v003", "ch32x035"))'] }
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(chip, values("ch32v002", "ch32v003", "ch32v006", "ch32x035"))'] }
 
 [profile.release]
 opt-level = "z" # small before fast

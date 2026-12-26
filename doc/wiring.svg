@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 840" width="1340" height="840" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 1260" width="1340" height="1260" font-family="Helvetica, Arial, sans-serif">
 <!-- made by tools/wiring.py from doc/pinmap.md: change the table there, not this file -->
-<rect width="1340" height="840" fill="#f7f7f4"/>
+<rect width="1340" height="1260" fill="#f7f7f4"/>
 <g transform="translate(0 0)"><text x="335.0" y="22" font-size="17" fill="#1f1f1f" text-anchor="middle" font-weight="bold" opacity="1.0">The CH32V003</text><g transform="translate(0 30)">
 <rect x="90" y="60" width="366" height="180" rx="6" fill="#23262b" />
 <rect x="80" y="122" width="62" height="56" rx="8" fill="#c9ccd1" />
@@ -122,7 +122,80 @@
 <g><title>PROBE.SWDIO to V002.8</title><polyline points="570,110 380,110" fill="none" stroke="#f7f7f4" stroke-width="6.5"/><polyline points="570,110 380,110" fill="none" stroke="#2563eb" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="570" cy="110" r="4.5" fill="#2563eb"/><circle cx="380" cy="110" r="4.5" fill="#2563eb"/></g>
 <g><title>V002.1 to PROBE.RX</title><polyline points="220,110 190,110 190,45 530,45 530,84 570,84" fill="none" stroke="#f7f7f4" stroke-width="6.5"/><polyline points="220,110 190,110 190,45 530,45 530,84 570,84" fill="none" stroke="#8b3fc7" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="220" cy="110" r="4.5" fill="#8b3fc7"/><circle cx="570" cy="84" r="4.5" fill="#8b3fc7"/></g>
 </g></g>
-<g transform="translate(0 420)"><text x="335.0" y="22" font-size="17" fill="#1f1f1f" text-anchor="middle" font-weight="bold" opacity="1.0">The CH32X035</text><g transform="translate(0 30)">
+<g transform="translate(0 420)"><text x="335.0" y="22" font-size="17" fill="#1f1f1f" text-anchor="middle" font-weight="bold" opacity="1.0">The CH32V006</text><g transform="translate(0 30)">
+<rect x="90" y="60" width="366" height="180" rx="6" fill="#23262b" />
+<rect x="80" y="122" width="62" height="56" rx="8" fill="#c9ccd1" />
+<rect x="246.0" y="124" width="34" height="34" fill="#0c0d0f" stroke="#6b7078" transform="rotate(45 263.0 141)"/>
+<text x="263.0" y="187" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="1.0">CH32V006</text>
+<circle cx="108" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="108" cy="76" r="3.5" fill="#23262b"/>
+<text x="108" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">GND</text>
+<circle cx="138" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="138" cy="76" r="3.5" fill="#23262b"/>
+<text x="138" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">VIN</text>
+<circle cx="168" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="168" cy="76" r="3.5" fill="#23262b"/>
+<text x="168" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">GND</text>
+<circle cx="198" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="198" cy="76" r="3.5" fill="#23262b"/>
+<text x="198" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">VCC</text>
+<circle cx="228" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="228" cy="76" r="3.5" fill="#23262b"/>
+<text x="228" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">C3</text>
+<circle cx="258" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="258" cy="76" r="3.5" fill="#23262b"/>
+<text x="258" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">C2</text>
+<circle cx="288" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="288" cy="76" r="3.5" fill="#23262b"/>
+<text x="288" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">C1</text>
+<circle cx="318" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="318" cy="76" r="3.5" fill="#23262b"/>
+<text x="318" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">C0</text>
+<circle cx="348" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="348" cy="76" r="3.5" fill="#23262b"/>
+<text x="348" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">D0</text>
+<circle cx="378" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="378" cy="76" r="3.5" fill="#23262b"/>
+<text x="378" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">A2</text>
+<circle cx="408" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="408" cy="76" r="3.5" fill="#23262b"/>
+<text x="408" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">A1</text>
+<circle cx="438" cy="76" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="438" cy="76" r="3.5" fill="#23262b"/>
+<text x="438" y="100" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">D7</text>
+<circle cx="108" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="108" cy="224" r="3.5" fill="#23262b"/>
+<text x="108" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">GND</text>
+<circle cx="138" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="138" cy="224" r="3.5" fill="#23262b"/>
+<text x="138" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">VCC</text>
+<circle cx="168" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="168" cy="224" r="3.5" fill="#23262b"/>
+<text x="168" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">C4</text>
+<circle cx="198" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="198" cy="224" r="3.5" fill="#23262b"/>
+<text x="198" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">C5</text>
+<circle cx="228" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="228" cy="224" r="3.5" fill="#23262b"/>
+<text x="228" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">C6</text>
+<circle cx="258" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="258" cy="224" r="3.5" fill="#23262b"/>
+<text x="258" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">C7</text>
+<circle cx="288" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="288" cy="224" r="3.5" fill="#23262b"/>
+<text x="288" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">D1</text>
+<circle cx="318" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="318" cy="224" r="3.5" fill="#23262b"/>
+<text x="318" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">D2</text>
+<circle cx="348" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="348" cy="224" r="3.5" fill="#23262b"/>
+<text x="348" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">D3</text>
+<circle cx="378" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="378" cy="224" r="3.5" fill="#23262b"/>
+<text x="378" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">D4</text>
+<circle cx="408" cy="224" r="8" fill="#e0b64c" opacity="0.45"/><circle cx="408" cy="224" r="3.5" fill="#23262b"/>
+<text x="408" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="0.45">D5</text>
+<circle cx="438" cy="224" r="8" fill="#e0b64c" opacity="1.0"/><circle cx="438" cy="224" r="3.5" fill="#23262b"/>
+<text x="438" y="207" font-size="11" fill="#ffffff" text-anchor="middle" font-weight="bold" opacity="1.0">D6</text>
+<line x1="438" y1="108" x2="478" y2="108" stroke="#e0b64c" stroke-width="5" opacity="1.0"/>
+<text x="432" y="112" font-size="11" fill="#ffffff" text-anchor="end" font-weight="bold" opacity="1.0">VCC</text>
+<line x1="438" y1="134" x2="478" y2="134" stroke="#e0b64c" stroke-width="5" opacity="1.0"/>
+<text x="432" y="138" font-size="11" fill="#ffffff" text-anchor="end" font-weight="bold" opacity="1.0">GND</text>
+<line x1="438" y1="160" x2="478" y2="160" stroke="#e0b64c" stroke-width="5" opacity="0.45"/>
+<text x="432" y="164" font-size="11" fill="#ffffff" text-anchor="end" font-weight="bold" opacity="0.45">NR</text>
+<line x1="438" y1="186" x2="478" y2="186" stroke="#e0b64c" stroke-width="5" opacity="1.0"/>
+<text x="432" y="190" font-size="11" fill="#ffffff" text-anchor="end" font-weight="bold" opacity="1.0">DIO</text>
+<rect x="450" y="96" width="12" height="102" rx="2" fill="#0c0d0f" />
+<rect x="570" y="66" width="80" height="160" rx="6" fill="#46566a" />
+<text x="610.0" y="58" font-size="13" fill="#1f1f1f" text-anchor="middle" font-weight="bold" opacity="1.0">WCH-LinkE</text>
+<text x="580" y="112" font-size="12" fill="#ffffff" text-anchor="start" font-weight="bold" opacity="1.0">3V3</text>
+<text x="580" y="138" font-size="12" fill="#ffffff" text-anchor="start" font-weight="bold" opacity="1.0">GND</text>
+<text x="580" y="190" font-size="12" fill="#ffffff" text-anchor="start" font-weight="bold" opacity="1.0">SWDIO</text>
+<text x="580" y="216" font-size="12" fill="#ffffff" text-anchor="start" font-weight="bold" opacity="1.0">RX</text>
+<g><title>PROBE.3V3 to V006.VCC</title><polyline points="570,108 478,108" fill="none" stroke="#f7f7f4" stroke-width="6.5"/><polyline points="570,108 478,108" fill="none" stroke="#d62828" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="570" cy="108" r="4.5" fill="#d62828"/><circle cx="478" cy="108" r="4.5" fill="#d62828"/></g>
+<g><title>PROBE.GND to V006.GND</title><polyline points="570,134 478,134" fill="none" stroke="#f7f7f4" stroke-width="6.5"/><polyline points="570,134 478,134" fill="none" stroke="#1f1f1f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="570" cy="134" r="4.5" fill="#1f1f1f"/><circle cx="478" cy="134" r="4.5" fill="#1f1f1f"/></g>
+<g><title>PROBE.SWDIO to V006.DIO</title><polyline points="570,186 478,186" fill="none" stroke="#f7f7f4" stroke-width="6.5"/><polyline points="570,186 478,186" fill="none" stroke="#2563eb" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="570" cy="186" r="4.5" fill="#2563eb"/><circle cx="478" cy="186" r="4.5" fill="#2563eb"/></g>
+<g><title>V006.D6 to PROBE.RX</title><polyline points="438,224 438,252 530,252 530,212 570,212" fill="none" stroke="#f7f7f4" stroke-width="6.5"/><polyline points="438,224 438,252 530,252 530,212 570,212" fill="none" stroke="#8b3fc7" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="438" cy="224" r="4.5" fill="#8b3fc7"/><circle cx="570" cy="212" r="4.5" fill="#8b3fc7"/></g>
+</g></g>
+<g transform="translate(670 420)"><text x="335.0" y="22" font-size="17" fill="#1f1f1f" text-anchor="middle" font-weight="bold" opacity="1.0">The CH32X035</text><g transform="translate(0 30)">
 <rect x="90" y="60" width="366" height="180" rx="6" fill="#23262b" />
 <rect x="80" y="122" width="62" height="56" rx="8" fill="#c9ccd1" />
 <rect x="246.0" y="124" width="34" height="34" fill="#0c0d0f" stroke="#6b7078" transform="rotate(45 263.0 141)"/>
@@ -214,7 +287,7 @@
 <g><title>C1.+ to X035.A1</title><polyline points="228,320 228,224" fill="none" stroke="#f7f7f4" stroke-width="6.5"/><polyline points="228,320 228,224" fill="none" stroke="#2a9d4a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="228" cy="320" r="4.5" fill="#2a9d4a"/><circle cx="228" cy="224" r="4.5" fill="#2a9d4a"/></g>
 <g><title>C1.- to X035.GND</title><polyline points="148,320 125,320 125,262 168,262 168,224" fill="none" stroke="#f7f7f4" stroke-width="6.5"/><polyline points="148,320 125,320 125,262 168,262 168,224" fill="none" stroke="#1f1f1f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="148" cy="320" r="4.5" fill="#1f1f1f"/><circle cx="168" cy="224" r="4.5" fill="#1f1f1f"/></g>
 </g></g>
-<g transform="translate(670 420)"><text x="335.0" y="22" font-size="17" fill="#1f1f1f" text-anchor="middle" font-weight="bold" opacity="1.0">The ESP32-C6</text><g transform="translate(0 30)">
+<g transform="translate(0 840)"><text x="335.0" y="22" font-size="17" fill="#1f1f1f" text-anchor="middle" font-weight="bold" opacity="1.0">The ESP32-C6</text><g transform="translate(0 30)">
 <rect x="190" y="60" width="306" height="180" rx="6" fill="#23262b" />
 <rect x="180" y="122" width="62" height="56" rx="8" fill="#c9ccd1" />
 <rect x="316.0" y="124" width="34" height="34" fill="#0c0d0f" stroke="#6b7078" transform="rotate(45 333.0 141)"/>

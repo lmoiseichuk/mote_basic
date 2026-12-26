@@ -307,7 +307,7 @@ This bytecode works with a stack and not with registers, because that makes it s
   measurement of [`plant.bas`](../examples/plant.bas) takes 56 instructions, about one and a half
   milliseconds on a CH32V002 at 8 MHz, and then it sleeps for an hour.
 - **Whatever has to be fast is native,** behind a device function.
-- **Registers would not be faster on the smallest chips.** A CH32V003 or CH32V002 has 16 of them, and the
+- **Registers would not be faster on the small chips.** A CH32V003, CH32V002 or CH32V006 has 16 of them, and the
   interpreter needs them itself. So a program's registers would lie in RAM, just as its stack does.
 
 `total = total + x` takes two instructions and two bytes here: *load x*, *add to total*. With registers it would be

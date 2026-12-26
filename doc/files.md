@@ -103,6 +103,7 @@ $ tools/linux64/mote chips
 chip      bytes for a program  bytes of flash  in a page  files at most
 ch32v002                 2816           16384        256             20
 ch32v003                 1280           16384         64              4
+ch32v006                 6912           63488        256             20
 ch32x035                16384           63488        256             20
 esp32c6                131072         3670016       4096            255
 ```
@@ -118,7 +119,9 @@ esp32c6                131072         3670016       4096            255
 - **The memory is what `mote run plant.bas --chip ch32v003` gives to a program.** One that needs more does not start, just
   as on the sensor.
 
-`mote files` and `mote run sensor.files` need no `--chip` for a file that exists: its list tells the size of a page.
+`mote files` and `mote run sensor.files` need no `--chip` for a file that exists: its list tells the size of a page. Only the
+CH32V006 and the CH32X035 look the same there. A program then gets the memory of the CH32V006, the smaller one, and
+`mote run sensor.files --chip ch32x035` gives it all that the other chip has.
 
 ## One way to change anything
 

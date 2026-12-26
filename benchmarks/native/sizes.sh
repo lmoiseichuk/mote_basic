@@ -59,7 +59,7 @@ row() { # name, numbers: one line of the table, with a comma in 1,000
   echo "| $name |$cells" | sed -E 's/([0-9])([0-9]{3}) /\1,\2 /g'
 }
 {
-  echo "| in bytes | lines | as text | bytecode | native, CH32V003 | CH32V002 | CH32X035, ESP32-C6 |"
+  echo "| in bytes | lines | as text | bytecode | native, CH32V003 | CH32V002, CH32V006 | CH32X035, ESP32-C6 |"
   echo "|---|---|---|---|---|---|---|"
   for source in "${programs[@]}"; do
     name=$(basename "$source" .bas)

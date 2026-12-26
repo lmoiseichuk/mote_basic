@@ -4,7 +4,7 @@
 
 use mote_emulator::board::{Board, Style};
 use mote_emulator::change::change;
-use mote_emulator::files::{empty, list, most, recognise, with_wishes};
+use mote_emulator::files::{chip_by_name, empty, list, most, recognise, with_wishes};
 use mote_emulator::flash::{Chip, Memory, CHIPS};
 use mote_emulator::image::{together, used, with_chip};
 use mote_emulator::run::{run_files, Limits, Stop};
@@ -18,6 +18,11 @@ use mote_translator::translate;
 use std::collections::BTreeMap;
 
 const CELLS: usize = 1024;
+
+/// The chip with this name.
+fn named(name: &str) -> Chip {
+    chip_by_name(name).unwrap()
+}
 
 /// Random numbers without a library, as in `random_programs.rs`.
 struct Random(u32);
@@ -165,7 +170,7 @@ fn failures(chip: Chip, programs: &[Vec<u8>], boot: &[u8]) {
 /// What a superblock is made of, byte by byte.
 #[test]
 fn the_bytes_of_a_superblock() {
-    let chip = CHIPS[1];
+    let chip = named("ch32v003");
     let mut files = Files::new(with_boot(chip, &program("sleep 60")), CELLS);
     assert!(files.create(name(b"data"), 20));
     assert!(files.write(name(b"data"), 1, 0x1234_5678));
@@ -206,7 +211,7 @@ data               5      2           8  numbers 0 305419896
 /// With large pages the list has the whole page, and longer entries.
 #[test]
 fn the_bytes_of_a_large_superblock() {
-    let chip = CHIPS[3];
+    let chip = named("esp32c6");
     let mut files = Files::new(with_boot(chip, &program("sleep 60")), CELLS);
     // 300,000 numbers are 1,200,000 bytes, so 293 pages. The next file begins behind them, in page 296.
     assert!(files.save(name(b"data"), 0, &vec![5; 1_200_000]));
@@ -237,7 +242,7 @@ fn the_bytes_of_a_large_superblock() {
 /// The same firmware can be on a flash of any size, and the files get all that is there.
 #[test]
 fn every_size_of_an_esp32() {
-    let chip = CHIPS[3];
+    let chip = named("esp32c6");
     for (code, megabytes) in [1_usize, 2, 4, 8, 16].into_iter().enumerate() {
         // What espflash writes in front of the boot loader.
         let mut firmware = vec![0xff; 0x2_0000];
@@ -401,12 +406,12 @@ fn without_boot() {
 /// Which program comes next: the same question with files and with one program alone.
 #[test]
 fn one_program_alone_is_main() {
-    let mut files = Files::new(Memory::new(CHIPS[1]), CELLS);
+    let mut files = Files::new(Memory::new(named("ch32v003")), CELLS);
     assert!(files.save(name(b"main"), 0, &program("print 5")));
     let mut with_files = Programs::new(files);
     let mut alone = Programs::new(OnlyMain);
     // It starts, and when it has ended there is nothing more to do.
-    assert_eq!((with_files.next_place(), with_files.next_place()), (Some(2 * CHIPS[1].page_size), None));
+    assert_eq!((with_files.next_place(), with_files.next_place()), (Some(2 * named("ch32v003").page_size), None));
     assert_eq!((alone.next_place(), alone.next_place()), (Some(0), None));
     // With files it can ask for itself, and then it gets one more turn at the end.
     assert!(with_files.store.run(name(b"main")) && !with_files.store.run(name(b"boot")));
@@ -424,7 +429,7 @@ fn one_program_alone_is_main() {
 #[test]
 fn a_worn_out_superblock() {
     for page in [0, 1] {
-        let mut files = Files::new(with_boot(CHIPS[1], &program("sleep 60")), CELLS);
+        let mut files = Files::new(with_boot(named("ch32v003"), &program("sleep 60")), CELLS);
         assert!(files.create(name(b"log"), 3) && files.write(name(b"log"), 0, 77));
         assert!(files.create(name(b"data"), 3) && files.write(name(b"data"), 0, 5));
         let mut flash = files.into_flash();
@@ -445,7 +450,7 @@ fn a_worn_out_superblock() {
 fn a_running_program_stays() {
     let main = program("do : sleep 5 : loop");
     let other = program("do : sleep 6 : loop");
-    let mut files = Files::new(with_boot(CHIPS[0], &program("sleep 60")), CELLS);
+    let mut files = Files::new(with_boot(named("ch32v002"), &program("sleep 60")), CELLS);
     assert_eq!(files.start(), files.find(name(b"boot")).first_page() * 256);
     assert!(!files.run(name(b"main")) && !files.is_next());
     assert!(files.save(name(b"main"), 0, &main));
@@ -477,9 +482,9 @@ fn any_bytes() {
     let mut random = Random(99);
     let programs = [program("sleep 5"), program("print 1 : sleep 5")];
     // Small pages, and sometimes large ones with less flash, because there are so many bytes in it.
-    let large = CHIPS[3].with_size(0x8_0000).unwrap();
+    let large = named("esp32c6").with_size(0x8_0000).unwrap();
     for round in 0..400 {
-        let chip = if round % 8 == 7 { large } else { CHIPS[round % 2] };
+        let chip = if round % 8 == 7 { large } else { [named("ch32v002"), named("ch32v003")][round % 2] };
         let entry_length = if chip == large { 16 } else { 12 };
         let mut bytes: Vec<u8> = (0..chip.size).map(|_| random.below(256) as u8).collect();
         // Most of them have a superblock with any entries and the right checksum.
@@ -605,7 +610,8 @@ fn the_first_flash() {
                 assert_eq!(image[files_at..], files.flash().bytes()[..4 * chip.page_size]);
                 // The whole flash, as the sensor sees it.
                 let flash = with_nothing(&image, chip.end())[files_at..].to_vec();
-                assert_eq!(recognise(&flash).unwrap().chip, chip);
+                let recognised = recognise(&flash).unwrap().chip;
+                assert!(recognised.is_like(chip) && recognised.numbers <= chip.numbers, "{}", chip.name);
             }
         }
         // A firmware without files has one program in the same place, and nothing else is there.
@@ -676,7 +682,7 @@ fn the_chips_are_as_in_their_firmware() {
             continue;
         }
         let mut text = read(format!("ch32/src/chips/{}.rs", chip.name));
-        // Two of them have a file in common.
+        // Three of them have a file in common.
         if text.contains("mod ch32v00x;") {
             text.push_str(&read(String::from("ch32/src/chips/ch32v00x.rs")));
         }
@@ -722,6 +728,15 @@ fn a_program_has_the_memory_of_its_chip() {
         assert!(mote(&["files", &path(chip), "--chip", chip, &boot, &main]).0);
         let (is_good, text) = mote(&["run", &path(chip)]);
         assert!(is_good && text.contains("|  7") == prints_it, "{chip}: {text}");
+    }
+    // Two chips have the same flash. Without `--chip` the program gets the memory of the smaller one.
+    std::fs::write(path("larger.bas"), "dim list(1999) : list(1999) = 7 : print list(1999)").unwrap();
+    let (boot, main) = (format!("boot={}", path("boot.bas")), format!("main={}", path("larger.bas")));
+    let (is_good, text) = mote(&["files", &path("both"), "--chip", "ch32x035", &boot, &main]);
+    assert!(is_good && text.starts_with("ch32v006 or ch32x035: 216 pages of 256 bytes\n"), "{text}");
+    for (options, prints_it) in [(&[][..], false), (&["--chip", "ch32v006"], false), (&["--chip", "ch32x035"], true)] {
+        let (is_good, text) = mote(&[&["run", &path("both")], options].concat());
+        assert!(is_good && text.contains("|  7") == prints_it, "{options:?}: {text}");
     }
     std::fs::remove_dir_all(&folder).unwrap();
 }

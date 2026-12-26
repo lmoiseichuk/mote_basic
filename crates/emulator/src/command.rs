@@ -42,7 +42,8 @@ Without readings a function is missing, and the program gets its stub.
 Options for run:
   --sleeps 10            stop after so many `sleep`s; 10 is the usual number
   --seconds 3600         stop after so many seconds on its clock instead
-  --chip ch32v003        only as much memory as this chip has; a sensor.files knows its chip
+  --chip ch32v003        only as much memory as this chip has; a sensor.files knows its chip, but a ch32x035 looks like
+                         a ch32v006 there
   --memory 4096          or so many bytes of memory for the program
   --plain                no times, only what the program does
   --names names.txt      the names that go over the radio, for a file that does not have them

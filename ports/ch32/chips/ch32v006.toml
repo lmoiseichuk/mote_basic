@@ -1,0 +1,8 @@
+# The CH32V006: 62 KB of flash and 8 KB of RAM.
+#   cargo build --release --config chips/ch32v006.toml --features time,print_serial,adc
+[build]
+target = "riscv32e-unknown-none-elf"
+
+[target.riscv32e-unknown-none-elf]
+# The same processor as in the CH32V002. The names are explained in ch32v002.toml.
+rustflags = ['--cfg=chip="ch32v006"', "-C", "target-feature=+c,+zmmul,+relax"]

@@ -5,7 +5,7 @@ There is one firmware for each family of chips:
 
 | folder | chips |
 |---|---|
-| [`ports/ch32`](../ports/ch32) | CH32V003, CH32V002 and CH32X035 |
+| [`ports/ch32`](../ports/ch32) | CH32V003, CH32V002, CH32V006 and CH32X035 |
 | [`ports/esp32c6`](../ports/esp32c6) | ESP32-C6 |
 
 ## The core
@@ -23,10 +23,10 @@ So a module can be added, replaced or left out, and neither the core nor any pro
 
 What each chip has for a program:
 
-| for a program | CH32V003 | CH32V002 | CH32X035 | ESP32-C6 |
-|---|---|---|---|---|
-| numbers in the RAM | 320 | 704 | 4,096 | 32,768 |
-| flash in bytes | 16,384 | 16,384 | 63,488 | 3,670,016 of 4 MB |
+| for a program | CH32V003 | CH32V002 | CH32V006 | CH32X035 | ESP32-C6 |
+|---|---|---|---|---|---|
+| numbers in the RAM | 320 | 704 | 1,728 | 4,096 | 32,768 |
+| flash in bytes | 16,384 | 16,384 | 63,488 | 63,488 | 3,670,016 of 4 MB |
 
 On the CH32 chips the program, or all files, have what the firmware leaves of the flash. They begin with the next page
 behind it. On the ESP32-C6 the first 512 KB are for the native part, and everything behind them is for programs and files,
@@ -53,18 +53,18 @@ firmware has one of them. A program does not know which.
 The CH32 chips have little flash, so every byte counts there. This is what [`sizes.sh`](../ports/ch32/sizes.sh)
 measures: the core, what a single module adds to it, and a firmware with all of them.
 
-| bytes of flash | CH32V003 | CH32V002 | CH32X035 |
-|---|---|---|---|
-| the core | 2,628 | 2,608 | 2,588 |
-| `adc` | 316 | 228 | 236 |
-| `dac` | 176 | 192 | 176 |
-| `files` | 2,608 | 2,620 | 2,580 |
-| `pin` | 512 | 512 | 560 |
-| `print_memory` | 440 | 424 | 404 |
-| `print_serial` | 536 | 520 | 468 |
-| `time` | 568 | 592 | 380 |
-| all but `print_memory` | 6,980 | 6,916 | 6,680 |
-| the same, built for speed | 8,144 | 8,092 | 7,816 |
+| bytes of flash | CH32V003 | CH32V002 | CH32V006 | CH32X035 |
+|---|---|---|---|---|
+| the core | 2,628 | 2,608 | 2,612 | 2,588 |
+| `adc` | 316 | 228 | 228 | 236 |
+| `dac` | 176 | 192 | 192 | 176 |
+| `files` | 2,608 | 2,620 | 2,620 | 2,580 |
+| `pin` | 512 | 512 | 532 | 560 |
+| `print_memory` | 440 | 424 | 424 | 404 |
+| `print_serial` | 536 | 520 | 520 | 468 |
+| `time` | 568 | 592 | 592 | 380 |
+| all but `print_memory` | 6,980 | 6,916 | 6,940 | 6,680 |
+| the same, built for speed | 8,144 | 8,092 | 8,124 | 7,816 |
 
 Together the modules need less than each for itself, because they share some code. On the ESP32-C6 the core has
 18 KB and a firmware with all modules 36 KB, nearly all of it for the chip itself. That is little there, with 4 MB of
@@ -82,7 +82,7 @@ On the ESP32-C6, 4095 stands for 3.3 volts, however high the supply is.
 
 **`sleep` is as exact as the processor's clock.** That of the CH32 chips may be wrong by 2 %, as their datasheets say.
 On the ones that were tried, 20 seconds took 19.8 on the CH32V003, 20.2 on the CH32V002 and 19.9 on the CH32X035. The
-CH32X035 takes about half a milliamp in deep sleep, many times as much as the other two, so it is not a chip for
+CH32X035 takes about half a milliamp in deep sleep, many times as much as the others, so it is not a chip for
 batteries. The ESP32-C6 cannot sleep without cutting its USB cable off. While a computer is connected, `sleep` only
 waits there.
 
@@ -170,7 +170,8 @@ compiler says what:
 
 1. **`chips/<name>.toml`** says what kind of processor it is.
 2. **`src/chips/<name>.rs`** says what the chip has, and where. [`ch32v002.rs`](../ports/ch32/src/chips/ch32v002.rs)
-   explains the names in it.
+   explains the names in it. What several chips have in common stands in a file beside them, as
+   [`ch32v002_v006.rs`](../ports/ch32/src/chips/ch32v002_v006.rs) does.
 3. **`Cargo.toml` and `main.rs`** get the chip's name where the others stand.
 4. **[`flash.rs`](../crates/emulator/src/flash.rs)** of the PC's command gets a line with its flash, its pages and its memory.
    That is what `--chip` chooses.

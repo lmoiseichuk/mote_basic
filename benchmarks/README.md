@@ -79,7 +79,7 @@ multiplying and dividing: a firmware has them once. [`native/sizes.sh`](native/s
 the table. The bytecode itself is in the folder [`bytecode`](bytecode) beside the programs, with a listing that says what every
 byte does.
 
-| in bytes | lines | as text | bytecode | native, CH32V003 | CH32V002 | CH32X035, ESP32-C6 |
+| in bytes | lines | as text | bytecode | native, CH32V003 | CH32V002, CH32V006 | CH32X035, ESP32-C6 |
 |---|---|---|---|---|---|---|
 | `fib` | 7 | 154 | 41 | 80 | 90 | 94 |
 | `list_build` | 12 | 226 | 45 | 62 | 62 | 62 |

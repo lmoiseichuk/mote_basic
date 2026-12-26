@@ -7,7 +7,7 @@ that are printed on the boards. The drawings are made from the tables: change a 
 
 ![Every board with its wires](wiring.svg)
 
-*The four boards from above, each with its own probe or cable.*
+*The boards from above, each with its own probe or cable.*
 
 Colours: red for the supply, black for ground, blue for the probe's data, yellow for its clock, purple for `print`,
 orange for what `dac` sends, green for what `adc` reads, grey for a USB cable.
@@ -18,6 +18,7 @@ orange for what `dac` sends, green for what `adc` reads, grey for a USB cable.
 |---|---|
 | V003 | WeAct board with a CH32V003F4U6 |
 | V002 | CH32V002J4M6, a chip with 8 pins, on an adapter |
+| V006 | WeAct board with a CH32V006F8U6 |
 | X035 | WeAct board with a CH32X035F8U6 |
 | C6 | SuperMini board with an ESP32-C6FH4 |
 | PROBE | WCH-LinkE, which programs the CH32 chips. It also feeds them, and is a serial port for the computer |
@@ -27,13 +28,13 @@ orange for what `dac` sends, green for what `adc` reads, grey for a USB cable.
 
 ## The pins of the modules
 
-| in BASIC | CH32V003 | CH32V002 | CH32X035 | ESP32-C6 |
-|---|---|---|---|---|
-| `adc.read` | 0 to 7: A2, A1, C4, D2, D3, D5, D6, D4 | 0 to 7: A2, A1, C4, D2, D3, D5, D6, D4 | 0 to 7: A0 to A7. 8, 9: B0, B1. 10 to 13: C0 to C3 | 0 to 6: the pins 0 to 6 |
-| `adc.read` of 1.2 volts inside the chip | 8 | 8 | 15 | |
-| `dac.write 0, value` | C4 | A2 | A2 | 2 |
-| `pin.read`, `pin.write` | all but D1, the probe's wire | all but D1, the probe's wire | all but C18 and C19, the probe's wires | 0 to 11 and 14 to 23. 12 and 13 are the USB cable |
-| `print` | D6 | D6 | B0 | the USB cable |
+| in BASIC | CH32V003 | CH32V002 | CH32V006 | CH32X035 | ESP32-C6 |
+|---|---|---|---|---|---|
+| `adc.read` | 0 to 7: A2, A1, C4, D2, D3, D5, D6, D4 | 0 to 7: A2, A1, C4, D2, D3, D5, D6, D4 | 0 to 7: A2, A1, C4, D2, D3, D5, D6, D4 | 0 to 7: A0 to A7. 8, 9: B0, B1. 10 to 13: C0 to C3 | 0 to 6: the pins 0 to 6 |
+| `adc.read` of 1.2 volts inside the chip | 8 | 8 | 8 | 15 | |
+| `dac.write 0, value` | C4 | A2 | A2 | A2 | 2 |
+| `pin.read`, `pin.write` | all but D1, the probe's wire | all but D1, the probe's wire | all but D1, the probe's wire | all but C18 and C19, the probe's wires | 0 to 11 and 14 to 23. 12 and 13 are the USB cable |
+| `print` | D6 | D6 | D6 | B0 | the USB cable |
 
 C4 is short for PC4, the pin that BASIC calls `&hC4`. On the ESP32-C6 the pins are plain numbers, from
 `pin.read(0)` on.
@@ -78,6 +79,22 @@ sends with one of them at most. `dac` needs no parts here to be tried: its pin A
 | PROBE.GND | V002.2 | black | VSS |
 | PROBE.SWDIO | V002.8 | blue | PD1 |
 | V002.1 | PROBE.RX | purple | PD6, 115,200 baud. Not needed with `print_memory` |
+
+## The CH32V006
+
+![The CH32V006 with its wires](wiring_ch32v006.svg)
+
+*The same board as that of the CH32V003, with this chip on it.*
+
+`dac` needs no parts here to be tried, as on the CH32V002: its pin A2 is also channel 0 of `adc`. Inside this case PA4 and
+PD7 are joined, and the board calls them D7. A program sends with one of them at most.
+
+| from | to | colour | note |
+|---|---|---|---|
+| PROBE.3V3 | V006.VCC | red | the pins at the right edge |
+| PROBE.GND | V006.GND | black | the pins at the right edge |
+| PROBE.SWDIO | V006.DIO | blue | the pins at the right edge |
+| V006.D6 | PROBE.RX | purple | 115,200 baud. Not needed with `print_memory` |
 
 ## The CH32X035
 
