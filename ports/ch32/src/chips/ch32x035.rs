@@ -3,7 +3,7 @@
 //! The CH32X035: 62 KB of flash and 20 KB of RAM. What the names mean is explained in ch32v002.rs.
 //!
 //! Its deep sleep takes about half a milliamp with the wake-up unit, thirty times as much as that of the CH32V002.
-//! So it is a chip for devices with a cable, or for the workbench.
+//! So it is a chip for devices with a solar cell, a large battery or a cable.
 
 use ch32_metapac::common::{Reg, RW};
 use ch32_metapac::gpio::regs::{Cfghr, Cfglr, Cfgxr};
