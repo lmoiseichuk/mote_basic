@@ -8,6 +8,7 @@ pub use ch32v00x::*;
 use ch32_metapac::RCC;
 
 pub const NUMBERS: usize = 320;
+pub const FLASH_LENGTH: usize = 0x4000;
 pub const PAGE_SIZE: usize = 64;
 
 #[cfg(feature = "print_memory")]

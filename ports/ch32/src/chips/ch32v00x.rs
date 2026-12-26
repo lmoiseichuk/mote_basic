@@ -1,6 +1,6 @@
 //! mote_basic project, Copyright (c) 2026 Leonid Moiseichuk under MIT License
 //!
-//! What the CH32V002 and the CH32V003 have in common.
+//! What the CH32V002, the CH32V003 and the CH32V006 have in common.
 
 use ch32_metapac::common::{Reg, RW};
 use ch32_metapac::gpio::regs::Cfglr;
@@ -8,9 +8,6 @@ use ch32_metapac::gpio::vals::Mode;
 use ch32_metapac::gpio::Gpio;
 use ch32_metapac::rcc::vals::{Hpre, Sw};
 use ch32_metapac::{GPIOA, GPIOC, GPIOD, RCC};
-
-/// Both have 16 KB of flash. What the firmware leaves of it belongs to the programs.
-pub const FLASH_LENGTH: usize = 0x4000;
 
 /// How a pin is set that sends. The speed says how fast its voltage changes, and this one is fast enough for
 /// everything here.
