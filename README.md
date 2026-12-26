@@ -20,6 +20,25 @@ flash that report through a serial radio module, such as the HC-11, HC-12, HC-14
 A program is written in BASIC, translated on the PC into dense bytecode and sent to the sensor by
 radio. The sensor runs it in place, from its flash. The native firmware underneath stays as it was.
 
+This is the room that each chip has, with all modules in its firmware:
+
+| room on the chip | flash for files | a program that can be updated | memory for its numbers | good for |
+|---|---|---|---|---|
+| CH32V003 | 9 KB | up to 4.5 KB | 1.25 KB | a simple sensor with a battery |
+| CH32V002 | 8.5 KB | up to 4.25 KB | 2.75 KB | the same, with more numbers |
+| CH32V006 | 54.5 KB | up to 27.25 KB | 6.75 KB | a sensor with a battery that will learn more later |
+| CH32X035 | 54.75 KB | up to 27.25 KB | 16 KB | the same, with a solar cell or a large battery |
+| ESP32-C6 | 3,576 KB | up to 64 KB | 128 KB | more than most sensors need |
+
+- **An update needs room for two programs,** because the old one stays [until the new one is
+  complete](doc/files.md#one-way-to-change-anything). So a program can have half of the flash for files, if there are no
+  others. The bytecode has a limit too, 64 KB.
+- **That is much BASIC:** the plant sensor below has 34 bytes.
+- **The radio will take some of it.** That module is still to be written. A module that a sensor does not need can be
+  left out, and then its flash is free for files.
+- **The CH32X035 takes about half a milliamp in deep sleep,** many times as much as the other CH32 chips. That is 12 mAh
+  a day, so 3,000 mAh are enough for about eight months of sleep.
+
 The ESP32-C3 and ESP32-C6 are the upper end. Chips of that size and above have better choices, such
 as [MicroPython](https://github.com/micropython/micropython) or
 [wren-rs](https://github.com/lmoiseichuk/wren-rs). The small ones do not: MicroPython needs at least

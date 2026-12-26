@@ -10,7 +10,7 @@ use mote_emulator::run::{run, Limits};
 use mote_machine::function::{Argument, FUNCTIONS};
 use mote_machine::instruction as code;
 use mote_machine::program::{self, Program};
-use mote_modules::files::Flash;
+use mote_modules::files::{Flash, SUPERBLOCKS};
 use mote_translator::translate;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -318,6 +318,35 @@ fn the_firmware_page_has_all_chips() {
         let source = std::fs::read_to_string(source).unwrap().replace('_', "");
         let wanted = format!("const NUMBERS: usize = {};", rows[1][column].replace(',', ""));
         assert!(source.contains(&wanted), "{chip}: {wanted}");
+    }
+}
+
+/// How much room each chip has, calculated again from the size of its firmware and its pages.
+#[test]
+fn the_readme_has_the_room_on_every_chip() {
+    let rows = table(README, "room on the chip");
+    assert_eq!(rows.len() - 1, CHIPS.len());
+    let firmware = table(FIRMWARE, "bytes of flash");
+    let all_modules = firmware.iter().find(|row| row[0].starts_with("all but")).unwrap();
+    // 9,216 bytes are `9 KB`, and 8,704 are `8.5 KB`.
+    let bytes = |cell: &str| {
+        let number = cell.trim_start_matches("up to ").trim_end_matches(" KB").replace(',', "");
+        (number.parse::<f64>().unwrap() * 1024.0) as usize
+    };
+    for row in &rows[1..] {
+        let chip = CHIPS.iter().find(|chip| chip.name == row[0].to_lowercase().replace('-', "")).unwrap();
+        // On a CH32 the files begin with the next page behind the firmware.
+        let pages = match firmware[0].iter().position(|name| *name == row[0]) {
+            Some(column) => {
+                let firmware = all_modules[column].replace(',', "").parse::<usize>().unwrap();
+                (chip.end() - firmware) / chip.page_size
+            }
+            None => chip.size / chip.page_size,
+        } - SUPERBLOCKS;
+        assert_eq!(bytes(row[1]), pages * chip.page_size, "{}: flash for files", row[0]);
+        let half = pages / 2 * chip.page_size;
+        assert_eq!(bytes(row[2]), half.min(0x10000), "{}: a program", row[0]);
+        assert_eq!(bytes(row[3]), chip.numbers * 4, "{}: memory", row[0]);
     }
 }
 
