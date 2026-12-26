@@ -57,10 +57,20 @@ takes 1.4 to 1.6 times as long.
 
 - **With the same clock the chips are close together:** an instruction takes about 100 clock cycles on the CH32X035 and
   the ESP32-C6, and about 135 on the other three.
-- **At 48 MHz a CH32 chip waits for its flash,** the CH32V003 one cycle at a time and the others two. So the CH32V003 is
-  4.5 times as fast as at 8 MHz, the CH32V002 and the CH32V006 3.1 times, and the CH32X035 only twice.
+- **At 48 MHz a CH32 chip waits for its flash,** as the next table shows. At 8 MHz none of them has to wait.
 - **The firmware runs a CH32 chip at 8 MHz.** 48 MHz was only tried for this table, and so were 10 and 40 MHz on the
   ESP32-C6.
+
+| clock cycles that the chip waits for its flash | CH32V003 | CH32V002, CH32V006 | CH32X035 |
+|---|---|---|---|
+| none | up to 24 MHz | up to 15 MHz | up to 12 MHz |
+| 1 | up to 48 MHz | up to 24 MHz | up to 24 MHz |
+| 2 | | up to 48 MHz | |
+| 3 | | | up to 48 MHz |
+| how much faster BASIC is at 48 MHz than at 8 MHz | 4.5 times | 3.1 times | 2.0 times |
+
+The cycles are from the manuals, and the last line is measured. In the register of the CH32X035 the three cycles have
+the number 2, the same as the two cycles of the CH32V002 and the CH32V006.
 
 A chip with less memory needs other constants in two of the programs. A smaller list is filled more often, so the work
 stays the same. Smaller trees are less work.

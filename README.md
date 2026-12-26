@@ -235,7 +235,7 @@ The plant sensor needs 20.
 | ESP32-C6 | 40 MHz | | 388 to 417 |
 | ESP32-C6 | 160 MHz | | 1,514 to 1,630 |
 
-At 48 MHz the CH32 chips wait for their flash, so six times the clock gives only
+At 48 MHz the CH32 chips [wait for their flash](benchmarks/README.md#on-each-chip), so six times the clock gives only
 2.0 to 4.7 times the speed. Native code is much faster: 24 to 156 times in the four benchmarks, compared with the fast
 build. A sensor that sleeps most of its life does not notice: the plant sensor runs 56 instructions an hour, about one
 and a half milliseconds on a CH32V002 at 8 MHz.
