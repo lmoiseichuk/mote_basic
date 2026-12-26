@@ -81,10 +81,10 @@ print 1200 * 4096 \ adc.read(inside); "mV"
 On the ESP32-C6, 4095 stands for 3.3 volts, however high the supply is.
 
 **`sleep` is as exact as the processor's clock.** That of the CH32 chips may be wrong by 2 %, as their datasheets say.
-On the ones that were tried, 20 seconds took 19.8 on the CH32V003, 20.2 on the CH32V002 and 19.9 on the CH32X035. The
-CH32X035 takes about half a milliamp in deep sleep, many times as much as the others, so it is not a chip for
-batteries. The ESP32-C6 cannot sleep without cutting its USB cable off. While a computer is connected, `sleep` only
-waits there.
+On the ones that were tried, 20 seconds took 19.8 on the CH32V003, 20.2 on the CH32V002, 20.1 on the CH32V006 and 19.9
+on the CH32X035. The CH32X035 takes about half a milliamp in deep sleep, many times as much as the others, so it is not
+a chip for batteries. The ESP32-C6 cannot sleep without cutting its USB cable off. While a computer is connected,
+`sleep` only waits there.
 
 ## Building and writing it
 

@@ -135,7 +135,7 @@ So nothing is overwritten that is still needed, and one of the two lists is good
 sensor has either the old version or the new one, and the next start puts the lists in order.
 
 The tests let the power fail at every single step of some hundred changes, and also once more during the repair. And on
-each of the three CH32 chips the supply was really cut 30 times while a program saved numbers without a pause. The ESP32-C6
+each of the CH32 chips the supply was really cut 30 times while a program saved numbers without a pause. The ESP32-C6
 was reset 100 times in the same way, with its supply on. Every start found all that was saved before.
 
 This needs room for two versions of the largest file.
@@ -147,6 +147,7 @@ that is there already costs nothing.
 |---|---|---|---|
 | CH32V003 | 10,000 times | 1.1 years | 22 ms |
 | CH32V002 | 100,000 times at 70 °C, 300,000 times at 25 °C | 11 to 34 years | 29 ms |
+| CH32V006 | 100,000 times at 70 °C, 300,000 times at 25 °C | 11 to 34 years | 29 ms |
 | CH32X035 | 100,000 times at 70 °C, 300,000 times at 25 °C | 11 to 34 years | 27 ms |
 
 The times were measured with a file of one page. In that time the chip is awake. On the ESP32-C6 it takes 85 ms, because
