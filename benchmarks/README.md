@@ -42,34 +42,34 @@ numbers:
   because it also has to run on a CH32V003. wren-rs needs 23 KB of RAM before a program begins. The firmware of
   MicroPython has much in it that these programs do not need, such as the network.
 
-## On the four chips
+## On each chip
 
 Seconds with the firmware built for speed, which is the only one for the ESP32-C6. The small one for the CH32 chips
 takes 1.4 to 1.6 times as long.
 
-| in seconds | CH32V003, 8 MHz | 48 MHz | CH32V002, 8 MHz | 48 MHz | CH32X035, 8 MHz | 48 MHz | ESP32-C6, 10 MHz | 40 MHz | 160 MHz |
-|---|---|---|---|---|---|---|---|---|---|
-| `fib` | 123 | 27.0 | 124 | 39.1 | 96.0 | 48.6 | 73.1 | 18.4 | 4.67 |
-| `list_build` | 2.02 | 0.45 | 2.04 | 0.66 | 1.57 | 0.80 | 1.25 | 0.31 | 0.079 |
-| `method_call` | 14.6 | 3.24 | 14.8 | 4.75 | 11.6 | 5.76 | 8.70 | 2.16 | 0.55 |
-| `binary_trees`, `max.depth` 4 | 0.84 | 0.19 | 0.84 | 0.27 | 0.66 | 0.33 | 0.50 | 0.12 | 0.032 |
-| `binary_trees`, the largest that fit | | | 1.69 | 0.54 | 30.5 | 15.4 | 46.0 | 11.5 | 2.94 |
+| in seconds | CH32V003, 8 MHz | 48 MHz | CH32V002, 8 MHz | 48 MHz | CH32V006, 8 MHz | 48 MHz | CH32X035, 8 MHz | 48 MHz | ESP32-C6, 10 MHz | 40 MHz | 160 MHz |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `fib` | 123 | 27.0 | 124 | 39.1 | 123 | 38.8 | 96.0 | 48.6 | 73.1 | 18.4 | 4.67 |
+| `list_build` | 2.02 | 0.45 | 2.04 | 0.66 | 2.02 | 0.65 | 1.57 | 0.80 | 1.25 | 0.31 | 0.079 |
+| `method_call` | 14.6 | 3.24 | 14.8 | 4.75 | 14.6 | 4.67 | 11.6 | 5.76 | 8.70 | 2.16 | 0.55 |
+| `binary_trees`, `max.depth` 4 | 0.84 | 0.19 | 0.84 | 0.27 | 0.83 | 0.27 | 0.66 | 0.33 | 0.50 | 0.12 | 0.032 |
+| `binary_trees`, the largest that fit | | | 1.69 | 0.54 | 12.9 | 4.12 | 30.5 | 15.4 | 46.0 | 11.5 | 2.94 |
 
 - **With the same clock the chips are close together:** an instruction takes about 100 clock cycles on the CH32X035 and
-  the ESP32-C6, and about 135 on the two small ones.
+  the ESP32-C6, and about 135 on the other three.
 - **At 48 MHz a CH32 chip waits for its flash,** the CH32V003 one cycle at a time and the others two. So the CH32V003 is
-  4.5 times as fast as at 8 MHz, the CH32V002 3.1 times, and the CH32X035 only twice.
+  4.5 times as fast as at 8 MHz, the CH32V002 and the CH32V006 3.1 times, and the CH32X035 only twice.
 - **The firmware runs a CH32 chip at 8 MHz.** 48 MHz was only tried for this table, and so were 10 and 40 MHz on the
   ESP32-C6.
 
 A chip with less memory needs other constants in two of the programs. A smaller list is filled more often, so the work
 stays the same. Smaller trees are less work.
 
-| constant | program | CH32V003 | CH32V002 | CH32X035 | ESP32-C6 |
-|---|---|---|---|---|---|
-| `size` | `list_build` | 250 | 500 | 2000 | 10000 |
-| `max.depth` | `binary_trees` | 4 | 5 | 8 | 9 |
-| `nodes` | `binary_trees` | 63 | 127 | 1023 | 2047 |
+| constant | program | CH32V003 | CH32V002 | CH32V006 | CH32X035 | ESP32-C6 |
+|---|---|---|---|---|---|---|
+| `size` | `list_build` | 250 | 500 | 1000 | 2000 | 10000 |
+| `max.depth` | `binary_trees` | 4 | 5 | 7 | 8 | 9 |
+| `nodes` | `binary_trees` | 63 | 127 | 511 | 1023 | 2047 |
 
 ## How dense the bytecode is
 
