@@ -32,7 +32,11 @@ This is the room that each chip has, with all modules in its firmware:
 
 - **An update needs room for two programs,** because the old one stays [until the new one is
   complete](doc/files.md#one-way-to-change-anything). So a program can have half of the flash for files, if there are no
-  others. The bytecode has a limit too, 64 KB.
+  others.
+- **On the ESP32-C6 the interpreter sets the limits, not the chip.** A program ends at 64 KB because [its
+  format](doc/bytecode.md#the-program-file) counts its bytes with 16 bits. Its numbers have 128 KB because the firmware
+  keeps a quarter of the chip's 512 KB of RAM for them. The rest of the flash is for data and for more programs, which
+  can start each other with `run`.
 - **That is much BASIC:** the plant sensor below has 34 bytes.
 - **The radio will take some of it.** That module is still to be written. A module that a sensor does not need can be
   left out, and then its flash is free for files.
